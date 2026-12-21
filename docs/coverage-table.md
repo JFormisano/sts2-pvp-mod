@@ -377,7 +377,7 @@
 | SQUEEZE | Card | Necrobinder | Full | cost 3, Attack, target AnyEnemy; damage dealt by Osty; Osty attacks: formula 25 + 5 per other Osty-attack card in your deck (requires Osty) | Works |
 | STRIKE_NECROBINDER | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy | Works |
 | THE_SCYTHE | Card | Necrobinder | Full | cost 2, Attack, target AnyEnemy; keywords: Exhaust; Damage starts at 13 and grows permanently by 5 each time it is played | Works |
-| TIMES_UP | Card | Necrobinder | Full | cost 2, Attack, target AnyEnemy; keywords: Retain; formula: 0 + 1 per Doom stack on the target | Works |
+| TIMES_UP | Card | Necrobinder | Full | cost 2, Attack, target AnyEnemy; no keywords (upgrade adds Retain; it does not Exhaust); formula: 0 + 1 per Doom stack on the target | Works |
 | TRANSFIGURE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | UNDEATH | Card | Necrobinder | Full | cost 0, Skill, target Self | Works |
 | UNDERWORLD | Card | Necrobinder | Unsupported | cost 2, Skill, target Self; keywords: Exhaust; UNDERWORLD: power 'UnderworldPower' is not modelled in duels and was ignored | NoDuelEffect |
