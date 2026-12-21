@@ -1,0 +1,67 @@
+# DuelCore API (M1)
+
+Pure C# rules engine for simultaneous-turn duels. No game dependency, deterministic.
+
+* Project: `src/DuelCore/DuelCore.csproj` (net8.0, assembly `Sts2Pvp.DuelCore`)
+* Namespace: `Sts2Pvp.DuelCore`
+* The mod project (`Sts2Pvp.csproj`) references it; `Compile Remove` keeps `src/DuelCore/**` and `tests/**` out of the mod build.
+
+## Turn loop
+
+```csharp
+var duel = new Duel(new Fighter(80), new Fighter(80));   // player 0, player 1; optional DuelRules
+duel.BeginTurn();                                         // turn++, block clears, Poison ticks, death check
+// planning happens outside the engine (each client may use OpponentPreview)
+TurnResult r = duel.ResolveTurn(plays0, plays1);          // IReadOnlyList<Play>, in play order
+// r.Outcome, r.Events, r.StateHash; duel.State[0|1] for HP, Block, Powers, OstyHp
+```
+
+`ResolveTurn` throws if the duel is over or `BeginTurn` wasn't called. Call `BeginTurn` again for the next turn while `Outcome == Ongoing`.
+
+## Building cards (no game needed)
+
+A `Play` is one card or potion: `new Play("Bash", new Damage(8), new ApplyPower(PowerTarget.Opponent, Powers.Vulnerable, 2))`.
+`Cards.*` has ready-made primitives (Strike, Defend, Bash, Inflame, BodySlam, LegSweep, DeadlyPoison, Offering).
+
+| Effect | Timing | Step | Notes |
+|---|---|---|---|
+| `NowEffect(NowKind, amount)` | Now | none | draw, energy, discard, exhaust, create card, X count. Engine ignores it; the game applies it at play time |
+| `GainBlock(n)` | Later | 1 Block | `floor((n + Dex) * (Frail ? 0.75 : 1))`, min 0 |
+| `ApplyPower(Self, power, n)` | Later | 2 Self | also `LoseHp`, `Heal`, `SummonOsty` |
+| `LoseHp(n)` | Later | 2 Self | unblockable, not soaked by Osty |
+| `Damage(Base, Hits, Target, Unblockable, Source, StrengthMultiplier)` | Later | 3 Chain | play order |
+| `ApplyPower(Opponent, power, n)` | Later | 3 Chain | debuff rides in play order with the card's damage; debuff-only skills too |
+
+`Effect.Timing` / `Effect.Phase` expose the classification.
+
+## Resolution (order is exact)
+
+1. **Block** for both players.
+2. **Self effects**: self powers, HP loss, heal, Osty summon, each player in play order. (Dexterity gained this turn therefore does not boost this turn's block.)
+3. **Attack chains**: each player's Damage and opponent-targeting ApplyPower, in play order. Inside a card, effects run in the order listed (Bash: damage, then Vulnerable).
+   * Damage per hit: `floor((Base + Str * StrengthMultiplier) * (Weak ? 0.75 : 1) * (target Vulnerable ? 1.5 : 1))`, min 0, then x2 in sudden death.
+   * `Source = OwnBlock` (Body Slam) uses your block after steps 1 and 2.
+   * Your Strength and Weak are read once at the start of step 3, so Weak or Strength loss the opponent applies this turn only bites from next turn. Target Vulnerable is read live, so your own earlier debuffs boost your later hits.
+   * Block absorbs first (not for `Unblockable`). With `DieForYou` > 0 and a live Osty, the unblocked rest goes to Osty (overkill lost); otherwise to HP. `Target = OpponentOsty` hits Osty directly, `Both` hits both.
+   * The two chains can't affect each other, so engine order between players doesn't matter.
+4. **Death check**: HP <= 0. Both dead = `Draw`; one dead = other wins; the duel ends here.
+5. **End of turn** (only if both alive): Doom kills anyone with `Doom > 0 && Hp <= Doom` (block ignored), then sudden-death HP loss, then Weak/Vulnerable/Frail count down 1 (stacks applied this turn don't count down yet), then final death check.
+
+`BeginTurn`: block clears (unless Barricade), then Poison deals its stacks as unblockable HP loss and drops by 1, then death check.
+
+Sudden death (turn >= 15): card damage x2 (Poison not doubled, `DuelRules.SuddenDeathDoublesPoison`); end-of-turn unblockable HP loss for both of 5 on turn 15, 10 on 18, 15 on 21, ...
+
+## Other APIs
+
+* `OpponentPreview(startOfTurnState, me)`: `Add(play)`, `RemoveLast()`, `Clear()`; `Opponent`, `Self`, `State` show the result of only your plays (end-of-turn kills not applied; use `Fighter.DoomLethal`). `OpponentIntendsToAttack` is always true.
+* `Duel.RunTiebreaker(f0, f1, plays0, plays1)` (static): resets both to max HP, no block/powers, resolves one turn; more HP wins, equal = `Draw`. Returns `TiebreakResult`.
+* `DuelState.ComputeHash()`: 16 hex chars, for desync checks. `TurnResult.StateHash` is the hash after resolution.
+* `DuelState.Clone()`, `Fighter.Clone()`.
+* `MatchRules.BothDied(a, b)` and `SurvivorHasWon(deadAt, survivor)` with `RunProgress(Act, Floor)`.
+* `DuelRules`: `TurnTimerSeconds = 120` (constant), sudden-death knobs, Weak/Vulnerable/Frail multipliers.
+
+## Assumptions to confirm (PROPOSED)
+
+* Sudden-death doubling covers card damage only, not Poison, Doom or HP loss.
+* Osty overkill is lost; `LoseHp`, Poison, Doom and sudden-death HP loss are never soaked.
+* End-of-turn powers like Metallicize are not modelled: block gained after the chains would be cleared at the next turn start.
