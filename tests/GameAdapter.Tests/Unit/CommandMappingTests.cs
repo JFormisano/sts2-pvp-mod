@@ -135,7 +135,7 @@ public class CommandMappingTests
     [Fact]
     public void An_unmodelled_power_is_dropped_with_a_warning_and_the_rest_of_the_card_is_kept()
     {
-        var r = map.Map("Mystery", new GameCommand[] { new DamageCmd(CmdTarget.Opponent, 5), new PowerCmd(CmdTarget.Opponent, "ThornsPower", 3) });
+        var r = map.Map("Mystery", new GameCommand[] { new DamageCmd(CmdTarget.Opponent, 5), new PowerCmd(CmdTarget.Opponent, "MayhemPower", 3) });
         Assert.IsType<Damage>(Assert.Single(r.Play.Effects));
         Assert.NotEmpty(r.Warnings);
     }

@@ -9,7 +9,31 @@ public sealed class CommandMapper : ICommandMapper
         ["Strength"] = Powers.Strength, ["Dexterity"] = Powers.Dexterity, ["Vulnerable"] = Powers.Vulnerable,
         ["Weak"] = Powers.Weak, ["Frail"] = Powers.Frail, ["Poison"] = Powers.Poison, ["Doom"] = Powers.Doom,
         ["DieForYou"] = Powers.DieForYou, ["Barricade"] = Powers.Barricade,
+        ["Metallicize"] = Powers.Metallicize, ["Plating"] = Powers.Plating, ["BlockNextTurn"] = Powers.BlockNextTurn,
+        ["Intangible"] = Powers.Intangible, ["Buffer"] = Powers.Buffer, ["Thorns"] = Powers.Thorns, ["Vigor"] = Powers.Vigor,
     };
+
+    /// <summary>
+    /// Self powers that only touch the owner's own hand, deck, energy or orbs. They are "Now": the game applies them at play time
+    /// and the duel engine never sees them (no warning). Matched like <see cref="MapPower"/>.
+    /// </summary>
+    private static readonly HashSet<string> PassThrough = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "EnergyNextTurn", "DrawCardsNextTurn", "StarNextTurn", "RetainHand", "NoDraw", "Confused", "Automation",
+        "Accuracy", "Focus", "BiasedCognition", "Burst",
+    };
+
+    private static string Normalize(string id)
+    {
+        var s = id;
+        int dot = s.LastIndexOf('.');
+        if (dot >= 0) s = s[(dot + 1)..];
+        s = s.Replace("_", "");
+        if (s.EndsWith("Power", StringComparison.OrdinalIgnoreCase) && s.Length > 5) s = s[..^5];
+        return s;
+    }
+
+    public static bool IsPassThroughPower(string gamePowerId) => !string.IsNullOrEmpty(gamePowerId) && PassThrough.Contains(Normalize(gamePowerId));
 
     /// <summary>Strips an optional "POWER." category prefix and a trailing "Power", then matches ignoring case and underscores.</summary>
     public string? MapPower(string gamePowerId)
@@ -55,6 +79,8 @@ public sealed class CommandMapper : ICommandMapper
                 case CommandKind.ApplyPower:
                     {
                         var name = MapPower(c.PowerId ?? "");
+                        if (name == null && c.Target == CommandTarget.Self && IsPassThroughPower(c.PowerId ?? ""))
+                        { effects.Add(new NowEffect(NowKind.Other, c.Amount)); break; }
                         if (name == null) { warnings.Add($"{card.Label}: power '{c.PowerId}' is not modelled in duels and was ignored"); break; }
                         effects.Add(new ApplyPower(c.Target == CommandTarget.Self ? PowerTarget.Self : PowerTarget.Opponent, name, c.Amount));
                         break;

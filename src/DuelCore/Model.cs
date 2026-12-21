@@ -20,6 +20,21 @@ namespace Sts2Pvp.DuelCore
         /// <summary>While &gt; 0, block is not cleared at the start of a turn.</summary>
         public const string Barricade = "Barricade";
 
+        /// <summary>M3: start-of-turn block each turn (stands in for end-of-turn block, which the simultaneous model can't use).</summary>
+        public const string Metallicize = "Metallicize";
+        /// <summary>M3: like Metallicize, and loses 1 stack each turn.</summary>
+        public const string Plating = "Plating";
+        /// <summary>M3: block at the start of next turn, then gone.</summary>
+        public const string BlockNextTurn = "BlockNextTurn";
+        /// <summary>M3: each hit taken is capped at 1 damage (before block); loses 1 stack at end of turn.</summary>
+        public const string Intangible = "Intangible";
+        /// <summary>M3: negates the next hit that would reach HP, one stack per hit.</summary>
+        public const string Buffer = "Buffer";
+        /// <summary>M3: each time the owner is hit by a card attack, the attacker takes this much damage.</summary>
+        public const string Thorns = "Thorns";
+        /// <summary>M3: the owner's next attack deals this much extra damage (first hit), then it is spent.</summary>
+        public const string Vigor = "Vigor";
+
         /// <summary>Debuffs that count down by 1 at end of turn.</summary>
         public static bool IsDurationDebuff(string power) =>
             power == Vulnerable || power == Weak || power == Frail;
