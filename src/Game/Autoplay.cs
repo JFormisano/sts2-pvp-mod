@@ -179,3 +179,16 @@ internal static class AutoplayMainMenuPatch
         _ = Autoplay.StartAsync();
     }
 }
+
+// Autoplay fights must not write profile progress or replays. Active only while STS2PVP_AUTOPLAY names a scenario.
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Saves.Managers.ProgressSaveManager), nameof(MegaCrit.Sts2.Core.Saves.Managers.ProgressSaveManager.SaveProgress))]
+internal static class AutoplaySkipProgressSave
+{
+    static bool Prefix() => !Autoplay.Enabled;
+}
+
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Multiplayer.Replay.CombatReplayWriter), nameof(MegaCrit.Sts2.Core.Multiplayer.Replay.CombatReplayWriter.WriteReplay))]
+internal static class AutoplaySkipReplay
+{
+    static bool Prefix() => !Autoplay.Enabled;
+}

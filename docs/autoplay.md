@@ -1,6 +1,6 @@
 # Autoplay (test-only scripted duels)
 
-Off unless `STS2PVP_AUTOPLAY=<scenario>` is set. When on: from the main menu it starts a throwaway Ironclad run with `shouldSave: false` (the run itself is never saved, **but finished fights still write stats to the modded profile's progress file and a replay file**), enters a fight, and plays a scripted duel through the real game actions (`TryManualPlay`, `EnqueueManualUse`, `EndPlayerTurnAction`), no clicks. **It refuses to start if the profile has a saved run** (single or multiplayer), so an existing run is never touched. Logic lives in `src/GameAdapter.Core/AutoplayScripts.cs` (unit-tested); `src/Game/Autoplay.cs` only executes the steps.
+Off unless `STS2PVP_AUTOPLAY=<scenario>` is set. When on: from the main menu it starts a throwaway Ironclad run with `shouldSave: false` (the run is never saved, and progress and replay writes are skipped while armed), enters a fight, and plays a scripted duel through the real game actions (`TryManualPlay`, `EnqueueManualUse`, `EndPlayerTurnAction`), no clicks. **It refuses to start if the profile has a saved run** (single or multiplayer), so an existing run is never touched. Logic lives in `src/GameAdapter.Core/AutoplayScripts.cs` (unit-tested); `src/Game/Autoplay.cs` only executes the steps.
 
 | Scenario | HP | What it does | Passes when |
 |---|---|---|---|
@@ -17,4 +17,4 @@ Log lines: `[autoplay] turn N plan: ...`, `[duel] RESOLVED turn=N hp0=.. hp1=.. 
 
 Run all: `powershell -File tests\autoplay\run-autoplay.ps1` (add `-Net` for two instances). The script copies each run's log to `tests\autoplay\out\`.
 
-Status (2026-12-21, run on Jacob's PC): win, loss, draw, potion, sudden, timer and the two-copy net scenario passed in the real game with identical hashes on both net turns; relic passed on a merge with the card-coverage branch.
+Status (2026-12-21, run on Jacob's PC): win, loss, draw, potion, sudden, timer and the two-copy net scenario passed in the real game with identical hashes on both net turns; relic passed on a merge with the card-coverage branch. While autoplay is armed, two patches skip `ProgressSaveManager.SaveProgress` and `CombatReplayWriter.WriteReplay`; the builder verified that the save folders stay byte-identical by hashing every file before and after.
