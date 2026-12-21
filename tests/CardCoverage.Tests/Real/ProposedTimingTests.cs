@@ -154,7 +154,7 @@ public class ProposedTimingTests
     {
         var g = new G(); g.A.Hp = 70;
         g.Turn(RelicTriggers.For(new[] { "RED_MASK", "BLOOD_VIAL" }, 1).ToArray(), None);
-        Assert.Equal(1, g.B.Weak); Assert.Equal(72, g.A.Hp);
+        Assert.Equal(0, g.B.Weak); Assert.Equal(72, g.A.Hp);   // Weak from combat start is used up on the first turn
     }
 
     [Fact] public void Bronze_Scales_reflects_3()

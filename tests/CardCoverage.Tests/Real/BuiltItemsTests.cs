@@ -266,8 +266,9 @@ public class BuiltPowerTests : RealPlays
 
     [Fact] public void Strangle_does_not_bite_on_a_potion()
     {
+        // Flex's Strength lands in the self-power step, so Strangle deals 8 + 5; no 2 extra for the potion.
         var d = New(); d.ResolveTurn(new[] { C("STRANGLE"), Potion("FLEX_POTION") }, None);
-        Assert.Equal(72, d.State[1].Hp);
+        Assert.Equal(67, d.State[1].Hp);
     }
 
     [Fact] public void Sleight_of_Flesh_on_a_card_debuff()

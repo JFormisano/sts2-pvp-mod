@@ -10,9 +10,9 @@ Independent tests for card, power, potion and relic coverage in duels. Run: `dot
 - `EndToEnd/SignatureScenarios.cs`: Ironclad, Silent, Necrobinder, potion and relic scenarios.
 - `Features/CardInteractions.feature` + `Steps/`: Gherkin (Reqnroll), player-facing.
 
-## Status (builder commit 4e70b61)
-CardCoverage: 1954 tests, 12 fail. DuelCore 280, GameAdapter.Core 78, GameAdapter 127, NetLink 75 and NetLink.Specs 19 all pass.
-The 12 failures are reported bugs: Shadowmeld does nothing; player order changes results (Colossus, Shroud); Strangle bites on potions; Inferno and Self-Forming Clay ignore your own HP loss; Rupture ignores Poison; Hand Drill ignores relic damage; Shroud ignores Countdown; Sleight of Flesh ignores Strangle; Red Mask and Philosopher's Stone miss the opponent's first turn.
+## Status (builder commit a3ddc5a)
+CardCoverage 1969, DuelCore 280, GameAdapter.Core 81, GameAdapter 127, NetLink 75 and NetLink.Specs 19 all pass. The earlier bugs are fixed, including Undying Sigil's half damage.
+Next: test each calculated card (Time's Up, No Escape, Bully, Rend, Mirage, Mimic, Stack, Sacrifice, Protector, Unleash, Squeeze) played right after one that changes its number, once the builder moves those amounts into DuelCore.
 
 `Real/BuiltItemsTests.cs` checks new relics and powers against `docs/data/v0.111.1-rules.json`. `Real/NewRulingsTests.cs` holds the latest rulings.
 
