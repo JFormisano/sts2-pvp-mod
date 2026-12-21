@@ -5,3 +5,5 @@ obj/
 Directory.Build.props
 decompiled/
 *.user
+bin/
+obj/
