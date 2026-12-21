@@ -29,11 +29,22 @@ Metallicize, Plating (-1 per turn), BlockNextTurn: block at the START of next tu
 Per turn, from the turn after they are applied (in `Duel.BeginTurn`, after the Poison tick): DemonForm and Ritual (+Strength), WraithForm (-Dexterity), NoxiousFumes (Poison on the opponent). FlexPotion: Strength removed at end of turn.
 Relics (`RelicTriggers`): Anchor, Bag of Marbles, Red Mask, Akabeko, Vajra, Oddly Smooth Stone, Bronze Scales, Blood Vial (turn 1), Horn Cleat (turn 2), Captain's Wheel (turn 3), Mercury Hourglass (every turn). The game layer adds them as the first plays of the turn (`DuelBridge.BeginNextTurnAsync`); their self effects apply before block. Relic damage and block are "unpowered": no Strength, Dexterity, Weak, Vulnerable or Frail (sudden death still doubles damage).
 
+## Dispositions (no-unknowns goal)
+Every catalog entry has a `Disposition`: Works, NoDuelEffect, NeedsRule (the only open state) or ProposedBan. It is computed in `Coverage/Disposition.cs` from the mapper, the relic list and each entry's hook names, and is the last column of coverage-table.md. NeedsRule ids are in [needs-rule.txt](needs-rule.txt). Verdicts for relics come from hook names, not from reading their text, and none are verified in game.
+| Kind | Works | NoDuelEffect | NeedsRule |
+|---|---|---|---|
+| Card | 501 | 0 | 95 |
+| Potion | 61 | 0 | 4 |
+| Relic | 100 | 113 | 86 |
+| Power | 75 | 74 | 98 |
+No bans proposed yet: that needs each item's rule first.
+
+More duel powers: temporary Strength (Setup Strike, Feeding Frenzy) and Dexterity (Speed Potion, Anticipate; applied before block), Strength sap on the opponent's next turn (Dark Shackles, Piercing Wail, Shackling Potion, Enfeebling Touch, Mangle, Crush Under, Dying Star), Blur, Regen, Flame Barrier, Envenom, SummonNextTurn. Card-generation, draw, cost, energy and replay powers pass through to the game.
+
 ## M3 status / next steps (for a fresh session)
-Done: catalog, effects table with real base amounts (computed ones have "formula:" notes), tester bugs fixed, lasting powers and 11 relics above.
-NOT verified: `src/Game` changes (pass-through powers, relic triggers via `Player.Relics`) have never been compiled or run against the game; build on Jacob's PC before merging.
-Open: other lasting powers (117 cards, see coverage-table.md), other relics, formula-computed cards in the catalog (in game the recorded amount is used), Heal/Osty-summon interception in src/Game, Temporary Dexterity (Speed Potion), Blur.
-To go further for powers that react to events (Juggernaut, Envenom, Feel No Pain...), one option is to record what the game's own relic and power hooks do, instead of reimplementing each; it needs game testing.
+PR #9 (claude/project-thread-pyolxl) is frozen for testing except bug fixes. Follow-up work is on claude/project-thread-pyolxl-m3b, stacked on it, no PR yet.
+NOT verified in game: pass-through powers (does an auto-played card get recorded?), relic triggers, summon and heal recording.
+Open: (1) plain-English rules for needs-rule.txt from the decompile, then implement or propose bans; (2) **orbs** (Defect): orb damage and block are not card commands, so they are not recorded at all; they are not catalog entries either; (3) Osty HP on screen is not synced; (4) formula-computed cards in the catalog.
 
 ## Effects table schema (input for the catalog)
 `EffectsTable.Parse(json)` reads `docs/data/v0.111.1-effects.json`: `{ "version", "entries": [ { "id", "kind": Card|Power|Relic|Potion, "character", "rarity", "notes", "commands": [ { "kind": Damage|GainBlock|ApplyPower|LoseHp|Heal|SummonOsty|Now, "amount", "hits", "target": Self|Opponent|OpponentOsty|Both, "powerId", "unblockable", "nowKind", "source": Fixed|OwnBlock, "strengthMultiplier" } ] } ] }`.
