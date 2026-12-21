@@ -30,7 +30,7 @@ public class RealCatalogTests
         "Accuracy Automation Focus BiasedCognition FocusedStrike Hotfix Synchronize HyperbeamFocusDown",
         // card-triggered powers: the game runs them, and what they issue while a card resolves is recorded from that card
         "Afterimage Rage Panache SerpentForm FeelNoPain DanseMacabre SpiritOfAsh Haunt Smokestack PillarOfCreation Arsenal " +
-        "BlackHole ChildOfTheStars DevourLife Speedster",
+        "BlackHole ChildOfTheStars DevourLife Speedster Calamity CorrosiveWave PaleBlueDot",
         // forge, stars, card and cost powers (FreePower is what Synthesis grants)
         "Furnace SwordSage SentryMode Feral FreePower Pagestorm Juggling TheSealedThrone Subroutine BorrowedTime Pyre FanOfKnives SeekingEdge");
     static HashSet<string> Powers(params string[] groups) =>

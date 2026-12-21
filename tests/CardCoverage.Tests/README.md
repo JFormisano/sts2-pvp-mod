@@ -10,10 +10,9 @@ Independent tests for card, power, potion and relic coverage in duels. Run: `dot
 - `EndToEnd/SignatureScenarios.cs`: Ironclad, Silent, Necrobinder, potion and relic scenarios.
 - `Features/CardInteractions.feature` + `Steps/`: Gherkin (Reqnroll), player-facing.
 
-## Status (builder commit 9a1c550, tests updated for Jacob's rulings of 2026-12-21)
-CardCoverage: 1939 tests, 17 fail. DuelCore: 280 tests, 7 fail. GameAdapter.Core, GameAdapter, NetLink and NetLink.Specs all pass.
-- Waiting on the builder (rulings not built yet): Plating block at end of turn (5 CardCoverage, 1 DuelCore); area attacks hit only the Necrobinder (6 DuelCore).
-- Bugs reported (12 CardCoverage): Shadowmeld does nothing; player order changes results (Colossus, Shroud); Strangle bites on potions; Inferno and Self-Forming Clay ignore your own HP loss; Rupture ignores Poison; Hand Drill ignores relic damage; Shroud ignores Countdown; Sleight of Flesh ignores Strangle; Red Mask and Philosopher's Stone miss the opponent's first turn.
+## Status (builder commit 9db4cc7)
+CardCoverage: 1939 tests, 12 fail. DuelCore 280, GameAdapter.Core 74, GameAdapter 127, NetLink 75 and NetLink.Specs 19 all pass. Jacob's Plating and area-attack rulings are built and pass.
+The 12 failures are reported bugs: Shadowmeld does nothing; player order changes results (Colossus, Shroud); Strangle bites on potions; Inferno and Self-Forming Clay ignore your own HP loss; Rupture ignores Poison; Hand Drill ignores relic damage; Shroud ignores Countdown; Sleight of Flesh ignores Strangle; Red Mask and Philosopher's Stone miss the opponent's first turn.
 
 `Real/BuiltItemsTests.cs` checks new relics and powers against `docs/data/v0.111.1-rules.json`. `Real/NewRulingsTests.cs` holds the latest rulings.
 
