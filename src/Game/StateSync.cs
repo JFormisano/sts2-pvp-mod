@@ -4,13 +4,19 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using Sts2Pvp.DuelCore;
+using Sts2Pvp.GameAdapter;
 
 namespace Sts2Pvp.Game;
 
 /// <summary>Makes the two game creatures show a DuelCore <see cref="Fighter"/> (HP, block and the powers DuelCore models). DuelCore is the truth; the game just displays it.</summary>
 internal static class StateSync
 {
-    public static Task ApplyTruthAsync(DuelState state) => ApplyAsync(state[DuelBridge.Me], state[1 - DuelBridge.Me]);
+    public static Task ApplyTruthAsync(DuelState state)
+    {
+        var (self, opp) = (state[DuelBridge.Me], state[1 - DuelBridge.Me]);
+        // Before a tiebreaker both can be at 0 HP while the fight goes on.
+        return DuelBridge.Session is NetDuelSession { TiebreakerPending: true } ? ApplyAsync(NotDead(self), NotDead(opp)) : ApplyAsync(self, opp);
+    }
 
     /// <summary>During planning: show the result of your own queued plays (the preview opponent) on both creatures.</summary>
     public static Task ApplyPreviewAsync()
@@ -41,7 +47,13 @@ internal static class StateSync
     private static async Task Show(Creature c, Fighter f)
     {
         if (c.MaxHp != f.MaxHp) await CreatureCmd.SetMaxHp(c, f.MaxHp);
-        if (c.CurrentHp != f.Hp) await CreatureCmd.SetCurrentHp(c, Math.Max(f.Hp, 0));
+        if (f.Hp <= 0 && MatchFlow.InDuel) c.SetCurrentHpInternal(0); // shown, not killed: the run goes on after a match duel
+        else if (c.CurrentHp != f.Hp) await CreatureCmd.SetCurrentHp(c, Math.Max(f.Hp, 0));
+        if (f.OstyAlive && c.Player is { IsOstyAlive: true, Osty: { } osty })
+        {
+            if (osty.MaxHp != f.OstyMaxHp) osty.SetMaxHpInternal(f.OstyMaxHp);
+            if (osty.CurrentHp != f.OstyHp) osty.SetCurrentHpInternal(f.OstyHp!.Value);
+        }
         int dBlock = f.Block - c.Block;
         if (dBlock > 0) c.GainBlockInternal(dBlock); else if (dBlock < 0) c.LoseBlockInternal(-dBlock);
         await Power<StrengthPower>(c, f, Powers.Strength);
