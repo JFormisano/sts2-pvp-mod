@@ -37,6 +37,7 @@ public sealed class HotSeatSession : IAdapterSession
     public void AddPlay(Play play)
     {
         RequirePlanning();
+        play = Formulas.Fix(play, _preview!.Self, _preview.Opponent);
         _plays[ActivePlayer].Add(play);
         _preview!.Add(play);
     }
@@ -53,7 +54,7 @@ public sealed class HotSeatSession : IAdapterSession
     public void EndPlanning()
     {
         RequirePlanning();
-        if (ActivePlayer == 0) { ActivePlayer = 1; _preview = null; SetPhase(AdapterPhase.Handoff); return; }
+        if (ActivePlayer == 0 && _duel.State.Takes(1)) { ActivePlayer = 1; _preview = null; SetPhase(AdapterPhase.Handoff); return; }
         Resolve();
     }
 
@@ -81,7 +82,7 @@ public sealed class HotSeatSession : IAdapterSession
         var r = _duel.BeginTurn();
         _plays[0].Clear(); _plays[1].Clear();
         if (r.Outcome != DuelOutcome.Ongoing) { LastResult = r; Finish(r); return; }
-        ActivePlayer = 0;
+        ActivePlayer = _duel.State.Takes(0) ? 0 : 1; // an extra turn may be one player's alone
         if (handoffFirst) SetPhase(AdapterPhase.Handoff);
         else BeginPlanning();
     }

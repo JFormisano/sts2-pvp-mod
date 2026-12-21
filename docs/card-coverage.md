@@ -34,9 +34,9 @@ Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or Not
 | Kind | Works | NoDuelEffect | ProposedBan | NotBuilt |
 |---|---|---|---|---|
 | Card | 569 | 17 | 0 | 10 |
-| Potion | 64 | 0 | 0 | 1 |
+| Potion | 65 | 0 | 0 | 0 |
 | Relic | 167 | 129 | 0 | 3 |
-| Power | 147 | 89 | 0 | 11 |
+| Power | 148 | 89 | 0 | 10 |
 
 "Works" for game-run powers and relics relies on the game layer recording what those hooks issue. None of that is verified in game.
 
@@ -51,10 +51,19 @@ Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or Not
 | Beating Remnant | at most 20 HP lost per duel turn; Doom still kills |
 | Pael's Legion | doubles the next card block, then ready again two turns later |
 | Undying Sigil | as in the base game (Jacob, 2026-12-21): a doomed opponent's powered attacks on you, not on Osty, do half damage, before block; Doom still kills at end of turn. "Doomed" counts the Doom you apply that turn |
-| Ambergris | heal works; the extra turn is not built (PROPOSED: after the next turn resolves, the drinker plays one turn alone; awaiting Jacob) |
+| Ambergris | heal, then after your next turn resolves you play one extra turn alone; the opponent waits and keeps their block (Jacob, 2026-12-21) |
+
+### Extra turns (Ambergris)
+- Drunk in turn N: turn N+1 is normal, then the drinker plays alone, then normal turns go on.
+- In the extra turn only the drinker's start-of-turn and end-of-turn effects happen (Poison, per-turn powers, every-turn relics, debuff countdown). Sudden death's clock does not move and deals no HP loss.
+- **Both drink in the same turn:** both get the extra turn after the same turn, so it is one extra turn that both play at once (PROPOSED; the base game does not settle it for a duel). Drunk in different turns, each plays their own alone. Two potions give two extra turns in a row.
+- Open: the game's own text says both "after their next turn" (potion) and "after their turn" (power). If the game really grants it right after the current turn, the delay should go.
 
 ### Still not built
-Ambergris's extra turn; orbs and what hangs off them (being built in the game layer on a branch from this one); Vicious (needs the game layer to draw when a card applies Vulnerable).
+Orbs and what hangs off them (being built in the game layer on a branch from this one); Vicious (needs the game layer to draw when a card applies Vulnerable).
+
+### Calculated amounts
+Time's Up, No Escape, Bully, Rend, Mirage, Mimic, Sacrifice, Protector and Unleash read the board. The duel works them out itself (`Formulas.Fix`) when the card is played: the start of the turn plus your own earlier plays, never the opponent's hidden ones. The game layer passes the card's base and per-stack values (upgrades included; variable names unverified). Stack and Squeeze read your own discard pile and deck, so the game's number stands. Mimic copies your own block, since a duel has no ally.
 
 ### Recording in the game
 - Recording is a stack, so a card that plays another card keeps both; plays join in the order they started.
@@ -73,9 +82,14 @@ The game keeps the orb queue, slots and Focus. The duel only receives what an or
 6. Emotion Chip reacts to damage taken, so it needs a signal from the duel's turn result.
 
 ## M3 status / next steps (for a fresh session)
-#9 is merged. Follow-up is PR #15 (claude/project-thread-pyolxl-m3b).
-Base-game rules applied: Intangible caps all HP loss (also sudden death), Vigor covers every hit of one card, redirected Osty overkill reaches the owner, block is spent before a hit on Osty, sudden death doubles card damage only.
-Open: the NotBuilt list; orb capture (the opponent is to see the orbs you had at the start of the turn; changes stay hidden until it resolves) in the game layer; Osty HP on screen is not synced; game verification of everything in src/Game.
+#9 is merged. Follow-up is PR #15 (claude/project-thread-pyolxl-m3b), which includes main as of 9bd7987.
+Base-game rules applied: Intangible caps all HP loss (also sudden death), Vigor covers every hit of one card, redirected Osty overkill reaches the owner, block is spent before a hit on Osty, sudden death doubles card damage only, area attacks hit the player only, Plating and Metallicize block at the end of your turn.
+Open:
+- `src/Game` changes since a3ddc5a (nested recording, outside-play triggers, calculated-card values, extra-turn loop) are not compiled or played.
+- Lizard Tail: the game side does not yet mark the real relic used after a duel.
+- Not built: orbs (game layer, separate branch), Vicious.
+- Player order must never change a result: anything that hits the attacker back, or grants the attacker something mid-chain, waits until both chains are done.
+- The CardCoverage tests on this branch are main's older copy; the current ones are on claude/m3b-card-tests (one open disagreement: Sacrifice also kills Osty).
 
 ## Effects table schema (input for the catalog)
 `EffectsTable.Parse(json)` reads `docs/data/v0.111.1-effects.json`: `{ "version", "entries": [ { "id", "kind": Card|Power|Relic|Potion, "character", "rarity", "notes", "commands": [ { "kind": Damage|GainBlock|ApplyPower|LoseHp|Heal|SummonOsty|Now, "amount", "hits", "target": Self|Opponent|OpponentOsty|Both, "powerId", "unblockable", "nowKind", "source": Fixed|OwnBlock, "strengthMultiplier" } ] } ] }`.

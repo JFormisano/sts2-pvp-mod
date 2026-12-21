@@ -39,6 +39,7 @@ public static class PlayCodec
         BlockIfNoAttack b => new E("blockifnoattack", b.Amount),
         DamageIfBlock c => new E("dmgifblock", c.MinBlock, c.Amount),
         SummonOsty s => new E("osty", s.Hp),
+        KillOsty => new E("killosty"),
         _ => throw new NotSupportedException(e.GetType().Name),
     };
 
@@ -55,6 +56,7 @@ public static class PlayCodec
         "blockifnoattack" => new BlockIfNoAttack(e.A),
         "dmgifblock" => new DamageIfBlock(e.A, e.B),
         "osty" => new SummonOsty(e.A),
+        "killosty" => new KillOsty(),
         _ => throw new FormatException("unknown effect " + e.K),
     };
 }

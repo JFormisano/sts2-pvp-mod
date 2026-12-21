@@ -7,3 +7,4 @@ decompiled/
 *.user
 bin/
 obj/
+tests/autoplay/out/

@@ -24,6 +24,8 @@ namespace Sts2Pvp.DuelCore
         public abstract Timing Timing { get; }
         /// <summary>Resolution phase; Phase.None for Now effects.</summary>
         public abstract Phase Phase { get; }
+        /// <summary>Set on an amount the duel works out itself. <see cref="Formulas.Fix"/> turns it into a number when the card is played.</summary>
+        public Formula? Formula { get; init; }
     }
 
     /// <summary>An effect on your own hand/deck/energy. Applied immediately by the game; the engine ignores it at resolution.</summary>
@@ -85,6 +87,13 @@ namespace Sts2Pvp.DuelCore
 
     /// <summary>Heal your living Osty, capped at his max HP. Step 2.</summary>
     public sealed record HealOsty(int Amount) : Effect
+    {
+        public override Timing Timing => Timing.Later;
+        public override Phase Phase => Phase.SelfPower;
+    }
+
+    /// <summary>Your Osty dies (Sacrifice). Step 2.</summary>
+    public sealed record KillOsty : Effect
     {
         public override Timing Timing => Timing.Later;
         public override Phase Phase => Phase.SelfPower;

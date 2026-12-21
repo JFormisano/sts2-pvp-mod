@@ -166,4 +166,87 @@ public class CardModifierTests
     public void Relics_recorded_outside_a_play_are_not_also_modelled()
         => Assert.All(OutsidePlayTriggers.Relics, name => Assert.False(RelicTriggers.Covers(
             string.Concat(name.Select((c, i) => i > 0 && char.IsUpper(c) ? "_" + c : c.ToString())).ToUpperInvariant())));
+
+    [Fact]
+    public void Ambergris_gives_one_turn_alone_after_the_next_turn_and_the_opponent_keeps_block()
+    {
+        var d = New();
+        var drink = Card(PlayTraits.Potion, Self(Powers.ExtraTurnLater, 1));
+        var strike = Card(PlayTraits.None, new Damage(6));
+        var defend = Card(PlayTraits.Defend, new GainBlock(5));
+        d.ResolveTurn(P(drink), None);
+        Assert.False(d.State.ExtraNext(0));
+        d.BeginTurn(); d.ResolveTurn(None, P(defend));
+        Assert.True(d.State.ExtraNext(0));
+        d.BeginTurn();
+        Assert.True(d.State.IsExtraTurn); Assert.False(d.State.Takes(1));
+        Assert.Equal(5, d.State[1].Block);
+        d.ResolveTurn(P(strike), P(strike));    // the waiting side's plays don't count
+        Assert.Equal(79, d.State[1].Hp); Assert.Equal(80, d.State[0].Hp);
+        d.BeginTurn();
+        Assert.False(d.State.IsExtraTurn);
+        Assert.Equal(3, d.State.ClockTurn);
+    }
+
+    [Fact]
+    public void Ambergris_on_both_sides_in_one_turn_gives_one_shared_extra_turn()
+    {
+        var d = New();
+        var drink = P(Card(PlayTraits.Potion, Self(Powers.ExtraTurnLater, 1)));
+        d.ResolveTurn(drink, drink); d.BeginTurn(); d.ResolveTurn(None, None); d.BeginTurn();
+        Assert.True(d.State.Takes(0) && d.State.Takes(1) && d.State.IsExtraTurn);
+    }
+
+    [Fact]
+    public void Hot_seat_skips_the_waiting_player_in_an_extra_turn()
+    {
+        var s = new HotSeatSession(new Fighter(80), new Fighter(80));
+        void Round(params Play[] first)
+        {
+            foreach (var p in first) s.AddPlay(p);
+            s.EndPlanning(); s.ConfirmHandoff(); s.EndPlanning(); s.Continue(); s.ConfirmHandoff();
+        }
+        s.Start();
+        Round(Card(PlayTraits.Potion, Self(Powers.ExtraTurnLater, 1)));
+        Round();
+        Assert.True(s.State.IsExtraTurn); Assert.Equal(0, s.ActivePlayer);
+        s.EndPlanning();
+        Assert.Equal(AdapterPhase.TurnResolved, s.Phase);
+    }
+
+    private static Play Catalog(string id) => CoverageCatalog.Mapped(CoverageCatalog.Find(EntryKind.Card, id)!).Play;
+
+    [Fact]
+    public void Times_Up_reads_Doom_at_the_start_of_the_turn_plus_your_own_earlier_plays()
+    {
+        var s = new HotSeatSession(new Fighter(80), new Fighter(80));
+        s.Start();
+        s.State[1].Set(Powers.Doom, 3);
+        s.AddPlay(Card(PlayTraits.None, Foe(Powers.Doom, 7)));   // the preview starts from turn start; this adds to it
+        s.AddPlay(Catalog("TIMES_UP"));
+        s.AddPlay(Card(PlayTraits.None, Foe(Powers.Doom, 50)));  // later: changes nothing
+        var hit = Assert.Single(s.PendingPlays(0)[1].Effects.OfType<Damage>());
+        Assert.Equal(7, hit.Base);
+    }
+
+    [Theory]
+    [InlineData("NO_ESCAPE", 25, 20)]
+    [InlineData("BULLY", 0, 8)]
+    [InlineData("REND", 0, 20)]
+    public void Calculated_cards_use_the_target_powers(string id, int doom, int amount)
+    {
+        var self = new Fighter(80); var foe = new Fighter(80);
+        foe.Set(Powers.Doom, doom); foe.Set(Powers.Vulnerable, id == "NO_ESCAPE" ? 0 : 2); foe.Set(Powers.Weak, id == "REND" ? 1 : 0);
+        var fixedPlay = Formulas.Fix(Catalog(id), self, foe);
+        Assert.Equal(amount, fixedPlay.Effects.Select(e => e switch { Damage d => d.Base, ApplyPower p => p.Amount, _ => 0 }).First());
+    }
+
+    [Fact]
+    public void Sacrifice_turns_Osty_into_block()
+    {
+        var self = new Fighter(80, 10);
+        var d = new Duel(self, new Fighter(80)); d.BeginTurn();
+        d.ResolveTurn(P(Formulas.Fix(Catalog("SACRIFICE"), self, d.State[1])), None);
+        Assert.Equal(30, d.State[0].Block); Assert.False(d.State[0].OstyAlive);
+    }
 }
