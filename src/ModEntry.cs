@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
@@ -14,6 +14,7 @@ public static class ModEntry
     public static void Initialize()
     {
         new Harmony(ModId).PatchAll(Assembly.GetExecutingAssembly());
+        Game.Autoplay.Init();
         Log.Info("Sts2Pvp loaded");
     }
 }

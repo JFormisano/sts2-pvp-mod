@@ -256,3 +256,63 @@ public class NetDuelSessionTests
         Assert.Equal(44, h.State[1].Hp);
     }
 }
+
+public class AutoplayScriptTests
+{
+    private static readonly HandCard[] Hand =
+    {
+        new("STRIKE_IRONCLAD", 1), new("STRIKE_IRONCLAD", 1), new("DEFEND_IRONCLAD", 1), new("BASH", 2), new("STRIKE_IRONCLAD", 1),
+    };
+
+    [Fact]
+    public void Every_scenario_is_findable_and_ends_with_an_end_or_timer_step()
+    {
+        foreach (var sc in AutoplayScripts.All)
+        {
+            Assert.Same(sc, AutoplayScripts.Find(sc.Name.ToUpperInvariant()));
+            var steps = AutoplayScripts.PlanTurn(sc, 2, Hand, 3, false);
+            Assert.Equal(StepKind.EndTurn, steps[^1].Kind);
+        }
+        Assert.Null(AutoplayScripts.Find("nope"));
+    }
+
+    [Fact]
+    public void Win_plays_bash_first_then_strike_within_energy()
+    {
+        var steps = AutoplayScripts.PlanTurn(AutoplayScripts.Find("win")!, 1, Hand, 3, false);
+        Assert.Equal(new[] { "BASH", "STRIKE_IRONCLAD", "EndTurn" }, steps.Select(s => s.Kind == StepKind.EndTurn ? "EndTurn" : s.Id));
+    }
+
+    [Fact]
+    public void Loss_only_ends_the_turn() =>
+        Assert.Equal(new[] { StepKind.EndTurn }, AutoplayScripts.PlanTurn(AutoplayScripts.Find("loss")!, 1, Hand, 3, false).Select(s => s.Kind));
+
+    [Fact]
+    public void Timer_turn_one_plays_one_strike_then_waits()
+    {
+        var steps = AutoplayScripts.PlanTurn(AutoplayScripts.Find("timer")!, 1, Hand, 3, false);
+        Assert.Equal(new[] { StepKind.Card, StepKind.WaitForTimer }, steps.Select(s => s.Kind));
+    }
+
+    [Fact]
+    public void Potion_comes_first_and_is_free()
+    {
+        var steps = AutoplayScripts.PlanTurn(AutoplayScripts.Find("potion")!, 1, Hand, 3, true);
+        Assert.Equal(StepKind.Potion, steps[0].Kind); Assert.Equal("FIRE_POTION", steps[0].Id);
+        Assert.Equal(3, steps.Count(s => s.Kind == StepKind.Card)); // three Strikes with 3 energy
+    }
+
+    [Fact]
+    public void Verdicts()
+    {
+        var win = AutoplayScripts.Find("win")!; var potion = AutoplayScripts.Find("potion")!; var sudden = AutoplayScripts.Find("sudden")!;
+        Assert.True(AutoplayScripts.Check(win, DuelOutcome.Player0Wins, 3, 10, 0, false, false, null).Pass);
+        Assert.False(AutoplayScripts.Check(win, DuelOutcome.Player1Wins, 3, 10, 0, false, false, null).Pass);
+        Assert.False(AutoplayScripts.Check(win, DuelOutcome.Ongoing, 3, 10, 0, false, false, null).Pass);
+        Assert.False(AutoplayScripts.Check(win, DuelOutcome.Player0Wins, 3, 10, 0, false, false, "Desync").Pass);
+        Assert.True(AutoplayScripts.Check(potion, DuelOutcome.Player0Wins, 9, 40 - 15 - 12, 2, false, true, null).Pass);
+        Assert.False(AutoplayScripts.Check(potion, DuelOutcome.Player0Wins, 9, 30, 2, false, true, null).Pass);
+        Assert.False(AutoplayScripts.Check(sudden, DuelOutcome.Draw, 10, 0, 0, false, false, null).Pass);
+        Assert.True(AutoplayScripts.Check(sudden, DuelOutcome.Draw, 24, 0, 0, false, false, null).Pass);
+    }
+}

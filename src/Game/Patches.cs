@@ -137,7 +137,7 @@ internal static class FrameHook
         {
             ulong now = Time.GetTicksMsec();
             double dt = (now - _last) / 1000.0; _last = now;
-            try { DuelBridge.Frame(dt); } catch (Exception e) { ModEntry.Log.Error("[duel] frame: " + e); }
+            try { DuelBridge.Frame(dt); Autoplay.Frame(dt); } catch (Exception e) { ModEntry.Log.Error("[duel] frame: " + e); }
         };
     }
 }

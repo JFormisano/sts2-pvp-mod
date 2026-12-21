@@ -80,6 +80,7 @@ public static class DuelBridge
                 await Task.Delay(50);
             }
             Log(ResolutionLog.Format(s.State, s.LastResult!));
+            if (Autoplay.Enabled) Autoplay.OnResolved(s.State);
             await StateSync.ApplyTruthAsync(s.State);
             if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
         }
@@ -89,6 +90,7 @@ public static class DuelBridge
     private static async Task EndDuelAsync(DuelOutcome outcome)
     {
         Log("duel over: " + outcome);
+        if (Autoplay.Enabled) Autoplay.OnDuelOver(outcome);
         bool iWon = (outcome == DuelOutcome.Player0Wins && Me == 0) || (outcome == DuelOutcome.Player1Wins && Me == 1);
         if (outcome == DuelOutcome.Draw) await CreatureCmd.Kill(Local!, force: true);
         else if (iWon) await CreatureCmd.Kill(Opponent!, force: true);
@@ -119,6 +121,7 @@ public static class DuelBridge
         if (before == AdapterPhase.Planning && s.Phase != AdapterPhase.Planning && Local?.Player != null)
         {
             Log("timer expired: ending the turn");
+            if (Autoplay.Enabled) Autoplay.NoteTimer();
             PlayerCmd.EndTurn(Local.Player, canBackOut: false);
         }
     }

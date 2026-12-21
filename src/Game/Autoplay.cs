@@ -1,0 +1,173 @@
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Characters;
+using MegaCrit.Sts2.Core.Models.Encounters;
+using MegaCrit.Sts2.Core.Models.Potions;
+using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Saves;
+using Sts2Pvp.DuelCore;
+using Sts2Pvp.GameAdapter;
+
+namespace Sts2Pvp.Game;
+
+/// <summary>
+/// TEST-ONLY. Off unless STS2PVP_AUTOPLAY=&lt;scenario&gt; is set (scenarios: <see cref="AutoplayScripts.All"/>).
+/// From the main menu it starts a throwaway Ironclad run that is never saved (shouldSave: false), enters a fight, and plays the scripted
+/// duel through the real game actions with no clicks. It refuses to start at all when a saved run exists, so an existing run is never touched.
+/// It logs one line per step and a final <c>[autoplay] RESULT scenario=... pass=...</c>, then quits the game
+/// (set STS2PVP_AUTOPLAY_QUIT=0 to keep it open).
+/// Net scenario: also set STS2PVP_DUEL=host / join:&lt;ip&gt; (both instances run their own throwaway run).
+/// </summary>
+public static class Autoplay
+{
+    public static string? Setting => System.Environment.GetEnvironmentVariable("STS2PVP_AUTOPLAY");
+    public static AutoplayScenario? Scenario { get; private set; }
+    public static bool Enabled => Scenario != null;
+    private static bool QuitWhenDone => System.Environment.GetEnvironmentVariable("STS2PVP_AUTOPLAY_QUIT") != "0";
+    private static void Log(string m) => ModEntry.Log.Info("[autoplay] " + m);
+
+    private static int _actedTurn = -1;
+    private static bool _acting, _finished, _timerFired, _potionUsed;
+    private static string? _fault;
+    private static int _hp1AfterTurn1 = -1, _strikesTurn1, _lastTurn;
+    private static double _idle;
+
+    /// <summary>Called once from the mod entry: reads the environment and prepares the duel settings.</summary>
+    internal static void Init()
+    {
+        if (string.IsNullOrEmpty(Setting) || Setting == "0") return;
+        Scenario = AutoplayScripts.Find(Setting);
+        if (Scenario == null) { Log($"unknown scenario '{Setting}', autoplay off. Known: {string.Join(", ", AutoplayScripts.All.Select(s => s.Name))}"); return; }
+        if (string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("STS2PVP_DUEL"))) System.Environment.SetEnvironmentVariable("STS2PVP_DUEL", "1");
+        System.Environment.SetEnvironmentVariable("STS2PVP_HP", Scenario.Hp.ToString());
+        Log($"scenario '{Scenario.Name}' armed: {Scenario.Description}");
+    }
+
+    /// <summary>Main menu is up: start the throwaway run and enter a fight.</summary>
+    internal static async Task StartAsync()
+    {
+        try
+        {
+            await Task.Delay(3000);
+            if (SaveManager.Instance.HasRunSave || SaveManager.Instance.HasMultiplayerRunSave)
+            {
+                Finish(false, "a saved run exists; autoplay refuses to start so it cannot touch it");
+                return;
+            }
+            Log("starting an unsaved Ironclad run");
+            await NGame.Instance!.StartNewSingleplayerRun(ModelDb.Character<Ironclad>(), shouldSave: false, ActModel.GetDefaultList(),
+                Array.Empty<ModifierModel>(), "STS2PVP-AUTOPLAY", GameMode.Standard);
+            await RunManager.Instance.EnterRoomDebug(RoomType.Monster, model: ModelDb.Encounter<BowlbugsWeak>().ToMutable());
+            Log("entered the fight");
+        }
+        catch (Exception e) { Finish(false, "start failed: " + e.Message); ModEntry.Log.Error("[autoplay] " + e); }
+    }
+
+    internal static void NoteFault(string m) { _fault ??= m; }
+    internal static void NoteTimer() { _timerFired = true; Log("planning timer fired"); }
+
+    internal static void OnResolved(DuelState state)
+    {
+        _lastTurn = state.Turn;
+        if (state.Turn == 1) _hp1AfterTurn1 = state[1 - DuelBridge.Me].Hp;
+    }
+
+    internal static void OnDuelOver(DuelOutcome outcome)
+    {
+        var sc = Scenario!;
+        var v = AutoplayScripts.Check(sc, outcome, _lastTurn, _hp1AfterTurn1, _strikesTurn1, _timerFired, _potionUsed, _fault);
+        Finish(v.Pass, v.Reason, outcome);
+    }
+
+    private static void Finish(bool pass, string reason, DuelOutcome? outcome = null)
+    {
+        if (_finished) return;
+        _finished = true;
+        Log($"RESULT scenario={Scenario?.Name} pass={pass.ToString().ToLowerInvariant()} outcome={outcome?.ToString() ?? "none"} turns={_lastTurn} reason={reason}");
+        if (QuitWhenDone && Engine.GetMainLoop() is SceneTree tree)
+            tree.CreateTimer(3.0).Timeout += () => tree.Quit(pass ? 0 : 1);
+    }
+
+    /// <summary>Per frame, from the duel's frame hook.</summary>
+    internal static void Frame(double dt)
+    {
+        if (!Enabled || _finished) return;
+        var s = DuelBridge.Session;
+        if (s == null || !DuelBridge.Active) { return; }
+        if (s.Phase == AdapterPhase.Planning && s.Turn != _actedTurn && !_acting)
+        {
+            _actedTurn = s.Turn; _acting = true; _idle = 0;
+            _ = ActAsync(s);
+        }
+        // Watchdog: a duel that makes no progress for 4 minutes fails instead of hanging forever.
+        _idle += dt;
+        if (_idle > 240) Finish(false, "no progress for 240 s");
+    }
+
+    private static async Task ActAsync(IAdapterSession s)
+    {
+        try
+        {
+            var me = DuelBridge.Local!.Player!; var opp = DuelBridge.Opponent!;
+            var sc = Scenario!;
+            if (s.Turn == 1 && sc.StartPotions.Contains("FIRE_POTION")) await PotionCmd.TryToProcure<FirePotion>(me);
+            var hand = me.PlayerCombatState!.Hand.Cards.Select(c => new HandCard(c.Id.Entry, c.EnergyCost.GetAmountToSpend())).ToList();
+            bool hasPotion = me.Potions.Any();
+            var steps = AutoplayScripts.PlanTurn(sc, s.Turn, hand, me.PlayerCombatState.Energy, hasPotion);
+            Log($"turn {s.Turn} plan: {string.Join(", ", steps.Select(x => x.Kind == StepKind.EndTurn || x.Kind == StepKind.WaitForTimer ? x.Kind.ToString() : x.Id))}");
+            foreach (var step in steps)
+            {
+                int before = s.PendingPlays(DuelBridge.Me).Count;
+                if (step.Kind == StepKind.Card)
+                {
+                    var card = me.PlayerCombatState.Hand.Cards.FirstOrDefault(c => c.Id.Entry == step.Id);
+                    if (card == null) continue;
+                    var target = card.TargetType == MegaCrit.Sts2.Core.Entities.Cards.TargetType.AnyEnemy ? opp : null;
+                    if (!card.TryManualPlay(target)) { Log($"could not play {step.Id}"); continue; }
+                    if (!await Until(() => s.PendingPlays(DuelBridge.Me).Count > before, 8)) { Log($"{step.Id} never queued"); continue; }
+                    if (s.Turn == 1 && step.Id.StartsWith("STRIKE")) _strikesTurn1++;
+                }
+                else if (step.Kind == StepKind.Potion)
+                {
+                    var potion = me.Potions.FirstOrDefault();
+                    if (potion == null) { Log("no potion to use"); continue; }
+                    potion.EnqueueManualUse(opp);
+                    if (await Until(() => s.PendingPlays(DuelBridge.Me).Count > before, 8)) _potionUsed = true; else Log("potion never queued");
+                }
+                else if (step.Kind == StepKind.EndTurn)
+                {
+                    RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(me, me.PlayerCombatState.TurnNumber));
+                }
+                // WaitForTimer: do nothing; the duel's own 120 s timer ends the turn.
+            }
+        }
+        catch (Exception e) { ModEntry.Log.Error("[autoplay] act failed: " + e); NoteFault("act failed: " + e.Message); }
+        finally { _acting = false; }
+    }
+
+    private static async Task<bool> Until(Func<bool> cond, double seconds)
+    {
+        for (double t = 0; t < seconds; t += 0.05) { if (cond()) return true; await Task.Delay(50); }
+        return cond();
+    }
+}
+
+[HarmonyPatch(typeof(NMainMenu), nameof(NMainMenu._Ready))]
+internal static class AutoplayMainMenuPatch
+{
+    private static bool _started;
+    static void Postfix()
+    {
+        if (!Autoplay.Enabled || _started) return;
+        _started = true;
+        _ = Autoplay.StartAsync();
+    }
+}
