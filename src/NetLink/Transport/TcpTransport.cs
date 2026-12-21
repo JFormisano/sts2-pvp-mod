@@ -17,6 +17,7 @@ public sealed class TcpTransport : ITransport
     private readonly NetworkStream _stream;
     private readonly ConcurrentQueue<byte[]> _inbox = new();
     private readonly BlockingCollection<byte[]> _outbox = new();
+    private readonly Thread _writer;
     private volatile bool _closed;
 
     private TcpTransport(TcpClient client)
@@ -25,7 +26,8 @@ public sealed class TcpTransport : ITransport
         _client.NoDelay = true;
         _stream = client.GetStream();
         new Thread(ReadLoop) { IsBackground = true, Name = "NetLink-read" }.Start();
-        new Thread(WriteLoop) { IsBackground = true, Name = "NetLink-write" }.Start();
+        _writer = new Thread(WriteLoop) { IsBackground = true, Name = "NetLink-write" };
+        _writer.Start();
     }
 
     public bool IsConnected => !_closed;
@@ -111,6 +113,8 @@ public sealed class TcpTransport : ITransport
         if (_closed) return;
         _closed = true;
         _outbox.CompleteAdding();
+        // Let queued frames (e.g. Reject, Bye) reach the wire before the socket goes away.
+        if (Thread.CurrentThread != _writer) _writer.Join(500);
         try { _client.Close(); } catch { }
     }
 
