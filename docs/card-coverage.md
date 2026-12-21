@@ -43,7 +43,13 @@ More duel powers: temporary Strength (Setup Strike, Feeding Frenzy) and Dexterit
 
 ## Orbs (Defect): game-free side
 The game keeps the orb queue, slots and Focus. The duel only receives what an orb does, as **Unpowered** damage and block with Focus already applied: no Strength, Dexterity, Weak, Vulnerable, Frail, Vigor or Thorns, and Osty does not soak it. Channels and evokes made by a card join that card's play; end-of-turn passives are one play with `TurnEnd` (`CardInfo.TurnEnd`), whose block protects this turn and whose damage is last in the chain. Plasma energy is a "now" effect the game applies.
-Still to do in `src/Game` (names to verify in the game): record `CreatureCmd.Damage`/`GainBlock` issued by `OrbCmd` channel/evoke/passive, including turn-start and turn-end triggers; end the game turn before committing when the 120 s timer expires (today the commit comes first, which would drop end-of-turn passives). Emotion Chip needs a signal from the duel's result.
+### Game-layer intercept list (for the PC session; names to verify in the game)
+1. `OrbCmd` channel and evoke: while a card records, capture the `CreatureCmd.Damage` and `CreatureCmd.GainBlock` each evoked orb issues. `IsRecordingFor` currently rejects commands with no card source, so orbs need their own "orb source" scope.
+2. Orb passives at end of turn: record into a separate bucket and queue it as one play with `CardInfo.TurnEnd = true`.
+3. Orb passives and evokes at turn start (and turn-start powers that channel): they can fire before `BeginNextTurnAsync`, so buffer and queue them once planning opens.
+4. All of the above map to `Unpowered` damage or block. Orb energy (Plasma) stays with the game.
+5. Timer expiry: end the game turn first, then commit, or end-of-turn passives are lost. NetLink's timer commit needs the same order.
+6. Emotion Chip reacts to damage taken, so it needs a signal from the duel's turn result.
 
 ## M3 status / next steps (for a fresh session)
 PR #9 (claude/project-thread-pyolxl) is frozen for testing except bug fixes. Follow-up work is on claude/project-thread-pyolxl-m3b, stacked on it, no PR yet.
