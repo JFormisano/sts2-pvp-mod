@@ -55,6 +55,22 @@ public class MatchReuseTests
     }
 
     [Fact]
+    public void ADesyncIsStillSeenWhenTheNextTurnStartsBeforeTheOpponentsHashArrives()
+    {
+        _host.FinishAct(1, 17); _client.FinishAct(1, 17); Pump();
+        _host.BeginDuel(1, "same"); _client.BeginDuel(1, "same"); Pump();
+        _host.StartTurn(1); _client.StartTurn(1);
+        _host.EndTurn(); _client.EndTurn(); Pump();
+
+        _host.ReportTurnHash("aaaa"); _client.ReportTurnHash("bbbb");
+        _host.StartTurn(2); _client.StartTurn(2); // neither has pumped yet
+        Pump();
+
+        Assert.Equal(SessionPhase.Desynced, _host.Phase);
+        Assert.Equal(SessionPhase.Desynced, _client.Phase);
+    }
+
+    [Fact]
     public void ASecondDuelSessionOnTheSameLinkResolves()
     {
         var (h1, c1) = Duel(1);

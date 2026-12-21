@@ -8,9 +8,10 @@ public enum Seat { Host = 0, Client = 1 }
 /// <summary>Where one peer is in the match.</summary>
 public enum Stage { Running, WaitingAtBoss, Duel, Tiebreaker, Over }
 
-public enum MatchResult { Ongoing, HostWins, ClientWins, Draw }
+/// <summary>NoResult: the match is over and nobody won.</summary>
+public enum MatchResult { Ongoing, HostWins, ClientWins, Draw, NoResult }
 
-public enum EndReason { None, FinalDuel, Tiebreaker, Death, Forfeit }
+public enum EndReason { None, FinalDuel, Tiebreaker, Death, Forfeit, ConnectionLost }
 
 /// <summary>The duel as one peer sees it. Index 0 is the host.</summary>
 public sealed record DuelView(int Act, int Turn, int[] Hp, int[] MaxHp);
@@ -51,4 +52,6 @@ public interface IMatchPair
     /// <summary>The peer's process hangs: it stops pumping, with the socket still open.</summary>
     void Freeze(Seat seat);
     void Thaw(Seat seat);
+    /// <summary>The network fails: nothing arrives either way and neither player quit.</summary>
+    void CutLink();
 }

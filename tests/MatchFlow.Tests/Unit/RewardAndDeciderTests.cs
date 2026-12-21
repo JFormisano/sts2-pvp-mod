@@ -77,7 +77,7 @@ public class RewardAndDeciderTests
     }
 
     [Fact]
-    public void TiebreakerIsOneTurnOnlyWithTheWholeHandPlayed()
+    public void TiebreakerIsOneTurnOnly() // normal energy is enforced by the game, not by the duel engine
     {
         var m = MatchFactory.Create();
         m.Act(1, null); m.Act(2, null); m.Act(3, null);

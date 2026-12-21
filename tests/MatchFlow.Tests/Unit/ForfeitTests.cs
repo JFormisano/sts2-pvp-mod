@@ -36,15 +36,56 @@ public class ForfeitTests
     [Theory]
     [InlineData(Seat.Host)]
     [InlineData(Seat.Client)]
-    public void AHungOpponentForfeitsAfterTheLinkTimeout(Seat hung)
+    public void AHungOpponentEndsTheMatchWithNoResultForBoth(Seat hung)
     {
         var m = MatchFactory.Create();
         m.BothBoss(1);
         m.Freeze(hung);
         m.Advance(TimeSpan.FromSeconds(30));
-        Assert.Equal(Drive.Wins(hung.Other()), m.Peer(hung.Other()).Result);
-        Assert.Equal(EndReason.Forfeit, m.Peer(hung.Other()).Reason);
+        Assert.Equal(MatchResult.NoResult, m.Peer(hung.Other()).Result);
+        m.Thaw(hung);
+        m.Pump();
+        m.AssertResult(MatchResult.NoResult, EndReason.ConnectionLost);
     }
+
+    [Theory]
+    [MemberData(nameof(Moments))]
+    public void ADroppedConnectionWithNobodyQuittingIsNoResult(When when)
+    {
+        var m = At(when, Seat.Client);
+        ((RealPair)m).CutLink();
+        m.Advance(TimeSpan.FromSeconds(30));
+        m.AssertResult(MatchResult.NoResult, EndReason.ConnectionLost);
+    }
+
+    [Theory]
+    [InlineData(Seat.Host)]
+    [InlineData(Seat.Client)]
+    public void ACrashThatClosesTheSocketIsNoResultForTheOneStillRunning(Seat crashed)
+    {
+        var m = (RealPair)At(When.Planning, crashed);
+        m.CloseSocket(crashed);
+        m.Freeze(crashed);
+        m.Pump();
+        Assert.Equal(MatchResult.NoResult, m.Peer(crashed.Other()).Result);
+    }
+
+    [Theory]
+    [InlineData(Seat.Host)]
+    [InlineData(Seat.Client)]
+    public void QuittingRightAfterAHangCannotMakeTheTwoSidesDisagree(Seat hung)
+    {
+        var m = MatchFactory.Create();
+        m.BothBoss(1);
+        m.Freeze(hung);
+        m.Advance(TimeSpan.FromSeconds(30));
+        m.Thaw(hung);
+        m.Peer(hung).Quit(); // before this game has read anything that arrived while it hung
+        m.Pump();
+        m.AssertResult(MatchResult.NoResult, EndReason.ConnectionLost);
+    }
+
+    public static IEnumerable<object[]> Moments() => Enum.GetValues<When>().Select(w => new object[] { w });
 
     [Fact]
     public void AShortHiccupIsNotAForfeit()

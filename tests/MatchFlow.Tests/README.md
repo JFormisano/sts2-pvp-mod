@@ -2,18 +2,18 @@
 
 Written from the agreed rules, not from the implementation. `dotnet test tests/MatchFlow.Tests`.
 
-* `Support/Contract.cs` is the only surface the tests use.
-* `Support/ReferenceMatch.cs` is a test-owned reference over the real NetLink and DuelCore. It only proves the
-  scenarios are consistent. **A green run here says nothing about the real match flow** until `MatchFactory.Create`
-  is switched to an adapter over the real code.
-* `ExistingCode/` runs code already on main the way a 3-act match uses it, without the reference.
+* `Support/Contract.cs` is the surface the scenarios use.
+* `Support/RealMatch.cs` binds it to two real `NetMatchSession`s and plays the game hooks' part (starting duels, closing result screens).
+* `Unit/SessionEdgeTests.cs` covers timings only the real session has, including a whole match over a TCP socket.
+* `EndToEnd/RandomOrderTests.cs` plays 3000 seeded random matches with messages left in flight.
+* `ExistingCode/` checks that one link can be reused across the three duels.
 
-## Binding the real code
-Implement `IMatchPair` / `IMatchPeer` over the real classes, with two peers, one shared `ManualClock` and a loopback
-link, and return it from `MatchFactory.Create`.
+## Not covered here
+The Harmony hooks are not written, so nothing here runs in the game. The elite reward (gold, a relic and a card choice)
+is granted by those hooks. These tests only check that `RewardEarned` fires once, for the winner.
 
-## Rules the written design leaves open (the tests accept either reading unless said)
-* Does clearing the boss on the floor where the opponent died already count as passing it? Only the next floor is required to win.
-* Act 1/2 reward: the plan says "gold, a relic and a card choice", the bible says "gold or a relic". Only the number of grants is checked.
-* If the link drops with neither player quitting, who forfeits? Only quitting and a hung peer are tested.
-* A tiebreaker between different max HP can be won with no plays, because the rule is "more HP after resolution". The tests use it as written.
+## Rules the written design leaves open
+* A boss kill on the opponent's death floor counts as passing it. The outcome is the same either way, only sooner.
+* A lost connection is no result (agreed). If the very last message is lost, one side can still hold a result the other
+  never heard. Without a server that cannot be closed, so the tests only forbid two different winners.
+* A tiebreaker between different max HP can be won with no plays, because the rule is "more HP after resolution".
