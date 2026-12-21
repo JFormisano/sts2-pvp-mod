@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Game-free adapter logic. No reference to sts2.dll, Godot or Harmony; the mod project wraps it with thin patches. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>Sts2Pvp.GameAdapter.Core</AssemblyName>
+    <RootNamespace>Sts2Pvp.GameAdapter</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DuelCore\DuelCore.csproj" />
+    <ProjectReference Include="..\NetLink\NetLink.csproj" />
+  </ItemGroup>
+</Project>

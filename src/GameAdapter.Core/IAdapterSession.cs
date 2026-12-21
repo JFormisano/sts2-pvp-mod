@@ -1,0 +1,56 @@
+using Sts2Pvp.DuelCore;
+
+namespace Sts2Pvp.GameAdapter;
+
+public enum AdapterPhase
+{
+    NotStarted,
+    /// <summary>The active player is planning. Only their own plays are visible.</summary>
+    Planning,
+    /// <summary>Hot-seat only: screen is hidden until the next player confirms they have the seat.</summary>
+    Handoff,
+    /// <summary>Net only: local plays are committed, waiting for the opponent's (hidden until both end).</summary>
+    WaitingForOpponent,
+    /// <summary>Both turns resolved; <see cref="IAdapterSession.LastResult"/> holds the events. Call <see cref="IAdapterSession.Continue"/> to start the next turn.</summary>
+    TurnResolved,
+    Over,
+}
+
+/// <summary>
+/// The in-game duel flow, independent of the game and of where the opponent's plays come from.
+/// Hot-seat (<see cref="HotSeatSession"/>) and networked (<see cref="NetDuelSession"/>) sessions both implement it,
+/// so the Harmony layer and the UI only ever talk to this interface.
+/// </summary>
+public interface IAdapterSession
+{
+    AdapterPhase Phase { get; }
+    /// <summary>Whose plays are being planned right now (hot-seat), or the local player (net).</summary>
+    int ActivePlayer { get; }
+    int Turn { get; }
+    DuelState State { get; }
+    DuelOutcome Outcome { get; }
+    TurnResult? LastResult { get; }
+    /// <summary>Time left to plan this turn (counts down from <see cref="DuelRules.TurnTimerSeconds"/>); zero outside planning.</summary>
+    TimeSpan TimeRemaining { get; }
+
+    /// <summary>Plays queued so far by <paramref name="viewer"/>. Empty unless the viewer is the active planner: nobody sees the other side's plays.</summary>
+    IReadOnlyList<Play> PendingPlays(int viewer);
+    /// <summary>The preview opponent for the active player (their own queued plays applied to the start-of-turn state), or null outside planning.</summary>
+    OpponentPreview? Preview { get; }
+
+    void Start();
+    void AddPlay(Play play);
+    bool UndoLast();
+    /// <summary>Active player is done planning (also called automatically when the timer expires).</summary>
+    void EndPlanning();
+    /// <summary>Hot-seat: next player has taken the seat; reveals their planning screen.</summary>
+    void ConfirmHandoff();
+    /// <summary>After <see cref="AdapterPhase.TurnResolved"/>: begin the next turn.</summary>
+    void Continue();
+    /// <summary>Advance timers by <paramref name="elapsed"/> (and pump the network, for net sessions). Call once per frame.</summary>
+    void Tick(TimeSpan elapsed);
+
+    event Action<AdapterPhase>? PhaseChanged;
+    event Action<TurnResult>? TurnResolved;
+    event Action<DuelOutcome>? DuelEnded;
+}
