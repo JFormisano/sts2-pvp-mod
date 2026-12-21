@@ -21,6 +21,7 @@ internal static class DuelSetup
         var slot = state.Enemies.FirstOrDefault()?.SlotName;
         var opp = state.CreateCreature(ModelDb.Monster<DuelOpponentMonster>().ToMutable(), CombatSide.Enemy, slot);
         var oldEnemies = state.Enemies.Where(e => e != opp).ToList();
+        state.AddCreature(opp); // CreateCreature only attaches; the combat state must contain it before CombatManager sees it
         CombatManager.Instance.AddCreature(opp);
         NCombatRoom.Instance!.AddCreature(opp);
         foreach (var e in oldEnemies)
