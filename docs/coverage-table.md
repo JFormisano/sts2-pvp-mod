@@ -601,7 +601,7 @@
 | ADAPTABLE_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after death, decides whether allow hitting, decides whether stop combat from ending, decides whether creature be removed from combat after death, decides whether power be removed after owner death; no duel model yet | NoDuelEffect |
 | AFTERIMAGE_POWER | Power |  | Full | Buff, stacking Counter; triggers: before card played, after card played | Works |
 | AGGRESSION_POWER | Power |  | Full | Buff, stacking Counter; triggers: before side turn start | Works |
-| AMBERGRIS_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: decides whether take extra turn, after taking extra turn; no duel model yet | NotBuilt |
+| AMBERGRIS_POWER | Power |  | Full | Buff, stacking Counter; triggers: decides whether take extra turn, after taking extra turn | Works |
 | ARSENAL_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card generated for combat | Works |
 | ARTIFACT_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: try modify power amount received, after modifying power amount received, get scaled amount for multiplayer; no duel model yet | NoDuelEffect |
 | ASLEEP_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after damage received, before side turn end very early, after side turn end; no duel model yet | NoDuelEffect |
@@ -1158,7 +1158,7 @@
 | SOLDIERS_STEW | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | STAR_POTION | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | DEPRECATED_POTION | Potion | Deprecated | Full | usage CombatOnly, target AnyEnemy; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
-| AMBERGRIS | Potion | Event | Partial | usage AnyTime, target AnyPlayer; costs no energy; AMBERGRIS: power 'AmbergrisPower' is not modelled in duels and was ignored | NotBuilt |
+| AMBERGRIS | Potion | Event | Full | usage AnyTime, target AnyPlayer; costs no energy | Works |
 | FOUL_POTION | Potion | Event | Full | usage AnyTime, target None; costs no energy | Works |
 | GLOWWATER_POTION | Potion | Event | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
 | ATTACK_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |

@@ -133,6 +133,20 @@ public static class DuelBridge
             }
             Log(ResolutionLog.Format(s.State, s.LastResult!));
             await StateSync.ApplyTruthAsync(s.State);
+            // The opponent's extra turns (Ambergris) happen while our game waits here, so we don't draw a hand for them.
+            while (s.Phase == AdapterPhase.TurnResolved && s.State.ExtraNext(1 - Me) && !s.State.ExtraNext(Me))
+            {
+                s.Continue();
+                while (s.Phase is AdapterPhase.WaitingForOpponent or AdapterPhase.Planning or AdapterPhase.Handoff)
+                {
+                    if (s.Phase == AdapterPhase.Handoff) s.ConfirmHandoff();
+                    if (s is HotSeatSession) Bot!.PlayTurn(s);
+                    s.Tick(TimeSpan.FromMilliseconds(50));
+                    await Task.Delay(50);
+                }
+                Log(ResolutionLog.Format(s.State, s.LastResult!));
+                await StateSync.ApplyTruthAsync(s.State);
+            }
             if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
         }
         catch (Exception e) { ModEntry.Log.Error("[duel] resolve failed: " + e); }
@@ -162,7 +176,7 @@ public static class DuelBridge
         {
             // Relic effects join the turn as plays, so the preview shows them and the opponent receives them.
             foreach (var play in RelicTriggers.For(Local.Player.Relics.Select(r => r.Id.Entry), s.Turn,
-                id => Local.Player.Relics.FirstOrDefault(r => r.Id.Entry == id) is { } relic ? (relic.IsUsedUp ? -1 : relic.DisplayAmount) : 0, Local.Player.Potions.Count()))
+                id => Local.Player.Relics.FirstOrDefault(r => r.Id.Entry == id) is { } relic ? (relic.IsUsedUp ? -1 : relic.DisplayAmount) : 0, Local.Player.Potions.Count(), s.State.IsExtraTurn))
             {
                 s.AddPlay(play);
                 Log($"relic {play.Label}");

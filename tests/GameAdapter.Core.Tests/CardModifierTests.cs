@@ -166,4 +166,51 @@ public class CardModifierTests
     public void Relics_recorded_outside_a_play_are_not_also_modelled()
         => Assert.All(OutsidePlayTriggers.Relics, name => Assert.False(RelicTriggers.Covers(
             string.Concat(name.Select((c, i) => i > 0 && char.IsUpper(c) ? "_" + c : c.ToString())).ToUpperInvariant())));
+
+    [Fact]
+    public void Ambergris_gives_one_turn_alone_after_the_next_turn_and_the_opponent_keeps_block()
+    {
+        var d = New();
+        var drink = Card(PlayTraits.Potion, Self(Powers.ExtraTurnLater, 1));
+        var strike = Card(PlayTraits.None, new Damage(6));
+        var defend = Card(PlayTraits.Defend, new GainBlock(5));
+        d.ResolveTurn(P(drink), None);
+        Assert.False(d.State.ExtraNext(0));
+        d.BeginTurn(); d.ResolveTurn(None, P(defend));
+        Assert.True(d.State.ExtraNext(0));
+        d.BeginTurn();
+        Assert.True(d.State.IsExtraTurn); Assert.False(d.State.Takes(1));
+        Assert.Equal(5, d.State[1].Block);
+        d.ResolveTurn(P(strike), P(strike));    // the waiting side's plays don't count
+        Assert.Equal(79, d.State[1].Hp); Assert.Equal(80, d.State[0].Hp);
+        d.BeginTurn();
+        Assert.False(d.State.IsExtraTurn);
+        Assert.Equal(3, d.State.ClockTurn);
+    }
+
+    [Fact]
+    public void Ambergris_on_both_sides_in_one_turn_gives_one_shared_extra_turn()
+    {
+        var d = New();
+        var drink = P(Card(PlayTraits.Potion, Self(Powers.ExtraTurnLater, 1)));
+        d.ResolveTurn(drink, drink); d.BeginTurn(); d.ResolveTurn(None, None); d.BeginTurn();
+        Assert.True(d.State.Takes(0) && d.State.Takes(1) && d.State.IsExtraTurn);
+    }
+
+    [Fact]
+    public void Hot_seat_skips_the_waiting_player_in_an_extra_turn()
+    {
+        var s = new HotSeatSession(new Fighter(80), new Fighter(80));
+        void Round(params Play[] first)
+        {
+            foreach (var p in first) s.AddPlay(p);
+            s.EndPlanning(); s.ConfirmHandoff(); s.EndPlanning(); s.Continue(); s.ConfirmHandoff();
+        }
+        s.Start();
+        Round(Card(PlayTraits.Potion, Self(Powers.ExtraTurnLater, 1)));
+        Round();
+        Assert.True(s.State.IsExtraTurn); Assert.Equal(0, s.ActivePlayer);
+        s.EndPlanning();
+        Assert.Equal(AdapterPhase.TurnResolved, s.Phase);
+    }
 }

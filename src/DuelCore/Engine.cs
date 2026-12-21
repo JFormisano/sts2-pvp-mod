@@ -52,12 +52,13 @@ namespace Sts2Pvp.DuelCore
         {
             if (State.Outcome != DuelOutcome.Ongoing) throw new InvalidOperationException("Duel is over.");
             var ev = new List<DuelEvent>();
-            State.Turn++;
+            State.StartTurn();
             ev.Add(new DuelEvent(EventKind.TurnStart, -1, State.Turn));
             for (int p = 0; p < 2; p++)
             {
                 var f = State[p];
                 f.LostThisTurn = 0;
+                if (!State.Takes(p)) continue;
                 if (f.Get(Powers.PaelsLegion) > 1) f.AddPower(Powers.PaelsLegion, -1);
                 if (f.Block > 0 && f.Get(Powers.Barricade) <= 0 && f.Get(Powers.Blur) <= 0) { ev.Add(new DuelEvent(EventKind.BlockCleared, p, f.Block)); f.Block = 0; }
                 if (f.Get(Powers.Blur) > 0) f.Set(Powers.Blur, f.Get(Powers.Blur) - 1);
@@ -66,6 +67,7 @@ namespace Sts2Pvp.DuelCore
             }
             for (int p = 0; p < 2; p++)
             {
+                if (!State.Takes(p)) continue;
                 var f = State[p];
                 int start = f.Get(Powers.BlockNextTurn);
                 if (start > 0) { f.Block += start; ev.Add(new DuelEvent(EventKind.GainBlock, p, start)); }
@@ -78,12 +80,13 @@ namespace Sts2Pvp.DuelCore
             }
             for (int p = 0; p < 2; p++)
             {
+                if (!State.Takes(p)) continue;
                 var f = State[p];
                 int ticks = Math.Min(f.Poison, 1 + State[1 - p].Get(Powers.Accelerant));
                 for (int t = 0; t < ticks; t++)
                 {
                     int poison = f.Poison;
-                    int dmg = Rules.SuddenDeathDoublesPoison && Rules.IsSuddenDeath(State.Turn) ? poison * Rules.SuddenDeathDamageMultiplier : poison;
+                    int dmg = Rules.SuddenDeathDoublesPoison && Rules.IsSuddenDeath(State.ClockTurn) ? poison * Rules.SuddenDeathDamageMultiplier : poison;
                     dmg = CapHpLoss(f, dmg);
                     f.Hp = Math.Max(0, f.Hp - dmg);
                     f.Set(Powers.Poison, poison - 1);
@@ -93,6 +96,7 @@ namespace Sts2Pvp.DuelCore
             }
             for (int p = 0; p < 2; p++)
             {
+                if (!State.Takes(p)) continue;
                 var f = State[p];
                 int str = f.Get(Powers.DemonForm) + f.Get(Powers.Ritual);
                 if (str > 0) ApplyPowerTo(f, p, Powers.Strength, str, ev, Phase.None);
@@ -180,6 +184,7 @@ namespace Sts2Pvp.DuelCore
         /// </summary>
         internal static void ResolveCore(DuelState s, DuelRules rules, IReadOnlyList<Play>[] plays, List<DuelEvent> ev, bool stopOnDeath, bool endOfTurn)
         {
+            if (s.IsExtraTurn) plays = new[] { s.Takes(0) ? plays[0] : Array.Empty<Play>(), s.Takes(1) ? plays[1] : Array.Empty<Play>() };
             // Step 0: self effects of turn-start triggers, so e.g. a relic's Dexterity counts for this turn's block.
             // Temporary Dexterity is here too: applied after block it would never do anything.
             for (int p = 0; p < 2; p++)
@@ -259,6 +264,7 @@ namespace Sts2Pvp.DuelCore
             for (int p = 0; p < 2; p++)
             {
                 if (!endOfTurn) break;
+                if (!s.Takes(p)) continue;
                 int armor = s[p].Get(Powers.Metallicize) + s[p].Get(Powers.Plating);
                 if (armor > 0) ApplyBlock(s[p], p, new GainBlock(armor, true), rules, ev);
                 if (s[p].Get(Powers.Plating) > 0) s[p].AddPower(Powers.Plating, -1);
@@ -377,9 +383,9 @@ namespace Sts2Pvp.DuelCore
             for (int p = 0; p < 2; p++)
             {
                 var f = s[p];
-                if (f.DoomLethal) { ev.Add(new DuelEvent(EventKind.DoomKill, p, f.Doom)); f.Kill(); }
+                if (s.Takes(p) && f.DoomLethal) { ev.Add(new DuelEvent(EventKind.DoomKill, p, f.Doom)); f.Kill(); }
             }
-            int sd = rules.SuddenDeathHpLoss(s.Turn);
+            int sd = s.IsExtraTurn ? 0 : rules.SuddenDeathHpLoss(s.ClockTurn);
             if (sd > 0)
                 for (int p = 0; p < 2; p++)
                 {
@@ -389,13 +395,29 @@ namespace Sts2Pvp.DuelCore
                 }
             for (int p = 0; p < 2; p++)
             {
+                if (!s.Takes(p)) continue;
                 var f = s[p];
                 if (f.Get(Powers.Demise) > 0) LoseHpNow(s, p, f.Get(Powers.Demise), true, ev);
                 if (f.Get(Powers.TheBomb) == 1) HitFighter(s[1 - p], 1 - p, 40, false, true, ev);
                 if (f.Get(Powers.TheBomb) > 0) f.AddPower(Powers.TheBomb, -1);
             }
             SettleOsty(s, ev);
-            for (int p = 0; p < 2; p++) CountDown(s[p], p, ev);
+            for (int p = 0; p < 2; p++)
+                if (s.Takes(p)) CountDown(s[p], p, ev);
+                else
+                {
+                    // Their turn didn't happen: only what ends with the other side's turn goes, and new debuffs count from their next one.
+                    foreach (var gone in new[] { Powers.Strangle, Powers.Oblivion, Powers.SicEm }) s[p].Set(gone, 0);
+                    s[p].Fresh.Clear();
+                }
+            // Extra turns (Ambergris): one owed turn is played next; what was drunk this turn is owed from now on.
+            for (int p = 0; p < 2; p++)
+            {
+                var f = s[p];
+                if (f.Get(Powers.ExtraTurnDue) > 0 && !f.IsDead) { s.OweExtraTurn(p); f.AddPower(Powers.ExtraTurnDue, -1); }
+                f.AddPower(Powers.ExtraTurnDue, f.Get(Powers.ExtraTurnLater));
+                f.Set(Powers.ExtraTurnLater, 0);
+            }
             var final = CheckDeaths(s, new List<DuelEvent>(0));
             // Step 4 already reported anyone dead by then; report only new deaths from step 5.
             for (int p = 0; p < 2; p++)
@@ -545,7 +567,7 @@ namespace Sts2Pvp.DuelCore
                 }
                 int dmg = Math.Max(0, (int)Math.Floor(v));
                 // Card damage only: relic, potion and orb damage (all Unpowered) is not doubled.
-                if (rules.IsSuddenDeath(s.Turn) && !d.Unpowered) dmg *= rules.SuddenDeathDamageMultiplier;
+                if (rules.IsSuddenDeath(s.ClockTurn) && !d.Unpowered) dmg *= rules.SuddenDeathDamageMultiplier;
 
                 if (d.Target == DamageTarget.Opponent || d.Target == DamageTarget.Both)
                 {

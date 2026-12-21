@@ -30,9 +30,6 @@ public static class Dispositions
     /// <summary>Proposed to Jacob, with the reason. Empty: he chose to keep everything (2026-12-21).</summary>
     public static readonly IReadOnlyDictionary<string, string> ProposedBans = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Waiting on the rule for an extra turn.</summary>
-    private static readonly HashSet<string> ExtraTurn = new(StringComparer.OrdinalIgnoreCase) { "AMBERGRIS", "AMBERGRIS_POWER" };
-
     private static readonly string[] BoardHooks = { "damage", "block", "power", "hp", "death", "summon", "osty", "orb", "attack", "card played", "heal" };
     private static readonly string[] CombatHooks = { "combat start", "turn", "card", "energy", "shuffle", "draw", "room entered", "flush" };
 
@@ -55,7 +52,6 @@ public static class Dispositions
         bool Modelled(string id) => mapper.MapPower(id) != null || CommandMapper.IsPassThroughPower(id)
             || AfterCombatOnly.Any(a => Key(id).StartsWith(a, StringComparison.OrdinalIgnoreCase));
         if (ProposedBans.ContainsKey(r.Id)) return Disposition.ProposedBan;
-        if (ExtraTurn.Contains(r.Id)) return Disposition.NotBuilt;
         if (Multiplayer.Contains(r.Kind == EntryKind.Power && r.Id.EndsWith("_POWER") ? r.Id[..^6] : r.Id)) return Disposition.NoDuelEffect;
         if (r.Kind == EntryKind.Relic && OutOfCombat.Contains(r.Id)) return Disposition.NoDuelEffect;
         if (r.Kind == EntryKind.Relic && GameRun.Contains(r.Id)) return Disposition.Works;

@@ -100,6 +100,7 @@ public sealed class NetDuelSession : IAdapterSession
         _net.StartTurn(_duel.State.Turn);
         _preview = new OpponentPreview(_duel.State, _me, _duel.Rules);
         SetPhase(AdapterPhase.Planning);
+        if (!_duel.State.Takes(_me)) EndPlanning(); // the opponent's extra turn: we have nothing to plan
     }
 
     private void OnRevealed(TurnReveal reveal)

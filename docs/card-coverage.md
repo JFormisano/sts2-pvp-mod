@@ -51,10 +51,16 @@ Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or Not
 | Beating Remnant | at most 20 HP lost per duel turn; Doom still kills |
 | Pael's Legion | doubles the next card block, then ready again two turns later |
 | Undying Sigil | as in the base game (Jacob, 2026-12-21): a doomed opponent's powered attacks on you, not on Osty, do half damage, before block; Doom still kills at end of turn. "Doomed" counts the Doom you apply that turn |
-| Ambergris | heal works; the extra turn is not built (PROPOSED: after the next turn resolves, the drinker plays one turn alone; awaiting Jacob) |
+| Ambergris | heal, then after your next turn resolves you play one extra turn alone; the opponent waits and keeps their block (Jacob, 2026-12-21) |
+
+### Extra turns (Ambergris)
+- Drunk in turn N: turn N+1 is normal, then the drinker plays alone, then normal turns go on.
+- In the extra turn only the drinker's start-of-turn and end-of-turn effects happen (Poison, per-turn powers, every-turn relics, debuff countdown). Sudden death's clock does not move and deals no HP loss.
+- **Both drink in the same turn:** both get the extra turn after the same turn, so it is one extra turn that both play at once (PROPOSED; the base game does not settle it for a duel). Drunk in different turns, each plays their own alone. Two potions give two extra turns in a row.
+- Open: the game's own text says both "after their next turn" (potion) and "after their turn" (power). If the game really grants it right after the current turn, the delay should go.
 
 ### Still not built
-Ambergris's extra turn; orbs and what hangs off them (being built in the game layer on a branch from this one); Vicious (needs the game layer to draw when a card applies Vulnerable).
+Orbs and what hangs off them (being built in the game layer on a branch from this one); Vicious (needs the game layer to draw when a card applies Vulnerable).
 
 ### Recording in the game
 - Recording is a stack, so a card that plays another card keeps both; plays join in the order they started.
