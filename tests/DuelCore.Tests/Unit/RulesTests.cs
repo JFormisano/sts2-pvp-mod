@@ -195,17 +195,17 @@ public class OstyTests
     }
 
     [Fact]
-    public void Overkill_on_Osty_does_not_carry_over_to_the_owner()
+    public void Excess_from_a_redirected_attack_hits_the_owner()
     {
         var d = WithOsty(4); Resolve(d, None, L(Strike));
-        Assert.False(d.A().OstyAlive); Assert.Equal(80, d.A().Hp);
+        Assert.False(d.A().OstyAlive); Assert.Equal(78, d.A().Hp);
     }
 
     [Fact]
     public void Once_Osty_is_dead_later_hits_reach_the_owner()
     {
         var d = WithOsty(4); Resolve(d, None, L(Strike, Strike));
-        Assert.False(d.A().OstyAlive); Assert.Equal(74, d.A().Hp);
+        Assert.False(d.A().OstyAlive); Assert.Equal(72, d.A().Hp);
     }
 
     [Fact]

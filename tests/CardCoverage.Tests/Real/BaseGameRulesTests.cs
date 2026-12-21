@@ -71,6 +71,28 @@ public class BaseGameRulesTests
         Assert.Equal(DuelOutcome.Player1Wins, d.ResolveTurn(new[] { C("APPARITION") }, None).Outcome);
     }
 
+    // ---- excess damage past Osty (checked in game code)
+    [Fact] public void Excess_from_a_redirected_attack_hits_the_owner()
+    {
+        var d = New(); d.ResolveTurn(new[] { C("BODYGUARD") }, new[] { C("STRIKE_IRONCLAD"), Strike });
+        Assert.False(d.State[0].OstyAlive); Assert.Equal(73, d.State[0].Hp);   // 12 damage against 5 HP costs 7
+    }
+    [Fact] public void Excess_from_one_big_redirected_hit_hits_the_owner()
+    {
+        var d = New(); d.ResolveTurn(new[] { C("BODYGUARD") }, new[] { C("BASH") });
+        Assert.Equal(77, d.State[0].Hp);
+    }
+    [Fact] public void Block_is_spent_once_before_the_redirect()
+    {
+        var d = New(); d.ResolveTurn(new[] { C("BODYGUARD"), Defend }, new[] { C("BASH"), Strike });
+        Assert.Equal(80 - (8 + 6 - 5 - 5), d.State[0].Hp);
+    }
+    [Fact] public void Excess_from_an_attack_aimed_at_Osty_is_dropped()
+    {
+        var d = New(); d.ResolveTurn(new[] { C("BODYGUARD") }, new[] { AtOsty(12) });
+        Assert.False(d.State[0].OstyAlive); Assert.Equal(80, d.State[0].Hp);
+    }
+
     // ---- Vigor: every hit of the next powered card attack
     [Fact] public void Potion_damage_neither_uses_nor_spends_Vigor()
     {

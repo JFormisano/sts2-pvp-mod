@@ -34,12 +34,12 @@ public class DuelScenarioTests
         var d = NewDuel(60, 60);
         d.A().OstyHp = 15; d.A().Set(Powers.DieForYou, 1);
 
-        Turn(d, L(Doom(30)), L(Strike, Strike, Strike));      // Osty takes 18 -> dead; Alice untouched
-        Assert.False(d.A().OstyAlive); Assert.Equal(60, d.A().Hp);
+        Turn(d, L(Doom(30)), L(Strike, Strike, Strike));      // Osty takes 15 -> dead; the other 3 hit Alice
+        Assert.False(d.A().OstyAlive); Assert.Equal(57, d.A().Hp);
         Assert.Equal(30, d.B().Doom);
 
-        Turn(d, L(Strike, Strike, Strike, Strike), L(Strike, Strike));  // Bob 60 -> 36; Alice 60 -> 48
-        Assert.Equal(36, d.B().Hp); Assert.Equal(48, d.A().Hp);
+        Turn(d, L(Strike, Strike, Strike, Strike), L(Strike, Strike));  // Bob 60 -> 36; Alice 57 -> 45
+        Assert.Equal(36, d.B().Hp); Assert.Equal(45, d.A().Hp);
 
         var r = Resolve(d, L(Strike), None);                // Bob 36 -> 30 -> Doom 30 >= 30 at end of turn
         Assert.Equal(DuelOutcome.Player0Wins, r.Outcome);
