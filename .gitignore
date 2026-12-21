@@ -1,0 +1,7 @@
+﻿bin/
+obj/
+.vs/
+.godot/
+Directory.Build.props
+decompiled/
+*.user

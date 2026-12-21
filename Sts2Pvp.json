@@ -1,0 +1,13 @@
+﻿{
+  "id": "Sts2Pvp",
+  "name": "STS2 PVP",
+  "author": "Jacob",
+  "description": "Head-to-head PVP mode (M0 hello-world scaffold)",
+  "version": "v0.0.1",
+  "min_game_version": "0.111.1",
+  "has_pck": false,
+  "has_dll": true,
+  "dependencies": [],
+  "affects_gameplay": true
+}
+

@@ -1,0 +1,6 @@
+﻿<Project>
+  <PropertyGroup>
+    <!-- Copy to Directory.Build.props (untracked) and set to your STS2 install folder. -->
+    <Sts2Path>C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2</Sts2Path>
+  </PropertyGroup>
+</Project>
