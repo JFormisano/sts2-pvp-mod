@@ -178,7 +178,7 @@ namespace Sts2Pvp.DuelCore
         public const string BeatingRemnant = "BeatingRemnant";
         /// <summary>M3: 1 = the next card block is doubled; higher values are the cooldown (Pael's Legion).</summary>
         public const string PaelsLegion = "PaelsLegion";
-        /// <summary>M3: a doomed opponent deals half damage and its attacks don't land (Undying Sigil).</summary>
+        /// <summary>M3: a doomed opponent's attacks on the owner (not on Osty) do half damage (Undying Sigil).</summary>
         public const string UndyingSigil = "UndyingSigil";
         /// <summary>M3: each Shiv played gives 1 Dexterity for the turn (Helical Dart).</summary>
         public const string HelicalDart = "HelicalDart";
@@ -239,6 +239,8 @@ namespace Sts2Pvp.DuelCore
         }
         private int _hp;
         internal int LostThisTurn { get; set; }
+        /// <summary>Lizard Tail revived this fighter in this duel. The game side must mark the real relic used: it works once per run.</summary>
+        public bool LizardTailUsed { get; private set; }
 
         /// <summary>Dies outright (Doom, The Gambit): no damage cap, but Lizard Tail still answers.</summary>
         internal void Kill() { _hp = 0; Revive(); }
@@ -247,6 +249,7 @@ namespace Sts2Pvp.DuelCore
         {
             if (_hp > 0 || Get(DuelCore.Powers.LizardTail) <= 0) return;
             Powers.Remove(DuelCore.Powers.LizardTail);
+            LizardTailUsed = true;
             _hp = Math.Max(1, MaxHp / 2);
         }
         public int MaxHp { get; set; }
@@ -291,6 +294,9 @@ namespace Sts2Pvp.DuelCore
             else Powers[power] = stacks;
         }
 
+        /// <summary>A debuff that was already there when the turn started, so it counts down at the end of it.</summary>
+        internal void AddStartingPower(string power, int amount) => Set(power, Get(power) + amount);
+
         public void AddPower(string power, int amount)
         {
             Set(power, Get(power) + amount);
@@ -303,7 +309,7 @@ namespace Sts2Pvp.DuelCore
 
         public Fighter Clone()
         {
-            var c = new Fighter(MaxHp, OstyHp) { Hp = Hp, Block = Block, OstyMaxHp = OstyMaxHp, LostThisTurn = LostThisTurn };
+            var c = new Fighter(MaxHp, OstyHp) { Hp = Hp, Block = Block, OstyMaxHp = OstyMaxHp, LostThisTurn = LostThisTurn, LizardTailUsed = LizardTailUsed };
             foreach (var kv in Powers) c.Powers[kv.Key] = kv.Value;
             foreach (var kv in Fresh) c.Fresh[kv.Key] = kv.Value;
             return c;

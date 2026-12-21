@@ -113,6 +113,8 @@ public class CardModifierTests
         d.State[0].Hp = 5;
         d.ResolveTurn(Relics("LIZARD_TAIL"), P(Card(PlayTraits.None, new Damage(50))));
         Assert.Equal(40, d.State[0].Hp);
+        Assert.True(d.State[0].LizardTailUsed);
+        Assert.False(d.State[1].LizardTailUsed);
         Assert.Equal(DuelOutcome.Ongoing, d.Outcome);
         Assert.Empty(RelicTriggers.For(new[] { "LIZARD_TAIL" }, 1, _ => -1));
     }
@@ -139,14 +141,15 @@ public class CardModifierTests
         foreach (var expected in new[] { 5, 10 }) { d.BeginTurn(); d.ResolveTurn(P(defend), None); Assert.Equal(expected, d.State[0].Block); }
     }
 
-    [Fact]
-    public void Undying_Sigil_stops_the_attacks_of_a_doomed_opponent()
+    [Theory]
+    [InlineData(30, 65)]    // doomed: half damage
+    [InlineData(29, 50)]    // not quite: full damage
+    public void Undying_Sigil_halves_a_doomed_opponents_attacks(int doom, int hp)
     {
         var d = New();
-        d.State[1].Hp = 10;
-        var plays = Relics("UNDYING_SIGIL"); plays.Add(Card(PlayTraits.None, Foe(Powers.Doom, 10)));
+        d.State[1].Hp = 30;
+        var plays = Relics("UNDYING_SIGIL"); plays.Add(Card(PlayTraits.None, Foe(Powers.Doom, doom)));
         d.ResolveTurn(plays, P(Card(PlayTraits.None, new Damage(30))));
-        Assert.Equal(80, d.State[0].Hp);
-        Assert.Equal(DuelOutcome.Player0Wins, d.Outcome);
+        Assert.Equal(hp, d.State[0].Hp);
     }
 }
