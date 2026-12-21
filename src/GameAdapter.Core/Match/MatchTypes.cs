@@ -1,0 +1,98 @@
+using Sts2Pvp.DuelCore;
+using Sts2Pvp.NetLink;
+
+namespace Sts2Pvp.GameAdapter;
+
+public enum MatchPhase
+{
+    NotStarted,
+    /// <summary>Handshake and ready-up.</summary>
+    Lobby,
+    /// <summary>Playing your own run.</summary>
+    InRun,
+    /// <summary>Act boss beaten, waiting for the opponent to beat theirs.</summary>
+    WaitingAtBoss,
+    /// <summary>Both bosses beaten: set up the duel combat, then call <see cref="IMatchSession.StartDuel"/>.</summary>
+    DuelStarting,
+    /// <summary>Duel in progress; drive it through <see cref="IMatchSession.Duel"/>.</summary>
+    Dueling,
+    /// <summary>Act 1 or 2 duel finished: show the result, then call <see cref="IMatchSession.Continue"/>.</summary>
+    DuelFinished,
+    /// <summary>You died in your run; the opponent is still playing and the match is not decided yet.</summary>
+    Spectating,
+    Over,
+}
+
+/// <summary>A result from the local player's point of view.</summary>
+public enum MatchVerdict { Win, Loss, Draw, Abandoned }
+
+public enum MatchEndReason
+{
+    FinalDuel,
+    Tiebreaker,
+    /// <summary>Decided by the death and floor rule.</summary>
+    RunDeath,
+    /// <summary>A player quit or the connection to them was lost.</summary>
+    Forfeit,
+    /// <summary>The handshake failed or the link dropped before the match started. No winner.</summary>
+    NotStarted,
+    /// <summary>The two games disagree. No winner.</summary>
+    Desync,
+}
+
+public sealed record MatchResult(MatchVerdict Verdict, MatchEndReason Reason, string? Detail = null);
+
+/// <summary>What a player's run brings into a duel. HP in a duel is always <see cref="MaxHp"/>.</summary>
+public sealed record DuelLoadout(int MaxHp, int? OstyHp = null)
+{
+    public Fighter ToFighter() => new(MaxHp, OstyHp);
+}
+
+/// <summary>Handed to the game when both bosses are down.</summary>
+public sealed record DuelSetupInfo(int Act, bool IsFinal, DuelLoadout Local, DuelLoadout Opponent);
+
+/// <summary>A finished duel. <see cref="RunHp"/> is the HP to put the run back to: duel damage never carries over.</summary>
+public sealed record DuelReport(int Act, MatchVerdict Verdict, bool IsFinal, bool WasTiebreaker, bool RewardEarned, int RunHp);
+
+/// <summary>
+/// The whole match as the game hooks see it. Single-threaded: call everything, including <see cref="Tick"/> every frame,
+/// from the game thread. Acts are numbered from 1.
+/// </summary>
+public interface IMatchSession : IDisposable
+{
+    MatchPhase Phase { get; }
+    /// <summary>Seed both runs use. Set on the host from the start, on the client after the handshake.</summary>
+    string? Seed { get; }
+    bool CanReady { get; }
+    OpponentProgress Opponent { get; }
+    /// <summary>The current duel, from <see cref="MatchPhase.DuelStarting"/> until <see cref="Continue"/>; otherwise null.</summary>
+    NetDuelSession? Duel { get; }
+    DuelReport? LastDuel { get; }
+    MatchResult? Result { get; }
+
+    void Start();
+    void Ready();
+    /// <summary>The local player entered a floor. Floors must use the same numbering on both sides.</summary>
+    void FloorEntered(int act, int floor);
+    /// <summary>The local player beat the last boss of an act. <paramref name="runHp"/> is the run's current HP, returned after the duel.</summary>
+    void BossDefeated(int act, int floor, DuelLoadout loadout, int runHp);
+    /// <summary>The local player died in their own run (not in a duel).</summary>
+    void PlayerDied(int act, int floor);
+    void StartDuel();
+    /// <summary>Leave the finished duel and go back to the run.</summary>
+    void Continue();
+    void Forfeit();
+    void Tick();
+
+    event Action<MatchPhase>? PhaseChanged;
+    /// <summary>Both players are ready: start the run with this seed.</summary>
+    event Action<string>? MatchStarted;
+    event Action<OpponentProgress>? OpponentProgressChanged;
+    event Action<DuelSetupInfo>? DuelReady;
+    event Action<DuelReport>? DuelFinished;
+    /// <summary>The local player won the Act 1 or 2 duel of this act: grant the elite-style reward. Raised by <see cref="Continue"/>.</summary>
+    event Action<int>? RewardEarned;
+    /// <summary>The opponent's link is alive but they have not ended their turn. The match goes on; the player may wait or quit.</summary>
+    event Action<int>? OpponentUnresponsive;
+    event Action<MatchResult>? MatchEnded;
+}

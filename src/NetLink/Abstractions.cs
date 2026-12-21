@@ -40,7 +40,11 @@ public enum SessionPhase
     Desynced,
 }
 
-public sealed record OpponentProgress(int Act, int Floor, bool ActFinished, bool Dead);
+public sealed record OpponentProgress(int Act, int Floor, bool ActFinished, bool Dead)
+{
+    /// <summary>Opaque duel setup the opponent sent with their last finished act (see <see cref="NetSession.FinishAct"/>).</summary>
+    public string? Loadout { get; init; }
+}
 
 public sealed class SessionOptions
 {
