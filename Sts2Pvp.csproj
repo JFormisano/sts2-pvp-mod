@@ -22,11 +22,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Remove="src/DuelCore/**;tests/**" />
+    <ProjectReference Include="src/DuelCore/DuelCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="Sts2Pvp.json" />
   </ItemGroup>
 
   <Target Name="CopyToMods" AfterTargets="Build">
-    <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb;Sts2Pvp.json" DestinationFolder="$(ModsDir)" />
+    <Copy SourceFiles="$(TargetPath);$(TargetDir)Sts2Pvp.DuelCore.dll;$(TargetDir)$(TargetName).pdb;Sts2Pvp.json" DestinationFolder="$(ModsDir)" />
     <Message Text="Installed to $(ModsDir)" Importance="high" />
   </Target>
 </Project>
