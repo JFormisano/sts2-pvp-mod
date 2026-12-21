@@ -31,7 +31,7 @@ A call in the wrong phase throws `InvalidOperationException`. Once the match is 
 | `OpponentProgressChanged` | Update the opponent's act and floor. |
 | `DuelReady(info)` | Set up the duel combat using `match.Duel` (an `IAdapterSession`), then `StartDuel()`. |
 | `DuelFinished(report)` | Show the result. Put the run's HP back to `report.RunHp`. |
-| `RewardEarned(act)` | Grant the elite-style reward. Raised by `Continue()`, only for the winner of the Act 1 or 2 duel. |
+| `RewardEarned(act)` | Grant a full elite reward: gold, a relic and a card choice. Raised by `Continue()`, only for the winner of the Act 1 or 2 duel. |
 | `OpponentUnresponsive(turn)` | Tell the player. The match goes on. |
 | `MatchEnded(result)` | Show `Verdict` and `Reason`. Stop calling the duel session. |
 

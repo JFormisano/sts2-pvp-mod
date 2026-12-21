@@ -90,7 +90,7 @@ public interface IMatchSession : IDisposable
     event Action<OpponentProgress>? OpponentProgressChanged;
     event Action<DuelSetupInfo>? DuelReady;
     event Action<DuelReport>? DuelFinished;
-    /// <summary>The local player won the Act 1 or 2 duel of this act: grant the elite-style reward. Raised by <see cref="Continue"/>.</summary>
+    /// <summary>The local player won the Act 1 or 2 duel of this act: grant the full elite reward (gold, a relic and a card choice). Raised by <see cref="Continue"/>.</summary>
     event Action<int>? RewardEarned;
     /// <summary>The opponent's link is alive but they have not ended their turn. The match goes on; the player may wait or quit.</summary>
     event Action<int>? OpponentUnresponsive;
