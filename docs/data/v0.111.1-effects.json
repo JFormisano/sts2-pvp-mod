@@ -10255,7 +10255,7 @@
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 2,
+     "amount": -2,
      "hits": 1,
      "target": "Self",
      "powerId": "StrengthPower",
@@ -10266,7 +10266,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 2,
+     "amount": -2,
      "hits": 1,
      "target": "Opponent",
      "powerId": "StrengthPower",
@@ -12158,7 +12158,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Rare",
-   "notes": "cost 2, Attack, target AnyEnemy; keywords: Retain; formula: 0 + 1 per Doom stack on the target",
+   "notes": "cost 2, Attack, target AnyEnemy; no keywords (upgrade adds Retain; it does not Exhaust); formula: 0 + 1 per Doom stack on the target",
    "commands": [
     {
      "kind": "Damage",

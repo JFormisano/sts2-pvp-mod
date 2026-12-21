@@ -23,7 +23,7 @@ Power: 247 total, Full 30, Partial 0, Unsupported 217
 Status rules: Card/Potion = Full if every command maps, Partial if some are dropped with a warning, Unsupported if nothing maps (cards with no recorded commands are Full: own hand/deck changes the game applies, or unplayable). Power = Full only if the duel models it or it is a pass-through hand/energy power. Relic = Partial if it has a combat effect (hook not wired yet), else Unsupported (out-of-combat).
 
 ## Modelled in M3 (DuelCore)
-Metallicize, Plating (-1 per turn), BlockNextTurn: block at the START of next turn (stands in for end-of-turn block). Intangible (each hit capped at 1 before block, -1 stack per turn). Buffer (negates next hit reaching HP). Thorns (card hits reflect). Vigor (first hit of next attack, then spent). Pass-through "Now" powers (game applies, duel ignores): EnergyNextTurn, DrawCardsNextTurn, StarNextTurn, RetainHand, NoDraw, Confused, Automation, Accuracy, Focus, BiasedCognition, Burst (`CommandMapper.IsPassThroughPower`; the PowerCmd patch lets these run in the game). PROPOSED, needs Jacob's OK: start-of-turn block timing, Thorns blockable, Intangible per hit before block.
+Metallicize and Plating (-1 after giving block): block at the END of your turn, before attacks land (Jacob, 2026-12-21). BlockNextTurn: block at the start of next turn. Intangible (each hit capped at 1 before block, -1 stack per turn). Buffer (negates next hit reaching HP). Thorns (card hits reflect). Vigor (first hit of next attack, then spent). Pass-through "Now" powers (game applies, duel ignores): EnergyNextTurn, DrawCardsNextTurn, StarNextTurn, RetainHand, NoDraw, Confused, Automation, Accuracy, Focus, BiasedCognition, Burst (`CommandMapper.IsPassThroughPower`; the PowerCmd patch lets these run in the game). PROPOSED, needs Jacob's OK: Thorns blockable, Intangible per hit before block.
 
 ## Lasting powers and relics
 Per turn, from the turn after they are applied (in `Duel.BeginTurn`, after the Poison tick): DemonForm and Ritual (+Strength), WraithForm (-Dexterity), NoxiousFumes (Poison on the opponent). FlexPotion: Strength removed at end of turn.
@@ -33,26 +33,43 @@ Relics (`RelicTriggers`): Anchor, Bag of Marbles, Red Mask, Akabeko, Vajra, Oddl
 Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or NotBuilt (rule known from `docs/data/v0.111.1-rules.json`, not built; the only open state). Computed in `Coverage/Disposition.cs`; last column of coverage-table.md; NotBuilt ids are in [not-built.txt](not-built.txt).
 | Kind | Works | NoDuelEffect | ProposedBan | NotBuilt |
 |---|---|---|---|---|
-| Card | 555 | 17 | 0 | 24 |
-| Potion | 64 | 0 | 1 | 0 |
-| Relic | 145 | 129 | 4 | 21 |
-| Power | 133 | 88 | 1 | 25 |
+| Card | 569 | 17 | 0 | 10 |
+| Potion | 65 | 0 | 0 | 0 |
+| Relic | 167 | 129 | 0 | 3 |
+| Power | 148 | 89 | 0 | 10 |
 
-"Works" for game-run powers and relics (triggers during a card play) relies on the game layer recording what those hooks issue. None of that is verified in game.
+"Works" for game-run powers and relics relies on the game layer recording what those hooks issue. None of that is verified in game.
 
-### Proposed bans (awaiting Jacob; not enforced)
-| Item | Why |
+### Card and relic modifiers
+- Cards carry `PlayTraits` (Strike, Defend, Shiv, upgraded, enchanted, Minion, Osty attack, potion...). The game layer reads tags from the card; the engine applies Strike Dummy, Miniature Cannon, Mystic Lighter, Vitruvian Minion, Pen Nib, Fasten, Unmovable, Vambrace, Calcify, Phantom Blades, Hang, Conqueror, Parry, Unsettling Lamp, Helical Dart.
+- Game-state relics: Pen Nib, Girya and Ember Tea read the relic's counter; Belt Buckle the potion count; Cloak Clasp and Screaming Flagon the hand at end of turn (`RelicTriggers.ForTurnEnd`). The counter meanings are unverified.
+
+### Kept in duels (Jacob, 2026-12-21: no bans)
+| Item | Duel rule |
 |---|---|
-| Lizard Tail (relic) | revives once per run, which a duel can't track |
-| Undying Sigil (relic) | changes when Doom triggers |
-| Beating Remnant (relic) | a 20 HP per turn cap |
-| Pael's Legion (relic) | a pet with its own cooldown |
-| Ambergris (potion) | an extra turn has no meaning with simultaneous turns |
+| Lizard Tail | first death: back at half max HP, also when both would die. After a duel, the game side must read `State[me].LizardTailUsed` and mark the real relic used up (not built); a used relic is reported back with a counter of -1 |
+| Beating Remnant | at most 20 HP lost per duel turn; Doom still kills |
+| Pael's Legion | doubles the next card block, then ready again two turns later |
+| Undying Sigil | as in the base game (Jacob, 2026-12-21): a doomed opponent's powered attacks on you, not on Osty, do half damage, before block; Doom still kills at end of turn. "Doomed" counts the Doom you apply that turn |
+| Ambergris | heal, then after your next turn resolves you play one extra turn alone; the opponent waits and keeps their block (Jacob, 2026-12-21) |
 
-### Not built yet
-Orb triggers (game layer must capture orbs first); card-specific damage or block bonuses (Strike Dummy, Miniature Cannon, Mystic Lighter, Vitruvian Minion, Fasten, Hang, Phantom Blades, Parry, Conqueror, Calcify, Pen Nib, Vambrace, Unmovable, Unsettling Lamp); end-of-turn relics that read your hand or cards played (Cloak Clasp, Ripple Basin, Screaming Flagon, Toasty Mittens); and others in not-built.txt.
+### Extra turns (Ambergris)
+- Drunk in turn N: turn N+1 is normal, then the drinker plays alone, then normal turns go on.
+- In the extra turn only the drinker's start-of-turn and end-of-turn effects happen (Poison, per-turn powers, every-turn relics, debuff countdown). Sudden death's clock does not move and deals no HP loss.
+- **Both drink in the same turn:** both get the extra turn after the same turn, so it is one extra turn that both play at once (PROPOSED; the base game does not settle it for a duel). Drunk in different turns, each plays their own alone. Two potions give two extra turns in a row.
+- Open: the game's own text says both "after their next turn" (potion) and "after their turn" (power). If the game really grants it right after the current turn, the delay should go.
 
-The game layer also filters relic commands by card source; `DuelBridge.IsRecordingFor` now accepts commands with no card source during a play.
+### Still not built
+Orbs and what hangs off them (being built in the game layer on a branch from this one); Vicious (needs the game layer to draw when a card applies Vulnerable).
+
+### Calculated amounts
+Time's Up, No Escape, Bully, Rend, Mirage, Mimic, Sacrifice, Protector and Unleash read the board. The duel works them out itself (`Formulas.Fix`) when the card is played: the start of the turn plus your own earlier plays, never the opponent's hidden ones. The game layer passes the card's base and per-stack values (upgrades included; variable names unverified). Stack and Squeeze read your own discard pile and deck, so the game's number stands. Mimic copies your own block, since a duel has no ally.
+
+### Recording in the game
+- Recording is a stack, so a card that plays another card keeps both; plays join in the order they started.
+- Relics the engine models (`RelicTriggers`) are not recorded from the game. The one that fired inside a potion use, Belt Buckle, is filtered out.
+- Relics and card powers that can fire outside any play are recorded as their own play (`OutsidePlayTriggers`): The Abacus, Charon's Ashes, Forgotten Soul, Galactic Dust, Mini Regent, Regalite, Tingsha, Tough Bandages, and the exhaust, draw, generate and star powers. The class and hook names are unverified.
+- Snecko Eye needs nothing: its Confused and draw only touch your own hand.
 
 ## Orbs (Defect): game-free side
 The game keeps the orb queue, slots and Focus. The duel only receives what an orb does, as **Unpowered** damage and block with Focus already applied: no Strength, Dexterity, Weak, Vulnerable, Frail, Vigor or Thorns, and Osty does not soak it. Channels and evokes made by a card join that card's play; end-of-turn passives are one play with `TurnEnd` (`CardInfo.TurnEnd`), whose block protects this turn and whose damage is last in the chain. Plasma energy is a "now" effect the game applies.
@@ -65,9 +82,14 @@ The game keeps the orb queue, slots and Focus. The duel only receives what an or
 6. Emotion Chip reacts to damage taken, so it needs a signal from the duel's turn result.
 
 ## M3 status / next steps (for a fresh session)
-#9 is merged. Follow-up is PR #15 (claude/project-thread-pyolxl-m3b).
-Base-game rules applied: Intangible caps all HP loss (also sudden death), Vigor covers every hit of one card, redirected Osty overkill reaches the owner, block is spent before a hit on Osty, sudden death doubles card damage only.
-Open: the NotBuilt list; area attacks (the game's only hit players; ours hit Osty too until Jacob decides); orb capture in the game layer; Osty HP on screen is not synced; game verification of everything in src/Game.
+#9 is merged. Follow-up is PR #15 (claude/project-thread-pyolxl-m3b), which includes main as of 9bd7987.
+Base-game rules applied: Intangible caps all HP loss (also sudden death), Vigor covers every hit of one card, redirected Osty overkill reaches the owner, block is spent before a hit on Osty, sudden death doubles card damage only, area attacks hit the player only, Plating and Metallicize block at the end of your turn.
+Open:
+- `src/Game` changes since a3ddc5a (nested recording, outside-play triggers, calculated-card values, extra-turn loop) are not compiled or played.
+- Lizard Tail: the game side does not yet mark the real relic used after a duel.
+- Not built: orbs (game layer, separate branch), Vicious.
+- Player order must never change a result: anything that hits the attacker back, or grants the attacker something mid-chain, waits until both chains are done.
+- The CardCoverage tests on this branch are main's older copy; the current ones are on claude/m3b-card-tests (one open disagreement: Sacrifice also kills Osty).
 
 ## Effects table schema (input for the catalog)
 `EffectsTable.Parse(json)` reads `docs/data/v0.111.1-effects.json`: `{ "version", "entries": [ { "id", "kind": Card|Power|Relic|Potion, "character", "rarity", "notes", "commands": [ { "kind": Damage|GainBlock|ApplyPower|LoseHp|Heal|SummonOsty|Now, "amount", "hits", "target": Self|Opponent|OpponentOsty|Both, "powerId", "unblockable", "nowKind", "source": Fixed|OwnBlock, "strengthMultiplier" } ] } ] }`.

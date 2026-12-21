@@ -12,6 +12,7 @@ namespace Sts2Pvp.DuelCore
 
     public enum NowKind { Draw, GainEnergy, Discard, Exhaust, CreateCard, XCostCount, Other }
 
+    /// <summary>Both is an area attack: as in the base game it hits the player only, and Osty soaks it through the redirect.</summary>
     public enum DamageTarget { Opponent, OpponentOsty, Both }
     public enum PowerTarget { Self, Opponent }
     /// <summary>Where a Damage effect's base number comes from. Read at resolution time.</summary>
@@ -23,6 +24,8 @@ namespace Sts2Pvp.DuelCore
         public abstract Timing Timing { get; }
         /// <summary>Resolution phase; Phase.None for Now effects.</summary>
         public abstract Phase Phase { get; }
+        /// <summary>Set on an amount the duel works out itself. <see cref="Formulas.Fix"/> turns it into a number when the card is played.</summary>
+        public Formula? Formula { get; init; }
     }
 
     /// <summary>An effect on your own hand/deck/energy. Applied immediately by the game; the engine ignores it at resolution.</summary>
@@ -89,6 +92,13 @@ namespace Sts2Pvp.DuelCore
         public override Phase Phase => Phase.SelfPower;
     }
 
+    /// <summary>Your Osty dies (Sacrifice). Step 2.</summary>
+    public sealed record KillOsty : Effect
+    {
+        public override Timing Timing => Timing.Later;
+        public override Phase Phase => Phase.SelfPower;
+    }
+
     /// <summary>End-of-turn block only if you have none (Orichalcum). Use in a TurnEnd play.</summary>
     public sealed record BlockIfNone(int Amount) : Effect
     {
@@ -103,12 +113,29 @@ namespace Sts2Pvp.DuelCore
         public override Phase Phase => Phase.Chain;
     }
 
+    /// <summary>End-of-turn block only if you played no attack this turn (Ripple Basin). Use in a TurnEnd play.</summary>
+    public sealed record BlockIfNoAttack(int Amount) : Effect
+    {
+        public override Timing Timing => Timing.Later;
+        public override Phase Phase => Phase.Block;
+    }
+
+    /// <summary>What kind of card a play was, for powers and relics that boost only some cards.</summary>
+    [Flags]
+    public enum PlayTraits
+    {
+        None = 0, Attack = 1, Strike = 2, Defend = 4, Shiv = 8, Upgraded = 16, Enchanted = 32, Minion = 64,
+        OstyAttack = 128, SovereignBlade = 256, Hang = 512, Potion = 1024,
+    }
+
     /// <summary>One card or potion played, in play order. Potions are Plays too and sit in the chain where they were used.</summary>
     public sealed record Play(string Label, IReadOnlyList<Effect> Effects)
     {
         public Play(string label, params Effect[] effects) : this(label, (IReadOnlyList<Effect>)effects) { }
         /// <summary>A turn-start trigger (relic): its self effects apply before the block step.</summary>
         public bool TurnStart { get; init; }
+        public PlayTraits Traits { get; init; }
+        public bool Has(PlayTraits t) => (Traits & t) != 0;
         /// <summary>
         /// End-of-turn triggers (orb passives): resolved after the cards. Its block lands before the attacks but after Body Slam
         /// has read your block; its damage goes at the end of your chain.

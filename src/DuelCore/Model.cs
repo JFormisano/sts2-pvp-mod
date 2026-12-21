@@ -20,9 +20,9 @@ namespace Sts2Pvp.DuelCore
         /// <summary>While &gt; 0, block is not cleared at the start of a turn.</summary>
         public const string Barricade = "Barricade";
 
-        /// <summary>M3: start-of-turn block each turn (stands in for end-of-turn block, which the simultaneous model can't use).</summary>
+        /// <summary>M3: block at the end of each of your turns, before the attacks land.</summary>
         public const string Metallicize = "Metallicize";
-        /// <summary>M3: like Metallicize, and loses 1 stack each turn.</summary>
+        /// <summary>M3: like Metallicize, and loses 1 stack after giving block.</summary>
         public const string Plating = "Plating";
         /// <summary>M3: block at the start of next turn, then gone.</summary>
         public const string BlockNextTurn = "BlockNextTurn";
@@ -129,9 +129,68 @@ namespace Sts2Pvp.DuelCore
         /// <summary>M3: turns left; deals 40 to the opponent when it runs out.</summary>
         public const string TheBomb = "TheBomb";
 
+        /// <summary>M3: Strike cards hit this much harder.</summary>
+        public const string StrikeDummy = "StrikeDummy";
+        /// <summary>M3: upgraded cards hit this much harder.</summary>
+        public const string MiniatureCannon = "MiniatureCannon";
+        /// <summary>M3: enchanted cards hit this much harder.</summary>
+        public const string MysticLighter = "MysticLighter";
+        /// <summary>M3: Minion cards deal double damage and give double block.</summary>
+        public const string Vitruvian = "Vitruvian";
+        /// <summary>M3: Defend cards give this much more block.</summary>
+        public const string Fasten = "Fasten";
+        /// <summary>M3: the first N card block gains each turn are doubled.</summary>
+        public const string Unmovable = "Unmovable";
+        /// <summary>M3: the first card block of the duel is doubled.</summary>
+        public const string Vambrace = "Vambrace";
+        /// <summary>M3: 1 + attacks played; every 10th attack deals double.</summary>
+        public const string PenNib = "PenNib";
+        /// <summary>M3: the first card that debuffs the opponent applies double.</summary>
+        public const string UnsettlingLamp = "UnsettlingLamp";
+        /// <summary>M3: the first Shiv each turn hits this much harder.</summary>
+        public const string PhantomBlades = "PhantomBlades";
+        /// <summary>M3: Osty attack cards hit this much harder.</summary>
+        public const string Calcify = "Calcify";
+        /// <summary>M3: Hang cards deal this many times damage to the owner.</summary>
+        public const string Hang = "Hang";
+        /// <summary>M3: Sovereign Blade deals double damage to the owner.</summary>
+        public const string Conqueror = "Conqueror";
+        /// <summary>M3: Sovereign Blade also gives this much block.</summary>
+        public const string Parry = "Parry";
+        /// <summary>M3: the opponent's Osty hits on the owner summon this much Osty.</summary>
+        public const string SicEm = "SicEm";
+        /// <summary>M3: when Osty loses HP the opponent loses this many times as much.</summary>
+        public const string NecroMastery = "NecroMastery";
+        /// <summary>M3: using a potion gives this much Strength for the turn.</summary>
+        public const string ReptileTrinket = "ReptileTrinket";
+        /// <summary>M3: the first HP lost to your own side each turn is healed back.</summary>
+        public const string DemonTongue = "DemonTongue";
+        /// <summary>M3: each later card this turn gives this much Strength for the turn.</summary>
+        public const string Monologue = "Monologue";
+        /// <summary>M3: block gained at the next turn start.</summary>
+        public const string ToricToughness = "ToricToughness";
+        /// <summary>M3: block gained at the turn start after that.</summary>
+        public const string ToricToughnessLater = "ToricToughnessLater";
+
+        /// <summary>M3: the first time the owner would die, they are at half max HP instead (Lizard Tail).</summary>
+        public const string LizardTail = "LizardTail";
+        /// <summary>M3: the owner can't lose more than 20 HP in one turn (Beating Remnant). Doom still kills.</summary>
+        public const string BeatingRemnant = "BeatingRemnant";
+        /// <summary>M3: 1 = the next card block is doubled; higher values are the cooldown (Pael's Legion).</summary>
+        public const string PaelsLegion = "PaelsLegion";
+        /// <summary>M3: a doomed opponent's attacks on the owner (not on Osty) do half damage (Undying Sigil).</summary>
+        public const string UndyingSigil = "UndyingSigil";
+        /// <summary>M3: each Shiv played gives 1 Dexterity for the turn (Helical Dart).</summary>
+        public const string HelicalDart = "HelicalDart";
+
+        /// <summary>M3: extra turns drunk this turn (Ambergris); they become due once this turn resolves.</summary>
+        public const string ExtraTurnLater = "ExtraTurnLater";
+        /// <summary>M3: extra turns owed: one is played after each turn resolves.</summary>
+        public const string ExtraTurnDue = "ExtraTurnDue";
+
         /// <summary>Debuffs that count down by 1 at end of turn.</summary>
         public static bool IsDurationDebuff(string power) =>
-            power == Vulnerable || power == Weak || power == Frail;
+            power == Vulnerable || power == Weak || power == Frail || power == Conqueror;
     }
 
     /// <summary>Tunable rules. Defaults match the agreed design.</summary>
@@ -169,7 +228,35 @@ namespace Sts2Pvp.DuelCore
     /// <summary>One side of a duel: HP, block, powers and an optional Osty.</summary>
     public sealed class Fighter
     {
-        public int Hp { get; set; }
+        public int Hp
+        {
+            get => _hp;
+            set
+            {
+                if (value < _hp && Get(DuelCore.Powers.BeatingRemnant) > 0)
+                {
+                    value = Math.Max(value, _hp - Math.Max(0, 20 - LostThisTurn));
+                    LostThisTurn += _hp - value;
+                }
+                _hp = value;
+                Revive();
+            }
+        }
+        private int _hp;
+        internal int LostThisTurn { get; set; }
+        /// <summary>Lizard Tail revived this fighter in this duel. The game side must mark the real relic used: it works once per run.</summary>
+        public bool LizardTailUsed { get; private set; }
+
+        /// <summary>Dies outright (Doom, The Gambit): no damage cap, but Lizard Tail still answers.</summary>
+        internal void Kill() { _hp = 0; Revive(); }
+
+        private void Revive()
+        {
+            if (_hp > 0 || Get(DuelCore.Powers.LizardTail) <= 0) return;
+            Powers.Remove(DuelCore.Powers.LizardTail);
+            LizardTailUsed = true;
+            _hp = Math.Max(1, MaxHp / 2);
+        }
         public int MaxHp { get; set; }
         public int Block { get; set; }
         /// <summary>Osty's HP, or null if the fighter has no Osty (or it was never summoned).</summary>
@@ -188,6 +275,10 @@ namespace Sts2Pvp.DuelCore
         }
 
         public bool IsDead => Hp <= 0;
+        /// <summary>Osty HP lost but not yet answered by Necro Mastery. Always 0 between resolution steps.</summary>
+        internal int OstyLost { get; set; }
+        /// <summary>Demon Tongue has healed this turn.</summary>
+        internal bool TongueUsed { get; set; }
         public bool OstyAlive => OstyHp.HasValue && OstyHp.Value > 0;
         public int Get(string power) => Powers.TryGetValue(power, out var v) ? v : 0;
         public int Strength => Get(DuelCore.Powers.Strength);
@@ -208,6 +299,9 @@ namespace Sts2Pvp.DuelCore
             else Powers[power] = stacks;
         }
 
+        /// <summary>A debuff that was already there when the turn started, so it counts down at the end of it.</summary>
+        internal void AddStartingPower(string power, int amount) => Set(power, Get(power) + amount);
+
         public void AddPower(string power, int amount)
         {
             Set(power, Get(power) + amount);
@@ -220,7 +314,7 @@ namespace Sts2Pvp.DuelCore
 
         public Fighter Clone()
         {
-            var c = new Fighter(MaxHp, OstyHp) { Hp = Hp, Block = Block, OstyMaxHp = OstyMaxHp };
+            var c = new Fighter(MaxHp, OstyHp) { Hp = Hp, Block = Block, OstyMaxHp = OstyMaxHp, LostThisTurn = LostThisTurn, LizardTailUsed = LizardTailUsed };
             foreach (var kv in Powers) c.Powers[kv.Key] = kv.Value;
             foreach (var kv in Fresh) c.Fresh[kv.Key] = kv.Value;
             return c;
@@ -247,9 +341,31 @@ namespace Sts2Pvp.DuelCore
 
         public Fighter this[int player] => Fighters[player];
 
+        /// <summary>Set when a turn resolves: who plays an extra turn next. Both false = the next turn is a normal one.</summary>
+        private readonly bool[] _next = new bool[2];
+        private readonly bool[] _now = new bool[2];
+        /// <summary>Extra turns so far. They don't move the sudden-death clock.</summary>
+        public int ExtraTurns { get; private set; }
+        public int ClockTurn => Turn - ExtraTurns;
+        /// <summary>The current turn is an extra one (only some players, or both, play it).</summary>
+        public bool IsExtraTurn => _now[0] || _now[1];
+        /// <summary>Whether this player plays the current turn. In an extra turn the other side waits, keeping its block.</summary>
+        public bool Takes(int player) => !IsExtraTurn || _now[player];
+        /// <summary>Whether this player has an extra turn coming next.</summary>
+        public bool ExtraNext(int player) => _next[player];
+        internal void OweExtraTurn(int player) => _next[player] = true;
+
+        internal void StartTurn()
+        {
+            Turn++;
+            for (int p = 0; p < 2; p++) { _now[p] = _next[p]; _next[p] = false; }
+            if (IsExtraTurn) ExtraTurns++;
+        }
+
         public DuelState Clone()
         {
-            var s = new DuelState(Fighters[0].Clone(), Fighters[1].Clone()) { Turn = Turn, Outcome = Outcome };
+            var s = new DuelState(Fighters[0].Clone(), Fighters[1].Clone()) { Turn = Turn, Outcome = Outcome, ExtraTurns = ExtraTurns };
+            for (int p = 0; p < 2; p++) { s._now[p] = _now[p]; s._next[p] = _next[p]; }
             return s;
         }
 
@@ -257,7 +373,8 @@ namespace Sts2Pvp.DuelCore
         public string ComputeHash()
         {
             var sb = new StringBuilder();
-            sb.Append("T=").Append(Turn).Append(",R=").Append((int)Outcome).Append('|');
+            sb.Append("T=").Append(Turn).Append(",R=").Append((int)Outcome)
+              .Append(",X=").Append(ExtraTurns).Append(_now[0] ? '1' : '0').Append(_now[1] ? '1' : '0').Append(_next[0] ? '1' : '0').Append(_next[1] ? '1' : '0').Append('|');
             foreach (var f in Fighters) f.AppendCanonical(sb);
             ulong h = 14695981039346656037UL;
             foreach (char ch in sb.ToString()) { h ^= (byte)(ch & 0xFF); h *= 1099511628211UL; h ^= (byte)(ch >> 8); h *= 1099511628211UL; }

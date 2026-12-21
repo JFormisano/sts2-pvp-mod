@@ -19,7 +19,7 @@ public static class Dispositions
     private static readonly string[] AfterCombatOnly = { "ForbiddenGrimoire", "Royalties", "TheHunt" };
 
     /// <summary>Multiplayer-only cards and their powers: they can't be offered in the solo runs duels are built from.</summary>
-    private static readonly HashSet<string> Multiplayer = new(StringComparer.OrdinalIgnoreCase) { "BEACON_OF_HOPE", "CACOPHONY", "CONCOCT", "COORDINATE", "FADE", "FLANKING", "HAMMER_TIME", "HIBERNATE", "IMITATION_LEARNING", "INTERCEPT", "KNOCKDOWN", "ONE_FOR_ALL", "SNEAKY", "SOULBOUND", "TAG_TEAM", "TANK", "UNDERWORLD" };
+    private static readonly HashSet<string> Multiplayer = new(StringComparer.OrdinalIgnoreCase) { "BEACON_OF_HOPE", "COVERED", "CACOPHONY", "CONCOCT", "COORDINATE", "FADE", "FLANKING", "HAMMER_TIME", "HIBERNATE", "IMITATION_LEARNING", "INTERCEPT", "KNOCKDOWN", "ONE_FOR_ALL", "SNEAKY", "SOULBOUND", "TAG_TEAM", "TANK", "UNDERWORLD" };
 
     /// <summary>Relics that only act outside combat (a duel starts at full HP and is not a room).</summary>
     private static readonly HashSet<string> OutOfCombat = new(StringComparer.OrdinalIgnoreCase) { "BLACK_BLOOD", "BURNING_BLOOD", "BOOK_REPAIR_KNIFE", "FRAGRANT_MUSHROOM", "LAVA_LAMP", "LEES_WAFFLE", "FAKE_LEES_WAFFLE", "MEAL_TICKET", "MEAT_ON_THE_BONE", "PRECARIOUS_SHEARS", "REGAL_PILLOW", "ETERNAL_FEATHER", "PLANISPHERE", "SLING_OF_COURAGE", "PANTOGRAPH", "DATA_DISK" };
@@ -27,16 +27,8 @@ public static class Dispositions
     /// <summary>Relics that act while a card is played: the game runs them and the play records what they do.</summary>
     private static readonly HashSet<string> GameRun = new(StringComparer.OrdinalIgnoreCase) { "BONE_FLUTE", "BOOK_OF_FIVE_RINGS", "CHARONS_ASHES", "DAUGHTER_OF_THE_WIND", "FORGOTTEN_SOUL", "GALACTIC_DUST", "INTIMIDATING_HELMET", "KUNAI", "KUSARIGAMA", "LETTER_OPENER", "LOST_WISP", "MINI_REGENT", "ORNAMENTAL_FAN", "PERMAFROST", "RAINBOW_RING", "REGALITE", "SHURIKEN", "THE_ABACUS", "TINGSHA", "TOUGH_BANDAGES", "TUNING_FORK", "FAKE_SNECKO_EYE", "SNECKO_EYE" };
 
-    /// <summary>Proposed to Jacob, with the reason. Not enforced anywhere.</summary>
-    public static readonly IReadOnlyDictionary<string, string> ProposedBans = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-    {
-        ["LIZARD_TAIL"] = "revives once per run, which a duel can't track",
-        ["UNDYING_SIGIL"] = "changes when Doom triggers",
-        ["BEATING_REMNANT"] = "a 20 HP per turn cap",
-        ["PAELS_LEGION"] = "a pet with its own cooldown",
-        ["AMBERGRIS"] = "an extra turn has no meaning with simultaneous turns",
-        ["AMBERGRIS_POWER"] = "an extra turn has no meaning with simultaneous turns",
-    };
+    /// <summary>Proposed to Jacob, with the reason. Empty: he chose to keep everything (2026-12-21).</summary>
+    public static readonly IReadOnlyDictionary<string, string> ProposedBans = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
     private static readonly string[] BoardHooks = { "damage", "block", "power", "hp", "death", "summon", "osty", "orb", "attack", "card played", "heal" };
     private static readonly string[] CombatHooks = { "combat start", "turn", "card", "energy", "shuffle", "draw", "room entered", "flush" };

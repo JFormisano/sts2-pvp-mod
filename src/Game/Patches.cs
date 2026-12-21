@@ -85,6 +85,11 @@ internal static class RecordPowerPatch
         // Own hand/energy/deck powers (EnergyNextTurn, RetainHand...) are "now": let the game apply them.
         if (target == DuelBridge.Local && CommandMapper.IsPassThroughPower(power.Id.Entry)) return true;
         var who = target == DuelBridge.Local ? CommandTarget.Self : target == DuelBridge.Opponent ? CommandTarget.Opponent : (CommandTarget?)null;
+        if (target == DuelBridge.Local && CommandMapper.IsAlsoAppliedInGame(power.Id.Entry))
+        {
+            DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: CommandTarget.Self, PowerId: power.Id.Entry));
+            return true;
+        }
         if (who != null) DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: who.Value, PowerId: power.Id.Entry));
         __result = Task.CompletedTask;
         return false;
@@ -137,23 +142,23 @@ internal static class RecordHealPatch
 [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnPlayWrapper))]
 internal static class CardPlayPatch
 {
-    static void Prefix(CardModel __instance)
+    static void Prefix(CardModel __instance, out DuelBridge.RecordFrame? __state)
     {
-        if (!DuelBridge.Active || __instance.Owner?.Creature != DuelBridge.Local) return;
-        DuelBridge.Recording = new List<GameCommand>();
-        DuelBridge.RecordingCard = __instance;
+        __state = DuelBridge.Active && __instance.Owner?.Creature == DuelBridge.Local ? DuelBridge.Begin(card: __instance) : null;
     }
 
-    static void Postfix(CardModel __instance, ref Task __result)
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
     {
-        if (!ReferenceEquals(__instance, DuelBridge.RecordingCard)) return;
-        __result = Finish(__instance, __result);
+        if (__state != null) __result = Recorder.Finish(__state, __result);
     }
+}
 
-    private static async Task Finish(CardModel card, Task inner)
+internal static class Recorder
+{
+    public static async Task Finish(DuelBridge.RecordFrame frame, Task inner)
     {
         try { await inner; }
-        finally { DuelBridge.CommitRecording(card); }
+        finally { DuelBridge.End(frame); }
     }
 }
 
@@ -169,6 +174,18 @@ internal static class TurnStartPatch
     }
 
     private static async Task Chain(Task inner) { await inner; await DuelBridge.BeginNextTurnAsync(); }
+}
+
+/// <summary>4b. End of the player's turn, while the hand is still there.</summary>
+[HarmonyPatch]
+internal static class TurnEndRelicPatch
+{
+    static IEnumerable<MethodBase> TargetMethods() => AccessTools.GetDeclaredMethods(typeof(Hook)).Where(m => m.Name == "BeforeSideTurnEnd");
+
+    static void Prefix(object[] __args)
+    {
+        if (__args.OfType<CombatSide>().FirstOrDefault() == CombatSide.Player) DuelBridge.EndOfTurnRelics();
+    }
 }
 
 internal static class FrameHook
@@ -192,23 +209,44 @@ internal static class FrameHook
 [HarmonyPatch(typeof(PotionModel), nameof(PotionModel.OnUseWrapper))]
 internal static class PotionUsePatch
 {
-    static void Prefix(PotionModel __instance)
+    static void Prefix(PotionModel __instance, out DuelBridge.RecordFrame? __state)
     {
-        if (!DuelBridge.Active || __instance.Owner?.Creature != DuelBridge.Local) return;
-        DuelBridge.Recording = new List<GameCommand>();
-        DuelBridge.RecordingPotion = __instance;
+        __state = DuelBridge.Active && __instance.Owner?.Creature == DuelBridge.Local ? DuelBridge.Begin(potion: __instance) : null;
     }
 
-    static void Postfix(PotionModel __instance, ref Task __result)
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
     {
-        if (!ReferenceEquals(__instance, DuelBridge.RecordingPotion)) return;
-        __result = Finish(__instance, __result);
+        if (__state != null) __result = Recorder.Finish(__state, __result);
+    }
+}
+
+/// <summary>
+/// 3c. Relics and card powers that can fire outside any card or potion (an end-of-turn exhaust, a turn-start shuffle): their hooks
+/// are recorded as their own play. Inside a play they are already recorded with it.
+/// </summary>
+[HarmonyPatch]
+internal static class OutsidePlayTriggerPatch
+{
+    static IEnumerable<MethodBase> TargetMethods()
+    {
+        foreach (var name in OutsidePlayTriggers.Relics.Concat(OutsidePlayTriggers.Powers))
+        {
+            var type = AccessTools.TypeByName(name);
+            if (type == null) { ModEntry.Log.Error("[duel] no type " + name); continue; }
+            foreach (var m in AccessTools.GetDeclaredMethods(type).Where(m => m.Name.StartsWith("After") && m.ReturnType == typeof(Task)))
+                yield return m;
+        }
     }
 
-    private static async Task Finish(PotionModel potion, Task inner)
+    static void Prefix(object __instance, out DuelBridge.RecordFrame? __state)
     {
-        try { await inner; }
-        finally { DuelBridge.CommitPotion(potion); }
+        var owner = __instance is RelicModel relic ? relic.Owner?.Creature : (__instance as PowerModel)?.Owner;
+        __state = DuelBridge.Active && DuelBridge.Recording == null && owner == DuelBridge.Local ? DuelBridge.Begin() : null;
+    }
+
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
+    {
+        if (__state != null) __result = Recorder.Finish(__state, __result);
     }
 }
 
@@ -220,23 +258,17 @@ internal static class PotionUsePatch
 [HarmonyPatch(typeof(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue), nameof(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue.BeforeTurnEnd))]
 internal static class OrbTurnEndPatch
 {
-    static void Prefix(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue __instance) { if (OrbScope.IsLocal(__instance)) DuelBridge.BeginAmbient(); }
-    static void Postfix(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue __instance, ref Task __result)
-    {
-        if (!OrbScope.IsLocal(__instance)) return;
-        __result = OrbScope.Finish(__result, turnEnd: true);
-    }
+    static void Prefix(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue __instance, out DuelBridge.RecordFrame? __state) =>
+        __state = OrbScope.IsLocal(__instance) ? DuelBridge.Begin(orbTurnEnd: true) : null;
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result) { if (__state != null) __result = Recorder.Finish(__state, __result); }
 }
 
 [HarmonyPatch(typeof(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue), nameof(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue.AfterTurnStart))]
 internal static class OrbTurnStartPatch
 {
-    static void Prefix(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue __instance) { if (OrbScope.IsLocal(__instance)) DuelBridge.BeginAmbient(); }
-    static void Postfix(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue __instance, ref Task __result)
-    {
-        if (!OrbScope.IsLocal(__instance)) return;
-        __result = OrbScope.Finish(__result, turnEnd: false);
-    }
+    static void Prefix(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue __instance, out DuelBridge.RecordFrame? __state) =>
+        __state = OrbScope.IsLocal(__instance) ? DuelBridge.Begin(orbTurnEnd: false) : null;
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result) { if (__state != null) __result = Recorder.Finish(__state, __result); }
 }
 
 internal static class OrbScope
@@ -245,10 +277,4 @@ internal static class OrbScope
 
     public static bool IsLocal(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue q) =>
         DuelBridge.Active && OwnerField?.GetValue(q) is Player p && p.Creature == DuelBridge.Local;
-
-    public static async Task Finish(Task inner, bool turnEnd)
-    {
-        try { await inner; }
-        finally { DuelBridge.CommitOrbPassives(turnEnd); }
-    }
 }

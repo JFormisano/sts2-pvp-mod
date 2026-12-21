@@ -409,3 +409,26 @@ public class OrbSnapshotTests
         Assert.True(q.TurnStart);
     }
 }
+
+public class OrbScenarioTests
+{
+    [Fact]
+    public void Orbs_scenario_generates_the_four_orb_cards_and_plays_them_first()
+    {
+        var sc = AutoplayScripts.Find("orbs")!;
+        Assert.Equal(new[] { "DARKNESS", "GLASSWORK", "FUSION", "CHILL" }, sc.StartCards);
+        var hand = new HandCard[] { new("DARKNESS", 1), new("GLASSWORK", 1), new("FUSION", 2), new("CHILL", 0), new("ZAP", 1), new("STRIKE_DEFECT", 1) };
+        var steps = AutoplayScripts.PlanTurn(sc, 1, hand, 13, false);
+        Assert.Equal(new[] { "DARKNESS", "GLASSWORK", "FUSION", "CHILL", "ZAP" }, steps.Where(s => s.Kind == StepKind.Card).Select(s => s.Id));
+    }
+
+    [Fact]
+    public void Orbs_verdict_needs_damage_and_block_passives_and_netorbs_needs_a_snapshot()
+    {
+        var orbs = AutoplayScripts.Find("orbs")!; var net = AutoplayScripts.Find("netorbs")!;
+        Assert.False(AutoplayScripts.Check(orbs, DuelOutcome.Player0Wins, 3, 20, 10, 0, false, false, null, 2, 0, 1).Pass);
+        Assert.True(AutoplayScripts.Check(orbs, DuelOutcome.Player0Wins, 3, 20, 10, 0, false, false, null, 2, 0, 3).Pass);
+        Assert.False(AutoplayScripts.Check(net, DuelOutcome.Draw, 2, 20, 10, 0, false, false, null, 1, 0, 3, 0).Pass);
+        Assert.True(AutoplayScripts.Check(net, DuelOutcome.Draw, 2, 20, 10, 0, false, false, null, 1, 0, 3, 2).Pass);
+    }
+}

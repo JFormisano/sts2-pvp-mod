@@ -22,6 +22,7 @@ internal static class OrbDisplay
             if (text == _shown && (_label == null || GodotObject.IsInstanceValid(_label))) return;
             _shown = text;
             DuelBridge.Log(text.Length == 0 ? "opponent orbs: none shown" : "opponent orbs (start of turn): " + string.Join(", ", orbs));
+            if (Autoplay.Enabled) Autoplay.NoteOpponentOrbs(orbs.Count);
             var node = NCombatRoom.Instance?.GetCreatureNode(DuelBridge.Opponent);
             if (node == null) return;
             if (_label == null || !GodotObject.IsInstanceValid(_label))

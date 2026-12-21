@@ -79,14 +79,24 @@ public static class Autoplay
         catch (Exception e) { Finish(false, "start failed: " + e.Message); ModEntry.Log.Error("[autoplay] " + e); }
     }
 
-    private static int _orbPlays, _summons;
+    private static int _orbPlays, _summons, _orbKinds, _oppOrbsSeen;
+    internal static void NoteOpponentOrbs(int count) { if (count > 0) _oppOrbsSeen++; }
     /// <summary>A play was queued: count orb-derived plays and Osty summons for the defect and necro scenarios.</summary>
-    internal static void NotePlay(string id, DuelCore.Play play)
+    internal static void NotePlay(DuelCore.Play play)
     {
-        if (id.StartsWith("ORB_")) _orbPlays++;
+        bool orbPassive = play.Label.StartsWith("Orb passives");
+        if (orbPassive) _orbPlays++;
         else if (play.Effects.Any(e => e is DuelCore.SummonOsty)) _summons++;
         // Evokes and channel overflows made by a card travel inside that card's play: count cards that put Unpowered damage or block in.
-        if (!id.StartsWith("ORB_") && play.Effects.Any(e => e is DuelCore.Damage { Unpowered: true } or DuelCore.GainBlock { Unpowered: true })) _orbPlays++;
+        else if (play.Effects.Any(e => e is DuelCore.Damage { Unpowered: true } or DuelCore.GainBlock { Unpowered: true })) _orbPlays++;
+        if (orbPassive || !play.TurnStart)
+        {
+            foreach (var e in play.Effects)
+            {
+                if (e is DuelCore.Damage { Unpowered: true } && orbPassive) _orbKinds |= 1;
+                if (e is DuelCore.GainBlock { Unpowered: true } && orbPassive) _orbKinds |= 2;
+            }
+        }
     }
 
     internal static void NoteFault(string m) { _fault ??= m; }
@@ -108,7 +118,7 @@ public static class Autoplay
     internal static void OnDuelOver(DuelOutcome outcome)
     {
         var sc = Scenario!;
-        var v = AutoplayScripts.Check(sc, outcome, _lastTurn, _hp0AfterTurn1, _hp1AfterTurn1, _strikesTurn1, _timerFired, _potionUsed, _fault, _orbPlays, _summons);
+        var v = AutoplayScripts.Check(sc, outcome, _lastTurn, _hp0AfterTurn1, _hp1AfterTurn1, _strikesTurn1, _timerFired, _potionUsed, _fault, _orbPlays, _summons, _orbKinds, _oppOrbsSeen);
         Finish(v.Pass, v.Reason, outcome);
     }
 
@@ -144,6 +154,18 @@ public static class Autoplay
             var me = DuelBridge.Local!.Player!; var opp = DuelBridge.Opponent!;
             var sc = Scenario!;
             if (s.Turn == 1 && sc.StartPotions.Contains("FIRE_POTION")) await PotionCmd.TryToProcure<FirePotion>(me);
+            if (s.Turn == 1 && sc.StartCards.Length > 0)
+            {
+                foreach (var name in sc.StartCards)
+                {
+                    var model = ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == name);
+                    if (model == null) { Log($"unknown card {name}"); continue; }
+                    await CardPileCmd.AddGeneratedCardToCombat(model.ToMutable(), MegaCrit.Sts2.Core.Entities.Cards.PileType.Hand, me);
+                    Log($"generated {name} into the hand");
+                }
+                if (sc.BonusEnergy > 0) await PlayerCmd.GainEnergy(sc.BonusEnergy, me);
+                await Task.Delay(1500);
+            }
             var hand = me.PlayerCombatState!.Hand.Cards.Select(c => new HandCard(c.Id.Entry, c.EnergyCost.GetAmountToSpend())).ToList();
             bool hasPotion = me.Potions.Any();
             var steps = AutoplayScripts.PlanTurn(sc, s.Turn, hand, me.PlayerCombatState.Energy, hasPotion);
