@@ -524,6 +524,8 @@ namespace Sts2Pvp.DuelCore
                     ev.Add(new DuelEvent(EventKind.LoseHp, p, lost, null, Phase.SelfPower));
                     OnHpLost(s, p, lost, ownTurn: true, ev);
                     break;
+                case Heal { Formula: { Source: FormulaSource.OwnMaxHp } share }: // a percentage heal that was never fixed
+                    ApplySelf(s, p, new Heal(share.Base + share.Per * (f.MaxHp / share.Step)), ev); break;
                 case Heal h:
                     int healed = Math.Max(0, Math.Min(h.Amount, f.MaxHp - f.Hp));
                     f.Hp += healed;

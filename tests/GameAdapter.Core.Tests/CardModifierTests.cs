@@ -266,4 +266,23 @@ public class CardModifierTests
         Assert.Equal(4, d.State.OwnTurn(0));
         Assert.Equal(2, d.State.OwnTurn(1));
     }
+
+    [Theory]
+    [InlineData(80, 50)]
+    [InlineData(60, 40)]
+    public void Ambergris_heals_half_of_max_HP(int max, int hp)
+    {
+        var d = new Duel(new Fighter(max), new Fighter(80)); d.BeginTurn();
+        d.State[0].Hp = 10;
+        d.ResolveTurn(P(CoverageCatalog.Mapped(CoverageCatalog.Find(EntryKind.Potion, "AMBERGRIS")!).Play), None);
+        Assert.Equal(hp, d.State[0].Hp);
+    }
+
+    [Fact]
+    public void Belt_Buckles_loss_from_a_potion_gained_mid_card_is_not_recorded()
+    {
+        var loss = new GameCommand(CommandKind.ApplyPower, -2, Target: CommandTarget.Self, PowerId: "DexterityPower");
+        Assert.Empty(CommandFilters.WithoutBeltBuckleLoss(new[] { loss }, true));
+        Assert.Single(CommandFilters.WithoutBeltBuckleLoss(new[] { loss }, false));
+    }
 }

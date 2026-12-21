@@ -37,9 +37,19 @@ internal static class RecordDamagePatch
     static MethodBase TargetMethod() => AccessTools.Method(typeof(CreatureCmd), nameof(CreatureCmd.Damage),
         new[] { typeof(PlayerChoiceContext), typeof(IEnumerable<Creature>), typeof(decimal), typeof(ValueProp), typeof(Creature), typeof(CardModel), typeof(CardPlay) });
 
-    static bool Prefix(IEnumerable<Creature>? targets, decimal amount, ValueProp props, CardModel? cardSource, CardPlay? cardPlay, ref Task<IEnumerable<DamageResult>> __result)
+    static bool Prefix(ref IEnumerable<Creature>? targets, decimal amount, ValueProp props, CardModel? cardSource, CardPlay? cardPlay, ref Task<IEnumerable<DamageResult>> __result)
     {
-        if (!DuelBridge.IsRecordingFor(cardSource ?? cardPlay?.Card) || targets == null) return true;
+        if (targets == null) return true;
+        if (!DuelBridge.IsRecordingFor(cardSource ?? cardPlay?.Card))
+        {
+            // Relics that fire on their own must not hurt the opponent's stand-in: DuelCore deals that damage, and a kill here
+            // would end the fight before the turn resolves.
+            if (!DuelBridge.Active || !targets.Contains(DuelBridge.Opponent)) return true;
+            targets = targets.Where(t => t != DuelBridge.Opponent).ToList();
+            if (targets.Any()) return true;
+            __result = Task.FromResult<IEnumerable<DamageResult>>(Array.Empty<DamageResult>());
+            return false;
+        }
         foreach (var t in targets)
         {
             var target = t == DuelBridge.Opponent ? CommandTarget.Opponent : t == DuelBridge.Local ? CommandTarget.Self : (CommandTarget?)null;

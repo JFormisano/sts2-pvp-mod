@@ -63,6 +63,12 @@ Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or Not
 ### Still not built
 Orbs and what hangs off them (being built in the game layer on a branch from this one); Vicious (needs the game layer to draw when a card applies Vulnerable).
 
+### Game layer guards
+- Damage from a relic firing on its own is stopped before it reaches the opponent's stand-in.
+- A state sync, and the hooks it wakes, is never recorded into a card being played at the same moment.
+- Lizard Tail is marked used (`WasUsed`) after a duel in which it revived you.
+- Belt Buckle's Dexterity loss from a potion gained mid-card is not recorded. The duel still keeps that turn's +2.
+
 ### Calculated amounts
 Time's Up, No Escape, Bully, Rend, Mirage, Mimic, Sacrifice, Protector and Unleash read the board. The duel works them out itself (`Formulas.Fix`) when the card is played: the start of the turn plus your own earlier plays, never the opponent's hidden ones. The game layer passes the card's base and per-stack values (upgrades included; variable names unverified). Stack and Squeeze read your own discard pile and deck, so the game's number stands. Mimic copies your own block, since a duel has no ally.
 
@@ -87,7 +93,6 @@ The game keeps the orb queue, slots and Focus. The duel only receives what an or
 Base-game rules applied: Intangible caps all HP loss (also sudden death), Vigor covers every hit of one card, redirected Osty overkill reaches the owner, block is spent before a hit on Osty, sudden death doubles card damage only, area attacks hit the player only, Plating and Metallicize block at the end of your turn.
 Open:
 - `src/Game` changes since a3ddc5a (nested recording, outside-play triggers, calculated-card values, extra-turn loop) are not compiled or played.
-- Lizard Tail: the game side does not yet mark the real relic used after a duel.
 - Not built: orbs (game layer, separate branch), Vicious.
 - Player order must never change a result: anything that hits the attacker back, or grants the attacker something mid-chain, waits until both chains are done.
 - The CardCoverage tests on this branch are main's older copy; the current ones are on claude/m3b-card-tests (one open disagreement: Sacrifice also kills Osty).
