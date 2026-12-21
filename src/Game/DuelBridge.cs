@@ -36,9 +36,11 @@ public static class DuelBridge
     public static PotionModel? RecordingPotion { get; internal set; }
 
     private static int _endIssuedTurn;
+    /// <summary>The duel turn whose start-of-turn work (draw, relic plays, state sync) is finished; test drivers wait for it.</summary>
+    public static int ReadyTurn { get; internal set; }
 
     public static bool Active => Session != null && Local != null && Opponent != null && Session.Phase != AdapterPhase.Over;
-    public static void Log(string msg) => ModEntry.Log.Info("[duel] " + msg);
+    public static void Log(string msg) { ModEntry.Log.Info("[duel] " + msg); TestLog.Write("[duel] " + msg); }
 
     public static bool IsRecordingFor(CardModel? card) =>
         // Relic and power hooks that fire during a card or potion have no card source; they belong to that play.
@@ -104,6 +106,7 @@ public static class DuelBridge
                 await Task.Delay(50);
             }
             Log(ResolutionLog.Format(s.State, s.LastResult!));
+            if (Autoplay.Enabled) Autoplay.OnResolved(s.State);
             await StateSync.ApplyTruthAsync(s.State);
             if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
         }
@@ -113,6 +116,7 @@ public static class DuelBridge
     private static async Task EndDuelAsync(DuelOutcome outcome)
     {
         Log("duel over: " + outcome);
+        if (Autoplay.Enabled) Autoplay.OnDuelOver(outcome);
         bool iWon = (outcome == DuelOutcome.Player0Wins && Me == 0) || (outcome == DuelOutcome.Player1Wins && Me == 1);
         if (outcome == DuelOutcome.Draw) await CreatureCmd.Kill(Local!, force: true);
         else if (iWon) await CreatureCmd.Kill(Opponent!, force: true);
@@ -146,6 +150,7 @@ public static class DuelBridge
             if (orbs.Count > 0) Log($"my orbs at turn start: {string.Join(", ", orbs)}");
             await StateSync.ApplyPreviewAsync();
         }
+        ReadyTurn = s.Turn;
         if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
     }
 
@@ -169,6 +174,7 @@ public static class DuelBridge
         if (before == AdapterPhase.Planning && s.Phase != AdapterPhase.Planning && Local?.Player != null)
         {
             Log("timer expired: ending the turn");
+            if (Autoplay.Enabled) Autoplay.NoteTimer();
             PlayerCmd.EndTurn(Local.Player, canBackOut: false);
         }
     }
@@ -183,5 +189,17 @@ public sealed class BotOpponent
         if (s.Phase != AdapterPhase.Planning) return;
         s.AddPlay(Cards.Strike()); s.AddPlay(Cards.Defend());
         s.EndPlanning();
+    }
+}
+
+/// <summary>Optional second log: when STS2PVP_LOGFILE is set, [duel] and [autoplay] lines are also appended there. Two game instances share godot.log, so this keeps their logs apart.</summary>
+internal static class TestLog
+{
+    private static readonly string? Path = System.Environment.GetEnvironmentVariable("STS2PVP_LOGFILE");
+    private static readonly object Gate = new();
+    public static void Write(string line)
+    {
+        if (string.IsNullOrEmpty(Path)) return;
+        try { lock (Gate) File.AppendAllText(Path, line + "\n"); } catch { }
     }
 }

@@ -17,24 +17,51 @@ public sealed class NetDuelSession : IAdapterSession
     private readonly List<Play> _plays = new();
     private OpponentPreview? _preview;
     private bool _begun;
+    private readonly bool _tiebreakOnDraw;
+    private readonly Fighter _start0, _start1;
+    private DuelState? _tiebreak;
 
-    public NetDuelSession(NetSession net, int act, Fighter hostFighter, Fighter clientFighter, DuelRules? rules = null)
+    /// <param name="tiebreakOnDraw">Act 3 rule: a drawn duel is followed by one more turn at max HP (<see cref="Duel.RunTiebreaker"/>).
+    /// Both sides must pass the same value.</param>
+    public NetDuelSession(NetSession net, int act, Fighter hostFighter, Fighter clientFighter, DuelRules? rules = null, bool tiebreakOnDraw = false)
     {
         _net = net; _act = act; _me = net.IsHost ? 0 : 1;
+        _tiebreakOnDraw = tiebreakOnDraw;
+        _start0 = hostFighter.Clone(); _start1 = clientFighter.Clone();
         _duel = new Duel(hostFighter, clientFighter, rules);
         _net.DuelBegan += OnDuelBegan;
         _net.TurnRevealed += OnRevealed;
-        _net.DesyncDetected += d => Faulted?.Invoke($"Desync at act {d.Act} turn {d.Turn}: {d.What}");
-        _net.Disconnected += r => Faulted?.Invoke("Disconnected: " + r);
-        _net.OpponentUnresponsive += t => Faulted?.Invoke($"Opponent unresponsive on turn {t}");
+        _net.DesyncDetected += OnDesync;
+        _net.Disconnected += OnDisconnected;
+        _net.OpponentUnresponsive += OnUnresponsive;
         _net.PhaseChanged += OnNetPhase;
     }
 
+    /// <summary>Stop listening to the NetSession. Call when the duel is finished, before the next act's duel is created on the same link.</summary>
+    public void Detach()
+    {
+        _net.DuelBegan -= OnDuelBegan;
+        _net.TurnRevealed -= OnRevealed;
+        _net.DesyncDetected -= OnDesync;
+        _net.Disconnected -= OnDisconnected;
+        _net.OpponentUnresponsive -= OnUnresponsive;
+        _net.PhaseChanged -= OnNetPhase;
+    }
+
+    private void OnDesync(DesyncInfo d) => Faulted?.Invoke($"Desync at act {d.Act} turn {d.Turn}: {d.What}");
+    private void OnDisconnected(string r) => Faulted?.Invoke("Disconnected: " + r);
+    private void OnUnresponsive(int t) => Faulted?.Invoke($"Opponent unresponsive on turn {t}");
+
+    /// <summary>True during and after the tiebreaker turn. The game puts the whole deck in hand while this is set.</summary>
+    public bool IsTiebreaker => _tiebreak != null;
+    /// <summary>The duel was drawn and <see cref="Continue"/> will start the tiebreaker turn.</summary>
+    public bool TiebreakerPending => _tiebreakOnDraw && _tiebreak == null && _duel.Outcome == DuelOutcome.Draw;
+
     public AdapterPhase Phase { get; private set; } = AdapterPhase.NotStarted;
     public int ActivePlayer => _me;
-    public int Turn => _duel.State.Turn;
-    public DuelState State => _duel.State;
-    public DuelOutcome Outcome => _duel.Outcome;
+    public int Turn => State.Turn;
+    public DuelState State => _tiebreak ?? _duel.State;
+    public DuelOutcome Outcome => TiebreakerPending ? DuelOutcome.Ongoing : State.Outcome;
     public TurnResult? LastResult { get; private set; }
     public TimeSpan TimeRemaining => Phase == AdapterPhase.Planning ? _net.TurnTimeRemaining ?? TimeSpan.Zero : TimeSpan.Zero;
     public OpponentPreview? Preview => Phase == AdapterPhase.Planning ? _preview : null;
@@ -89,7 +116,9 @@ public sealed class NetDuelSession : IAdapterSession
     public void Continue()
     {
         if (Phase != AdapterPhase.TurnResolved) throw new InvalidOperationException("Turn is not resolved");
-        BeginTurn();
+        if (_net.Phase is SessionPhase.Disconnected or SessionPhase.Desynced) return; // nothing left to play against
+        if (TiebreakerPending) BeginTiebreaker();
+        else BeginTurn();
     }
 
     public void Tick(TimeSpan elapsed) => _net.Pump();
@@ -105,21 +134,44 @@ public sealed class NetDuelSession : IAdapterSession
     {
         var r = _duel.BeginTurn();
         _plays.Clear();
+        if (r.Outcome == DuelOutcome.Draw && _tiebreakOnDraw) { LastResult = r; BeginTiebreaker(); return; }
         if (r.Outcome != DuelOutcome.Ongoing) { LastResult = r; Finish(r.Outcome); return; }
         _net.StartTurn(_duel.State.Turn);
         _preview = new OpponentPreview(_duel.State, _me, _duel.Rules);
         SetPhase(AdapterPhase.Planning);
     }
 
+    private void BeginTiebreaker()
+    {
+        // One more turn on the same link: the network turn number carries on, the duel state starts over at max HP.
+        _tiebreak = new DuelState(Fresh(_start0), Fresh(_start1)) { Turn = 1 };
+        _plays.Clear();
+        _net.StartTurn(_net.CurrentTurn + 1);
+        _preview = new OpponentPreview(_tiebreak, _me, _duel.Rules);
+        SetPhase(AdapterPhase.Planning);
+    }
+
+    private static Fighter Fresh(Fighter f) => new(f.MaxHp, f.OstyHp);
+
+    private TurnResult ResolveTiebreaker(IReadOnlyList<Play> plays0, IReadOnlyList<Play> plays1)
+    {
+        var r = Duel.RunTiebreaker(_start0, _start1, plays0, plays1, _duel.Rules);
+        var s = _tiebreak!;
+        s[0].Hp = r.Hp0; s[1].Hp = r.Hp1; s.Outcome = r.Outcome;
+        return new TurnResult(r.Events, r.Outcome, s.ComputeHash());
+    }
+
     private void OnRevealed(TurnReveal reveal)
     {
+        if (reveal.Act != _act || Phase == AdapterPhase.Over) return; // a later act's duel on the same link
         var mine = reveal.LocalPlays.Select(PlayCodec.FromItem).ToList();
         var theirs = reveal.OpponentPlays.Select(PlayCodec.FromItem).ToList();
-        var r = _me == 0 ? _duel.ResolveTurn(mine, theirs) : _duel.ResolveTurn(theirs, mine);
+        var (p0, p1) = _me == 0 ? (mine, theirs) : (theirs, mine);
+        var r = IsTiebreaker ? ResolveTiebreaker(p0, p1) : _duel.ResolveTurn(p0, p1);
         LastResult = r;
         _net.ReportTurnHash(r.StateHash);
         TurnResolved?.Invoke(r);
-        if (r.Outcome != DuelOutcome.Ongoing) Finish(r.Outcome);
+        if (r.Outcome != DuelOutcome.Ongoing && !TiebreakerPending) Finish(r.Outcome);
         else SetPhase(AdapterPhase.TurnResolved);
     }
 
@@ -131,7 +183,8 @@ public sealed class NetDuelSession : IAdapterSession
 
     private void Finish(DuelOutcome o)
     {
-        _net.ReportDuelResult(ResultString(o));
+        // After a desync or a lost link there is nobody to agree the result with.
+        if (_net.Phase is not (SessionPhase.Desynced or SessionPhase.Disconnected)) _net.ReportDuelResult(ResultString(o));
         SetPhase(AdapterPhase.Over);
         DuelEnded?.Invoke(o);
     }

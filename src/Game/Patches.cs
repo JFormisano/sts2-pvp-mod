@@ -183,7 +183,7 @@ internal static class FrameHook
         {
             ulong now = Time.GetTicksMsec();
             double dt = (now - _last) / 1000.0; _last = now;
-            try { DuelBridge.Frame(dt); } catch (Exception e) { ModEntry.Log.Error("[duel] frame: " + e); }
+            try { DuelBridge.Frame(dt); Autoplay.Frame(dt); } catch (Exception e) { ModEntry.Log.Error("[duel] frame: " + e); }
         };
     }
 }
@@ -209,5 +209,46 @@ internal static class PotionUsePatch
     {
         try { await inner; }
         finally { DuelBridge.CommitPotion(potion); }
+    }
+}
+
+/// <summary>
+/// 5. Orbs. Evokes and channels made by a card are captured by the card's own recording (orb damage and block carry no card source).
+/// End-of-turn passives run when the turn ends: they are recorded into their own play, marked TurnEnd, so the block counts this turn
+/// and the damage comes last in the chain. Turn-start passives are buffered until planning opens.
+/// </summary>
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue), nameof(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue.BeforeTurnEnd))]
+internal static class OrbTurnEndPatch
+{
+    static void Prefix(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue __instance) { if (OrbScope.IsLocal(__instance)) DuelBridge.BeginAmbient(); }
+    static void Postfix(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue __instance, ref Task __result)
+    {
+        if (!OrbScope.IsLocal(__instance)) return;
+        __result = OrbScope.Finish(__result, turnEnd: true);
+    }
+}
+
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue), nameof(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue.AfterTurnStart))]
+internal static class OrbTurnStartPatch
+{
+    static void Prefix(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue __instance) { if (OrbScope.IsLocal(__instance)) DuelBridge.BeginAmbient(); }
+    static void Postfix(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue __instance, ref Task __result)
+    {
+        if (!OrbScope.IsLocal(__instance)) return;
+        __result = OrbScope.Finish(__result, turnEnd: false);
+    }
+}
+
+internal static class OrbScope
+{
+    private static readonly FieldInfo OwnerField = AccessTools.Field(typeof(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue), "_owner");
+
+    public static bool IsLocal(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue q) =>
+        DuelBridge.Active && OwnerField?.GetValue(q) is Player p && p.Creature == DuelBridge.Local;
+
+    public static async Task Finish(Task inner, bool turnEnd)
+    {
+        try { await inner; }
+        finally { DuelBridge.CommitOrbPassives(turnEnd); }
     }
 }

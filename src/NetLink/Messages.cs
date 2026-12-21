@@ -29,7 +29,7 @@ public sealed record WelcomeMsg(string HostName, string Seed, string MatchId) : 
 public sealed record RejectMsg(string Reason) : Msg;
 public sealed record ReadyMsg : Msg;
 public sealed record ProgressMsg(int Act, int Floor) : Msg;
-public sealed record ActFinishedMsg(int Act, int Floor) : Msg;
+public sealed record ActFinishedMsg(int Act, int Floor, string? Loadout = null) : Msg;
 public sealed record PlayerDiedMsg(int Act, int Floor) : Msg;
 public sealed record DuelStartMsg(int Act, string StateHash) : Msg;
 public sealed record TurnCommitMsg(int Act, int Turn, string Commitment) : Msg;

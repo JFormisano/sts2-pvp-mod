@@ -1,0 +1,101 @@
+using Sts2Pvp.DuelCore;
+
+namespace Sts2Pvp.GameAdapter;
+
+public enum StepKind { Card, Potion, EndTurn, WaitForTimer }
+
+public sealed record AutoStep(StepKind Kind, string Id = "");
+
+public sealed record HandCard(string Id, int Cost);
+
+/// <summary>A scripted, click-free duel for unattended checks. Pure data and rules: the game layer only executes the steps.</summary>
+public sealed record AutoplayScenario(string Name, string Description, int Hp, string[] StartPotions, DuelOutcome? ExpectedOutcome)
+{
+    /// <summary>Relic ids (e.g. ANCHOR) granted before the fight, so they are held when turn 1 begins.</summary>
+    public string[] StartRelics { get; init; } = Array.Empty<string>();
+    /// <summary>IRONCLAD (default), DEFECT or NECROBINDER.</summary>
+    public string Character { get; init; } = "IRONCLAD";
+}
+
+public sealed record AutoVerdict(bool Pass, string Reason);
+
+public static class AutoplayScripts
+{
+    public static readonly IReadOnlyList<AutoplayScenario> All = new[]
+    {
+        new AutoplayScenario("win", "Attack every turn against the Strike+Defend bot", 20, Array.Empty<string>(), DuelOutcome.Player0Wins),
+        new AutoplayScenario("loss", "Only end turn; the bot kills you", 20, Array.Empty<string>(), DuelOutcome.Player1Wins),
+        new AutoplayScenario("draw", "6 HP each; Bash+Strike kills the bot on the turn its Strike kills you", 6, Array.Empty<string>(), DuelOutcome.Draw),
+        new AutoplayScenario("sudden", "Defend only until sudden death (turn 15+) ends it", 40, Array.Empty<string>(), null),
+        new AutoplayScenario("timer", "Play one Strike, then let the 120 s planning timer end turn 1; then attack", 20, Array.Empty<string>(), null),
+        new AutoplayScenario("potion", "Use a Fire Potion then Strikes on turn 1 (free, queued in order)", 40, new[] { "FIRE_POTION" }, null),
+        new AutoplayScenario("relic", "Anchor + Bag of Marbles on turn 1 (needs the relic-trigger build): Anchor's 10 block absorbs the bot's Strike", 20, Array.Empty<string>(), DuelOutcome.Player0Wins) { StartRelics = new[] { "ANCHOR", "BAG_OF_MARBLES" } },
+        new AutoplayScenario("defect", "Defect with orbs: Zap, Dualcast, then attacks; orb evokes and end-of-turn passives must be recorded as plays", 20, Array.Empty<string>(), null) { Character = "DEFECT" },
+        new AutoplayScenario("necro", "Necrobinder with Osty: Bodyguard (summon), Unleash (Osty attack), then attacks", 20, Array.Empty<string>(), null) { Character = "NECROBINDER" },
+        new AutoplayScenario("net", "Network duel (STS2PVP_DUEL=host or join:<ip>): attack every turn; compare hashes across both logs", 20, Array.Empty<string>(), null),
+    };
+
+    public static AutoplayScenario? Find(string? name) =>
+        All.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The steps for one planning phase. <paramref name="hand"/> is the real hand with energy costs.</summary>
+    public static IReadOnlyList<AutoStep> PlanTurn(AutoplayScenario sc, int turn, IReadOnlyList<HandCard> hand, int energy, bool potionAvailable)
+    {
+        var steps = new List<AutoStep>();
+        string[] priority = sc.Name switch
+        {
+            "loss" => Array.Empty<string>(),
+            "sudden" => new[] { "DEFEND" },
+            "potion" when turn == 1 => new[] { "STRIKE" },
+            "timer" when turn == 1 => new[] { "STRIKE" },
+            "draw" => new[] { "BASH", "STRIKE" },
+            "defect" => new[] { "ZAP", "DUALCAST", "STRIKE", "DEFEND" },
+            "necro" => new[] { "BODYGUARD", "UNLEASH", "STRIKE", "DEFEND" },
+            _ => new[] { "BASH", "STRIKE", "DEFEND" },
+        };
+        if (sc.Name == "potion" && turn == 1 && potionAvailable) steps.Add(new AutoStep(StepKind.Potion, sc.StartPotions[0]));
+        var left = hand.ToList();
+        int e = energy, strikesCap = sc.Name == "timer" && turn == 1 ? 1 : int.MaxValue;
+        foreach (var p in priority)
+        {
+            foreach (var c in left.Where(c => c.Id.StartsWith(p, StringComparison.Ordinal)).ToList())
+            {
+                if (c.Cost > e || strikesCap == 0) continue;
+                steps.Add(new AutoStep(StepKind.Card, c.Id)); e -= c.Cost; left.Remove(c);
+                if (strikesCap != int.MaxValue) strikesCap--;
+            }
+        }
+        steps.Add(new AutoStep(sc.Name == "timer" && turn == 1 ? StepKind.WaitForTimer : StepKind.EndTurn));
+        return steps;
+    }
+
+    /// <param name="hp0AfterTurn1">My HP after turn 1 resolved.</param>
+    /// <param name="hp1AfterTurn1">The opponent's HP after turn 1 resolved.</param>
+    /// <param name="strikesTurn1">Strikes played on turn 1 (potion scenario).</param>
+    public static AutoVerdict Check(AutoplayScenario sc, DuelOutcome outcome, int lastTurn, int hp0AfterTurn1, int hp1AfterTurn1, int strikesTurn1, bool timerFired, bool potionUsed, string? fault, int orbPlays = 0, int summons = 0)
+    {
+        if (fault != null) return new(false, "fault: " + fault);
+        if (outcome == DuelOutcome.Ongoing) return new(false, "duel did not finish");
+        if (sc.ExpectedOutcome is { } exp && outcome != exp) return new(false, $"expected {exp}, got {outcome}");
+        switch (sc.Name)
+        {
+            case "sudden" when lastTurn < new DuelRules().SuddenDeathStartTurn:
+                return new(false, $"ended on turn {lastTurn}, before sudden death");
+            case "relic" when hp0AfterTurn1 != sc.Hp:
+                return new(false, $"my HP after turn 1 was {hp0AfterTurn1}, expected {sc.Hp} (Anchor's 10 block should absorb the bot's Strike of 6)");
+            case "defect" when orbPlays == 0:
+                return new(false, "no orb effect was recorded as a play");
+            case "necro" when summons == 0:
+                return new(false, "no Osty summon was recorded");
+            case "timer" when !timerFired:
+                return new(false, "the planning timer never fired");
+            case "potion":
+                if (!potionUsed) return new(false, "the potion was not used");
+                // Fire Potion 20 - 5 block from the bot's Defend, plus 6 per Strike (block is spent first).
+                int expect = sc.Hp - 15 - 6 * strikesTurn1;
+                if (hp1AfterTurn1 != expect) return new(false, $"opponent HP after turn 1 was {hp1AfterTurn1}, expected {expect}");
+                break;
+        }
+        return new(true, "ok");
+    }
+}
