@@ -16,7 +16,16 @@ internal static class StateSync
     public static Task ApplyPreviewAsync()
     {
         var p = DuelBridge.Session?.Preview;
-        return p == null ? Task.CompletedTask : ApplyAsync(p.Self, p.Opponent);
+        if (p == null) return Task.CompletedTask;
+        // A preview can be lethal; showing 0 HP would kill the creature for real before the turn resolves.
+        return ApplyAsync(NotDead(p.Self), NotDead(p.Opponent));
+    }
+
+    private static Fighter NotDead(Fighter f)
+    {
+        var c = f.Clone();
+        if (c.Hp < 1) c.Hp = 1;
+        return c;
     }
 
     private static async Task ApplyAsync(Fighter self, Fighter opp)
