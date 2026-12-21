@@ -33,7 +33,7 @@ public static class Autoplay
     public static AutoplayScenario? Scenario { get; private set; }
     public static bool Enabled => Scenario != null;
     private static bool QuitWhenDone => System.Environment.GetEnvironmentVariable("STS2PVP_AUTOPLAY_QUIT") != "0";
-    private static void Log(string m) => ModEntry.Log.Info("[autoplay] " + m);
+    private static void Log(string m) { ModEntry.Log.Info("[autoplay] " + m); TestLog.Write("[autoplay] " + m); }
 
     private static int _actedTurn = -1;
     private static bool _acting, _finished, _timerFired, _potionUsed;
@@ -110,7 +110,7 @@ public static class Autoplay
         if (!Enabled || _finished) return;
         var s = DuelBridge.Session;
         if (s == null || !DuelBridge.Active) { return; }
-        if (s.Phase == AdapterPhase.Planning && s.Turn != _actedTurn && !_acting)
+        if (s.Phase == AdapterPhase.Planning && s.Turn == DuelBridge.ReadyTurn && s.Turn != _actedTurn && !_acting)
         {
             _actedTurn = s.Turn; _acting = true; _idle = 0;
             _ = ActAsync(s);

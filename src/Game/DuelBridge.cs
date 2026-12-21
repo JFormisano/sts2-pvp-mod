@@ -34,8 +34,11 @@ public static class DuelBridge
     /// <summary>Set while a potion is being used (potions issue commands with no card source).</summary>
     public static PotionModel? RecordingPotion { get; internal set; }
 
+    /// <summary>The duel turn whose start-of-turn work (draw, relic plays, state sync) is finished; test drivers wait for it.</summary>
+    public static int ReadyTurn { get; internal set; }
+
     public static bool Active => Session != null && Local != null && Opponent != null && Session.Phase != AdapterPhase.Over;
-    public static void Log(string msg) => ModEntry.Log.Info("[duel] " + msg);
+    public static void Log(string msg) { ModEntry.Log.Info("[duel] " + msg); TestLog.Write("[duel] " + msg); }
 
     public static bool IsRecordingFor(CardModel? card) =>
         Recording != null && (RecordingPotion != null ? card == null : card != null && ReferenceEquals(card, RecordingCard));
@@ -107,6 +110,7 @@ public static class DuelBridge
         if (s.Phase == AdapterPhase.Handoff && Bot != null) s.ConfirmHandoff(); // bot duel: no cover screen needed
         while (s.Phase == AdapterPhase.NotStarted || s.Phase == AdapterPhase.WaitingForOpponent) { s.Tick(TimeSpan.FromMilliseconds(50)); await Task.Delay(50); }
         await StateSync.ApplyTruthAsync(s.State);
+        ReadyTurn = s.Turn;
         Log($"turn {s.Turn} planning (phase {s.Phase})");
         if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
     }
@@ -136,5 +140,17 @@ public sealed class BotOpponent
         if (s.Phase != AdapterPhase.Planning) return;
         s.AddPlay(Cards.Strike()); s.AddPlay(Cards.Defend());
         s.EndPlanning();
+    }
+}
+
+/// <summary>Optional second log: when STS2PVP_LOGFILE is set, [duel] and [autoplay] lines are also appended there. Two game instances share godot.log, so this keeps their logs apart.</summary>
+internal static class TestLog
+{
+    private static readonly string? Path = System.Environment.GetEnvironmentVariable("STS2PVP_LOGFILE");
+    private static readonly object Gate = new();
+    public static void Write(string line)
+    {
+        if (string.IsNullOrEmpty(Path)) return;
+        try { lock (Gate) File.AppendAllText(Path, line + "\n"); } catch { }
     }
 }
