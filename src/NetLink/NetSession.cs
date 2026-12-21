@@ -332,6 +332,7 @@ public sealed class NetSession : IDisposable
     // ---- helpers ----
     private void ResetDuel()
     {
+        _turn = 0; _localDuelHash = _remoteDuelHash = null;
         _plays = new(); _committed = _revealed = false; _myJson = _myNonce = _myCommit = null;
         _oppCommit.Clear(); _oppReveal.Clear(); _oppHash.Clear(); _myHash.Clear();
         _myResult = _oppResult = null; _opponentResultsCompared = false;
