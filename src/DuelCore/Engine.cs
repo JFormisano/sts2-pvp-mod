@@ -216,6 +216,7 @@ namespace Sts2Pvp.DuelCore
                     ev.Add(new DuelEvent(EventKind.Heal, p, healed, null, Phase.SelfPower)); break;
                 case SummonOsty so:
                     f.OstyHp = f.OstyAlive ? Math.Max(f.OstyHp!.Value, so.Hp) : so.Hp;
+                    f.Set(Powers.DieForYou, 1);
                     ev.Add(new DuelEvent(EventKind.OstySummoned, p, so.Hp, null, Phase.SelfPower)); break;
             }
         }
@@ -243,7 +244,7 @@ namespace Sts2Pvp.DuelCore
             }
         }
 
-        /// <summary>Block absorbs first (unless unblockable). The unblocked rest goes to Osty if the fighter has DieForYou and a live Osty (overkill on Osty is lost), else to HP.</summary>
+        /// <summary>Block absorbs first (unless unblockable). The unblocked rest goes to Osty if the damage is not Unblockable and the fighter has DieForYou and a live Osty (overkill on Osty is lost), else to HP.</summary>
         private static void HitFighter(Fighter def, int idx, int dmg, bool unblockable, List<DuelEvent> ev)
         {
             if (dmg <= 0) return;
@@ -254,7 +255,7 @@ namespace Sts2Pvp.DuelCore
                 ev.Add(new DuelEvent(EventKind.DamageBlocked, idx, absorbed, null, Phase.Chain));
             }
             if (dmg <= 0) return;
-            if (def.Get(Powers.DieForYou) > 0 && def.OstyAlive) HitOsty(def, idx, dmg, ev);
+            if (!unblockable && def.Get(Powers.DieForYou) > 0 && def.OstyAlive) HitOsty(def, idx, dmg, ev);
             else
             {
                 def.Hp = Math.Max(0, def.Hp - dmg);

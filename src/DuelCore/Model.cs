@@ -73,6 +73,7 @@ namespace Sts2Pvp.DuelCore
         {
             if (maxHp <= 0) throw new ArgumentOutOfRangeException(nameof(maxHp));
             MaxHp = maxHp; Hp = maxHp; OstyHp = ostyHp;
+            if (ostyHp.HasValue) Powers[DuelCore.Powers.DieForYou] = 1; // Osty always soaks, as in the base game
         }
 
         public bool IsDead => Hp <= 0;

@@ -184,7 +184,7 @@ public class OstyTests
         Assert.Equal(74, d.A().Hp); Assert.Equal(20, d.A().OstyHp);
     }
 
-    [Fact(Skip = "OPEN QUESTION for Jacob/engine thread: does Osty soak Unblockable card damage? Engine currently soaks it but not LoseHp/Poison/Doom. Unblock once the rule is decided.")]
+    [Fact]
     public void Unblockable_damage_aimed_at_the_owner_is_not_soaked()
     {
         var d = WithOsty(); Resolve(d, None, L(new Play("Pierce", new Damage(7, Unblockable: true))));
