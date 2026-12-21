@@ -10,9 +10,9 @@ Independent tests for card, power, potion and relic coverage in duels. Run: `dot
 - `EndToEnd/SignatureScenarios.cs`: Ironclad, Silent, Necrobinder, potion and relic scenarios.
 - `Features/CardInteractions.feature` + `Steps/`: Gherkin (Reqnroll), player-facing.
 
-## Status (at builder commit 828338e)
-All tests pass. `Real/` runs on the builder's real catalog (1207 rows). `Real/ProposedTimingTests.cs` covers timings Jacob has not confirmed (`--filter "Rules=Proposed"`).
+## Status (follow-up branch, builder commit 5505a18)
+1872 tests: 1865 pass, 7 fail (reported): sudden death doubles potion, relic and orb damage; Intangible is applied before block and Osty and not to sudden-death HP loss; Friendship gives +2 Strength instead of -2.
+`Real/BaseGameRulesTests.cs` holds the agreed base-game rules. `Real/ProposedTimingTests.cs` holds timings that may still change (`--filter "Rules=Proposed"`).
 
 ## Next steps
-1. After PR #9 is merged, merge main into this branch, rerun, then squash-merge PR #10.
-2. For the follow-up branch (claude/project-thread-pyolxl-m3b): its docs no longer list every pass-through power, so classify them from the rules (own hand/deck/energy = now).
+Rerun after the builder's fixes; open a test PR once the builder has one.

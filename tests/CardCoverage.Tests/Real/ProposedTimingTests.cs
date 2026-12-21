@@ -98,10 +98,10 @@ public class ProposedTimingTests
         Assert.Equal(80, g.B.Hp); Assert.Equal(2, g.B.Block);
     }
 
-    [Fact] public void Vigor_boosts_only_the_first_hit_of_the_next_attack_then_is_spent()
+    [Fact] public void Vigor_boosts_every_hit_of_the_next_attack_then_is_spent()
     {
         var g = new G().Turn(new[] { C("PATTER"), C("TWIN_STRIKE"), Strike }, None);
-        Assert.Equal(80 - (7 + 5 + 6), g.B.Hp); Assert.Equal(0, g.A.Get(Powers.Vigor));
+        Assert.Equal(80 - (7 + 7 + 6), g.B.Hp); Assert.Equal(0, g.A.Get(Powers.Vigor));
     }
 
     [Fact] public void Flex_potion_strength_lasts_one_turn()
