@@ -288,7 +288,7 @@
    "TOUGH_BANDAGES": "Whenever the owner discards a card on their own side's turn, gain 3 block (unpowered).",
    "TUNING_FORK": "Every 10th Skill the owner plays gives 7 block (unpowered).",
    "TWISTED_FUNNEL": "On the owner's first turn of combat, all enemies gain 4 Poison.",
-   "UNDYING_SIGIL": "Enemy Doom triggers at the start of the enemy's turn instead of the end, and enemies whose HP is at or below their Doom amount deal half damage with powered attacks to the owner.",
+   "UNDYING_SIGIL": "Powered attack damage dealt to the owner by an enemy whose current HP is at or below its own Doom amount is halved (multiplied by 0.5). The relic's code comment says it also makes Doom trigger at the start of the enemy's turn, but in v0.111.1 nothing implements that: Doom still kills enemies at the end of their own side's turn (just before it ends, after they have acted).",
    "UNSETTLING_LAMP": "The first card each combat that applies a visible debuff to an enemy applies double the amount (once per combat).",
    "VAMBRACE": "The first block the owner gains from a card each combat is doubled.",
    "VITRUVIAN_MINION": "The owner's Minion-tagged cards deal double damage and give double block."
