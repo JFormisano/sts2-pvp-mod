@@ -17,7 +17,7 @@ The 12 failures are reported bugs: Shadowmeld does nothing; player order changes
 `Real/BuiltItemsTests.cs` checks new relics and powers against `docs/data/v0.111.1-rules.json`. `Real/NewRulingsTests.cs` holds the latest rulings.
 
 ## The five kept items
-`Real/KeptItemsTests.cs` covers Lizard Tail, Beating Remnant, Pael's Legion, Undying Sigil (agreed rule) and Helical Dart; all pass. Not testable yet: Ambergris's extra turn (agreed: one turn alone after your next turn resolves, the opponent waits and keeps their block; not built), and marking Lizard Tail used after a duel (game layer, not built).
+`Real/KeptItemsTests.cs` covers Lizard Tail, Beating Remnant, Pael's Legion, Undying Sigil (half damage from a doomed opponent, as in the base game; fails until built) and Helical Dart. Not testable yet: Ambergris's extra turn (agreed: one turn alone after your next turn resolves, the opponent waits and keeps their block; not built), and marking Lizard Tail used after a duel (game layer, not built).
 
 ## Next steps
 Rerun after the builder's fixes; open a test PR once the builder's work is ready.

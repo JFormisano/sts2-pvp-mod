@@ -88,12 +88,23 @@ public class KeptItemsTests : RealPlays
         Assert.Equal(20, d.State[0].Block);
     }
 
-    // Agreed by Jacob 2026-12-21: a doomed opponent's attacks that turn do not land.
-    [Fact] public void Undying_Sigil_stops_a_doomed_opponents_attack()
+    // Jacob 2026-12-21: match the base game. A doomed opponent's powered attacks on the owner deal half, before block,
+    // and Doom still kills at the end of the turn.
+    [Theory]
+    [InlineData(0, 74)]    // two Strikes of 3
+    [InlineData(1, 79)]    // 3 and 3 into 5 block
+    public void Undying_Sigil_halves_a_doomed_opponents_attacks(int defends, int hp)
     {
         var d = New(); d.State[1].Hp = 10; d.State[1].Set(Powers.Doom, 10);
-        var r = d.ResolveTurn(Relics(1, "UNDYING_SIGIL"), new[] { Strike });
-        Assert.Equal(80, d.State[0].Hp); Assert.Equal(DuelOutcome.Player0Wins, r.Outcome);
+        var r = d.ResolveTurn(Relics(1, "UNDYING_SIGIL").Concat(Enumerable.Repeat(Defend, defends)).ToArray(), Strikes(2));
+        Assert.Equal(hp, d.State[0].Hp); Assert.Equal(DuelOutcome.Player0Wins, r.Outcome);
+    }
+
+    [Fact] public void Undying_Sigil_does_not_halve_the_owners_own_attacks()
+    {
+        var d = New(); d.State[1].Hp = 10; d.State[1].Set(Powers.Doom, 10);
+        d.ResolveTurn(Relics(1, "UNDYING_SIGIL").Append(Strike).ToArray(), None);
+        Assert.Equal(4, d.State[1].Hp);
     }
 
     [Fact] public void Undying_Sigil_leaves_a_healthy_opponent_alone()
