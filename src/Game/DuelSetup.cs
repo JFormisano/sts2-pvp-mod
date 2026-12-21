@@ -29,7 +29,7 @@ internal static class DuelSetup
             var node = NCombatRoom.Instance.GetCreatureNode(e);
             state.RemoveCreature(e);
             CombatManager.Instance.RemoveCreature(e);
-            if (node != null) NCombatRoom.Instance.RemoveCreatureNode(node);
+            if (node != null) { NCombatRoom.Instance.RemoveCreatureNode(node); node.Visible = false; }
         }
         DuelBridge.Opponent = opp;
         FrameHook.Install();
