@@ -26,16 +26,29 @@ public class BaseGameRulesTests
         var d = new Duel(new Fighter(80), new Fighter(80)); d.State.Turn = turn - 1; d.BeginTurn(); return d;
     }
 
-    // ---- Intangible: caps HP loss at 1, after block and Osty; covers Poison and HP loss; not Doom
-    [Fact] public void Intangible_applies_after_block()
+    // ---- Intangible: cuts an attack to 1 before block, and all other HP loss to 1; not Doom (checked in game code)
+    static Play AtOsty(int n) => new CommandMapper().Map(new CardInfo("OSTYHIT", "osty hit",
+        new[] { new GameCommand(CommandKind.Damage, n, Target: CommandTarget.OpponentOsty) })).Play;
+
+    [Fact] public void Intangible_cuts_the_attack_before_block()
     {
         var d = New(); d.ResolveTurn(new[] { C("APPARITION"), Defend }, new[] { Strike });
-        Assert.Equal(79, d.State[0].Hp); Assert.Equal(0, d.State[0].Block);
+        Assert.Equal(80, d.State[0].Hp); Assert.Equal(4, d.State[0].Block);
     }
-    [Fact] public void Intangible_does_not_protect_Osty()
+    [Fact] public void Redirected_attack_is_cut_to_1_before_Osty_takes_it()
     {
         var d = New(); d.ResolveTurn(new[] { C("BODYGUARD"), C("APPARITION") }, new[] { Strike });
+        Assert.Equal(4, d.State[0].OstyHp); Assert.Equal(80, d.State[0].Hp);
+    }
+    [Fact] public void Attack_aimed_at_Osty_is_not_capped_by_the_owners_Intangible()
+    {
+        var d = New(); d.ResolveTurn(new[] { C("BODYGUARD"), C("APPARITION") }, new[] { AtOsty(6) });
         Assert.False(d.State[0].OstyAlive); Assert.Equal(80, d.State[0].Hp);
+    }
+    [Fact] public void Attack_aimed_at_Osty_is_absorbed_by_the_owners_block_first()
+    {
+        var d = New(); d.ResolveTurn(new[] { C("BODYGUARD"), Defend }, new[] { AtOsty(6) });
+        Assert.Equal(4, d.State[0].OstyHp); Assert.Equal(0, d.State[0].Block);
     }
     [Fact] public void Intangible_caps_self_HP_loss()
     {
