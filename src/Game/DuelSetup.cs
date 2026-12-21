@@ -66,7 +66,7 @@ internal static class DuelSetup
         net.FinishAct(1, 16);
         await Until(() => net.Phase == SessionPhase.DuelStarting);
         var s = new NetDuelSession(net, 1, new Fighter(hp), new Fighter(hp));
-        s.Faulted += m => DuelBridge.Log("FAULT: " + m);
+        s.Faulted += m => { DuelBridge.Log("FAULT: " + m); if (Autoplay.Enabled) Autoplay.NoteFault(m); };
         DuelBridge.Session = s;
         s.Start();
         await Until(() => s.Phase != AdapterPhase.NotStarted);

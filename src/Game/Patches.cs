@@ -142,12 +142,12 @@ internal static class RecordHealPatch
 [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnPlayWrapper))]
 internal static class CardPlayPatch
 {
-    static void Prefix(CardModel __instance, out DuelBridge.Frame? __state)
+    static void Prefix(CardModel __instance, out DuelBridge.RecordFrame? __state)
     {
         __state = DuelBridge.Active && __instance.Owner?.Creature == DuelBridge.Local ? DuelBridge.Begin(card: __instance) : null;
     }
 
-    static void Postfix(DuelBridge.Frame? __state, ref Task __result)
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
     {
         if (__state != null) __result = Recorder.Finish(__state, __result);
     }
@@ -155,7 +155,7 @@ internal static class CardPlayPatch
 
 internal static class Recorder
 {
-    public static async Task Finish(DuelBridge.Frame frame, Task inner)
+    public static async Task Finish(DuelBridge.RecordFrame frame, Task inner)
     {
         try { await inner; }
         finally { DuelBridge.End(frame); }
@@ -200,7 +200,7 @@ internal static class FrameHook
         {
             ulong now = Time.GetTicksMsec();
             double dt = (now - _last) / 1000.0; _last = now;
-            try { DuelBridge.Frame(dt); } catch (Exception e) { ModEntry.Log.Error("[duel] frame: " + e); }
+            try { DuelBridge.Frame(dt); Autoplay.Frame(dt); } catch (Exception e) { ModEntry.Log.Error("[duel] frame: " + e); }
         };
     }
 }
@@ -209,12 +209,12 @@ internal static class FrameHook
 [HarmonyPatch(typeof(PotionModel), nameof(PotionModel.OnUseWrapper))]
 internal static class PotionUsePatch
 {
-    static void Prefix(PotionModel __instance, out DuelBridge.Frame? __state)
+    static void Prefix(PotionModel __instance, out DuelBridge.RecordFrame? __state)
     {
         __state = DuelBridge.Active && __instance.Owner?.Creature == DuelBridge.Local ? DuelBridge.Begin(potion: __instance) : null;
     }
 
-    static void Postfix(DuelBridge.Frame? __state, ref Task __result)
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
     {
         if (__state != null) __result = Recorder.Finish(__state, __result);
     }
@@ -238,13 +238,13 @@ internal static class OutsidePlayTriggerPatch
         }
     }
 
-    static void Prefix(object __instance, out DuelBridge.Frame? __state)
+    static void Prefix(object __instance, out DuelBridge.RecordFrame? __state)
     {
         var owner = __instance is RelicModel relic ? relic.Owner?.Creature : (__instance as PowerModel)?.Owner;
         __state = DuelBridge.Active && DuelBridge.Recording == null && owner == DuelBridge.Local ? DuelBridge.Begin() : null;
     }
 
-    static void Postfix(DuelBridge.Frame? __state, ref Task __result)
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
     {
         if (__state != null) __result = Recorder.Finish(__state, __result);
     }
