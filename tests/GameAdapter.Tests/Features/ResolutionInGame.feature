@@ -63,8 +63,8 @@ Feature: Resolution order in the in-game duel
     Then Bob has 80 HP
     And Bob's Osty has 14 HP
 
-  Scenario: An area attack hits Osty directly and Bob's share is soaked as well
+  Scenario: An area attack on Bob is soaked by Osty once
     Given Bob has Osty with 20 HP
     When the turn is played out: Alice plays Quake and Bob plays nothing
     Then Bob has 80 HP
-    And Bob's Osty has 10 HP
+    And Bob's Osty has 15 HP

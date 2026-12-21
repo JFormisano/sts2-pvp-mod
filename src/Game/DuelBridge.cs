@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -46,17 +47,26 @@ public static class DuelBridge
     internal static void CommitRecording(CardModel card)
     {
         var title = card.Title;
-        Commit(card.Id.Entry, string.IsNullOrEmpty(title) ? card.Id.Entry : title);
+        var traits = PlayTraits.None;
+        if (card.Type == CardType.Attack) traits |= PlayTraits.Attack;
+        if (card.IsUpgraded) traits |= PlayTraits.Upgraded;
+        if (card.Enchantment != null) traits |= PlayTraits.Enchanted;
+        if (card.Tags.Contains(CardTag.Strike)) traits |= PlayTraits.Strike;
+        if (card.Tags.Contains(CardTag.Defend)) traits |= PlayTraits.Defend;
+        if (card.Tags.Contains(CardTag.Minion)) traits |= PlayTraits.Minion;
+        if (card.Tags.Contains(CardTag.OstyAttack)) traits |= PlayTraits.OstyAttack;
+        if (card.Tags.Contains(CardTag.Shiv)) traits |= PlayTraits.Shiv;
+        Commit(card.Id.Entry, string.IsNullOrEmpty(title) ? card.Id.Entry : title, traits);
     }
 
     /// <summary>Potions cost no energy and queue in the chain at the point they were used, exactly like a card.</summary>
-    internal static void CommitPotion(PotionModel potion) => Commit(potion.Id.Entry, potion.Id.Entry);
+    internal static void CommitPotion(PotionModel potion) => Commit(potion.Id.Entry, potion.Id.Entry, PlayTraits.Potion);
 
-    private static void Commit(string id, string label)
+    private static void Commit(string id, string label, PlayTraits traits)
     {
         var cmds = Recording; Recording = null; RecordingCard = null; RecordingPotion = null;
         if (cmds == null || Session == null || Session.Phase != AdapterPhase.Planning) return;
-        var mapped = Mapper.Map(new CardInfo(id, label, cmds));
+        var mapped = Mapper.Map(new CardInfo(id, label, cmds, Traits: traits));
         foreach (var w in mapped.Warnings) Log("mapper: " + w);
         Session.AddPlay(mapped.Play);
         Log($"queued {mapped.Play.Label}: {string.Join(", ", mapped.Play.Effects)}");
@@ -111,7 +121,8 @@ public static class DuelBridge
         if (s.Phase == AdapterPhase.Planning && Local?.Player != null)
         {
             // Relic effects join the turn as plays, so the preview shows them and the opponent receives them.
-            foreach (var play in RelicTriggers.For(Local.Player.Relics.Select(r => r.Id.Entry), s.Turn))
+            foreach (var play in RelicTriggers.For(Local.Player.Relics.Select(r => r.Id.Entry), s.Turn,
+                id => Local.Player.Relics.FirstOrDefault(r => r.Id.Entry == id)?.DisplayAmount ?? 0, Local.Player.Potions.Count()))
             {
                 s.AddPlay(play);
                 Log($"relic {play.Label}");
@@ -119,6 +130,18 @@ public static class DuelBridge
             await StateSync.ApplyPreviewAsync();
         }
         if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
+    }
+
+    /// <summary>Runs before the hand is discarded: relics that count the cards still in it.</summary>
+    internal static void EndOfTurnRelics()
+    {
+        if (!Active || Session!.Phase != AdapterPhase.Planning || Local?.Player == null) return;
+        int inHand = Local.Player.PlayerCombatState?.Hand.Cards.Count ?? 0;
+        foreach (var play in RelicTriggers.ForTurnEnd(Local.Player.Relics.Select(r => r.Id.Entry), inHand))
+        {
+            Session.AddPlay(play);
+            Log($"relic {play.Label}");
+        }
     }
 
     /// <summary>Once per frame: advance timers, pump the network, end the turn automatically when the 120 s timer runs out.</summary>

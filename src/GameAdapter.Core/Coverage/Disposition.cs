@@ -19,7 +19,7 @@ public static class Dispositions
     private static readonly string[] AfterCombatOnly = { "ForbiddenGrimoire", "Royalties", "TheHunt" };
 
     /// <summary>Multiplayer-only cards and their powers: they can't be offered in the solo runs duels are built from.</summary>
-    private static readonly HashSet<string> Multiplayer = new(StringComparer.OrdinalIgnoreCase) { "BEACON_OF_HOPE", "CACOPHONY", "CONCOCT", "COORDINATE", "FADE", "FLANKING", "HAMMER_TIME", "HIBERNATE", "IMITATION_LEARNING", "INTERCEPT", "KNOCKDOWN", "ONE_FOR_ALL", "SNEAKY", "SOULBOUND", "TAG_TEAM", "TANK", "UNDERWORLD" };
+    private static readonly HashSet<string> Multiplayer = new(StringComparer.OrdinalIgnoreCase) { "BEACON_OF_HOPE", "COVERED", "CACOPHONY", "CONCOCT", "COORDINATE", "FADE", "FLANKING", "HAMMER_TIME", "HIBERNATE", "IMITATION_LEARNING", "INTERCEPT", "KNOCKDOWN", "ONE_FOR_ALL", "SNEAKY", "SOULBOUND", "TAG_TEAM", "TANK", "UNDERWORLD" };
 
     /// <summary>Relics that only act outside combat (a duel starts at full HP and is not a room).</summary>
     private static readonly HashSet<string> OutOfCombat = new(StringComparer.OrdinalIgnoreCase) { "BLACK_BLOOD", "BURNING_BLOOD", "BOOK_REPAIR_KNIFE", "FRAGRANT_MUSHROOM", "LAVA_LAMP", "LEES_WAFFLE", "FAKE_LEES_WAFFLE", "MEAL_TICKET", "MEAT_ON_THE_BONE", "PRECARIOUS_SHEARS", "REGAL_PILLOW", "ETERNAL_FEATHER", "PLANISPHERE", "SLING_OF_COURAGE", "PANTOGRAPH", "DATA_DISK" };

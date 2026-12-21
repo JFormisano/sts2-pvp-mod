@@ -36,12 +36,12 @@ public class M3PowerTests
         Assert.Equal(80 - 14 - 6, d.B().Hp); Assert.Equal(0, d.A().Get(Powers.Vigor));
     }
 
-    [Fact] public void Metallicize_Plating_and_BlockNextTurn_give_block_at_next_turn_start()
+    [Fact] public void Metallicize_and_Plating_block_at_turn_end_BlockNextTurn_at_next_turn_start()
     {
         var d = NewDuel(); Resolve(d, L(Pwr(Powers.Metallicize, 3), Pwr(Powers.Plating, 4), Pwr(Powers.BlockNextTurn, 5)), None);
+        Assert.Equal(7, d.A().Block); Assert.Equal(3, d.A().Get(Powers.Plating));
         d.BeginTurn();
-        Assert.Equal(12, d.A().Block);
-        Assert.Equal(3, d.A().Get(Powers.Plating)); Assert.Equal(0, d.A().Get(Powers.BlockNextTurn));
+        Assert.Equal(5, d.A().Block); Assert.Equal(0, d.A().Get(Powers.BlockNextTurn));
         Assert.Equal(3, d.A().Get(Powers.Metallicize));
     }
 }

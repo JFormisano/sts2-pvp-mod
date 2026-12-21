@@ -38,6 +38,7 @@ public static class Cards
         ["Body Slam"] = new("Body Slam", 1, Target.Opponent, new DamageEqualToOwnBlock()),
         ["Spot Weakness"] = new("Spot Weakness", 1, Target.Opponent, new GainStrengthIfOpponentIntendsAttack(3)),
         ["Area attack 5"] = new("Area attack 5", 1, Target.OpponentSide, new AreaDamage(5)),
+        ["Area attack 8"] = new("Area attack 8", 1, Target.OpponentSide, new AreaDamage(8)),
         // Potions are modelled as free cards with the potion flag set by the caller.
         ["Fire Potion"] = new("Fire Potion", 0, Target.Opponent, new Damage(20)),
         ["Vulnerable Potion"] = new("Vulnerable Potion", 0, Target.Opponent, new ApplyPower("Vulnerable", 3, false)),

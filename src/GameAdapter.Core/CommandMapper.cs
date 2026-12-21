@@ -20,6 +20,7 @@ public sealed class CommandMapper : ICommandMapper
         ["Blur"] = Powers.Blur, ["Regen"] = Powers.Regen, ["FlameBarrier"] = Powers.FlameBarrier, ["Envenom"] = Powers.Envenom,
         ["SummonNextTurn"] = Powers.SummonNextTurn,
         ["Countdown"] = Powers.Countdown, ["PrepTime"] = Powers.PrepTime, ["Neurosurge"] = Powers.Neurosurge, ["CrimsonMantle"] = Powers.CrimsonMantle, ["Inferno"] = Powers.Inferno, ["RollingBoulder"] = Powers.RollingBoulder, ["ShadowStep"] = Powers.ShadowStep, ["Gigantification"] = Powers.Gigantification, ["Lethality"] = Powers.Lethality, ["Cruelty"] = Powers.Cruelty, ["Tracking"] = Powers.Tracking, ["Shrink"] = Powers.Shrink, ["Debilitate"] = Powers.Debilitate, ["Colossus"] = Powers.Colossus, ["NoBlock"] = Powers.NoBlock, ["Shadowmeld"] = Powers.Shadowmeld, ["Reflect"] = Powers.Reflect, ["TheGambit"] = Powers.TheGambit, ["ReaperForm"] = Powers.ReaperForm, ["MonarchsGaze"] = Powers.MonarchsGaze, ["Strangle"] = Powers.Strangle, ["Oblivion"] = Powers.Oblivion, ["SleightOfFlesh"] = Powers.SleightOfFlesh, ["Shroud"] = Powers.Shroud, ["Rupture"] = Powers.Rupture, ["Juggernaut"] = Powers.Juggernaut, ["Demise"] = Powers.Demise, ["TheBomb"] = Powers.TheBomb, ["SelfFormingClay"] = Powers.SelfFormingClay, ["Accelerant"] = Powers.Accelerant,
+        ["Fasten"] = Powers.Fasten, ["Unmovable"] = Powers.Unmovable, ["PhantomBlades"] = Powers.PhantomBlades, ["Calcify"] = Powers.Calcify, ["Hang"] = Powers.Hang, ["Conqueror"] = Powers.Conqueror, ["Parry"] = Powers.Parry, ["SicEm"] = Powers.SicEm, ["NecroMastery"] = Powers.NecroMastery, ["Monologue"] = Powers.Monologue, ["ToricToughness"] = Powers.ToricToughness,
     };
 
     /// <summary>
@@ -42,6 +43,23 @@ public sealed class CommandMapper : ICommandMapper
         // Forge, stars, card and cost powers.
         "Furnace", "SwordSage", "SentryMode", "Feral", "FreePower", "Pagestorm", "Juggling", "TheSealedThrone", "Subroutine",
         "BorrowedTime", "Pyre", "FanOfKnives", "SeekingEdge",
+        // Trigger on draws or cards played; the game runs them and the play records what they issue.
+        "Calamity", "CorrosiveWave", "PaleBlueDot",
+    };
+
+    /// <summary>Powers the game also needs for a hand effect (Phantom Blades' Retain): recorded and applied.</summary>
+    public static bool IsAlsoAppliedInGame(string gamePowerId) => !string.IsNullOrEmpty(gamePowerId) && Normalize(gamePowerId).Equals("PhantomBlades", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The traits an id alone tells us; the game layer adds tags, upgrades and enchantments.</summary>
+    private static PlayTraits TraitsOfId(string id) => Normalize(id).ToUpperInvariant() switch
+    {
+        "SOVEREIGNBLADE" => PlayTraits.SovereignBlade,
+        "HANG" => PlayTraits.Hang,
+        "SHIV" => PlayTraits.Shiv,
+        var s when s.StartsWith("STRIKE", StringComparison.Ordinal) => PlayTraits.Strike,
+        var s when s.StartsWith("DEFEND", StringComparison.Ordinal) => PlayTraits.Defend,
+        var s when s.StartsWith("MINION", StringComparison.Ordinal) => PlayTraits.Minion,
+        _ => PlayTraits.None,
     };
 
     private static string Normalize(string id)
@@ -115,6 +133,6 @@ public sealed class CommandMapper : ICommandMapper
                 case CommandKind.Now: effects.Add(new NowEffect(c.NowKind, c.Amount)); break;
             }
         }
-        return new MappedPlay(new Play(card.Label, effects) { TurnEnd = card.TurnEnd }, warnings);
+        return new MappedPlay(new Play(card.Label, effects) { TurnEnd = card.TurnEnd, Traits = card.Traits | TraitsOfId(card.Id) }, warnings);
     }
 }

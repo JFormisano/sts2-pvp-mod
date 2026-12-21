@@ -142,10 +142,10 @@ public class OstyTests
     static Play Area(int n) => new("Area", new Damage(n, Target: DamageTarget.Both));
 
     [Fact]
-    public void Area_attack_hits_Osty_directly_and_the_owners_share_is_soaked_too()
+    public void Area_attack_hits_the_owner_only_and_Osty_soaks_it()
     {
         var d = WithOsty(); Resolve(d, None, L(Area(5)));
-        Assert.Equal(10, d.A().OstyHp);   // 5 direct + 5 redirected from the owner
+        Assert.Equal(15, d.A().OstyHp);
         Assert.Equal(80, d.A().Hp);
     }
 
@@ -153,23 +153,23 @@ public class OstyTests
     public void Area_attack_owner_block_is_spent_before_the_redirect()
     {
         var d = WithOsty(); Resolve(d, L(Defend), L(Area(7)));
-        // owner: 7 - 5 block = 2 redirected; Osty: 7 direct + 2
-        Assert.Equal(20 - 7 - 2, d.A().OstyHp);
+        // owner: 7 - 5 block = 2 redirected
+        Assert.Equal(18, d.A().OstyHp);
         Assert.Equal(80, d.A().Hp);
     }
 
     [Fact]
-    public void Area_attack_fully_blocked_for_the_owner_still_hits_Osty_directly()
+    public void Area_attack_fully_blocked_leaves_Osty_alone()
     {
         var d = WithOsty(); Resolve(d, L(Defend, Defend), L(Area(5)));
-        Assert.Equal(15, d.A().OstyHp); Assert.Equal(80, d.A().Hp);
+        Assert.Equal(20, d.A().OstyHp); Assert.Equal(80, d.A().Hp);
     }
 
     [Fact]
-    public void Area_attack_that_kills_Osty_loses_the_overkill_and_spares_the_owner()
+    public void Area_attack_overkill_on_Osty_reaches_the_owner()
     {
-        var d = WithOsty(6); Resolve(d, None, L(Area(5)));
-        Assert.False(d.A().OstyAlive); Assert.Equal(80, d.A().Hp);
+        var d = WithOsty(6); Resolve(d, None, L(Area(8)));
+        Assert.False(d.A().OstyAlive); Assert.Equal(78, d.A().Hp);
     }
 
     [Fact]
@@ -187,11 +187,11 @@ public class OstyTests
     }
 
     [Fact]
-    public void Area_attack_doubles_in_sudden_death_for_both_shares()
+    public void Area_attack_doubles_in_sudden_death()
     {
         var d = AtTurn(16); d.A().OstyHp = 40; d.A().Set(Powers.DieForYou, 1);
         Resolve(d, None, L(Area(5)));
-        Assert.Equal(40 - 10 - 10, d.A().OstyHp); Assert.Equal(200, d.A().Hp);
+        Assert.Equal(30, d.A().OstyHp); Assert.Equal(200, d.A().Hp);
     }
 
     [Fact]
