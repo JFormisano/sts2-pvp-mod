@@ -79,6 +79,6 @@ public static class EffectsTable
             }
             list.Add(new CatalogEntry(r.Id, r.Kind, r.Character, status, notes, cmds));
         }
-        return list;
+        return Dispositions.Assign(list, mapper);
     }
 }

@@ -61,3 +61,44 @@ public class RelicAndPowerTests
         Assert.Equal(69, d.State[1].Hp); Assert.Equal(0, d.State[0].Strength);
     }
 }
+
+public class SecondBatchPowerTests
+{
+    static Duel New() { var d = new Duel(new Fighter(80), new Fighter(80)); d.BeginTurn(); return d; }
+    static Play Self(string p, int n) => new(p, new ApplyPower(PowerTarget.Self, p, n));
+    static readonly Play[] None = Array.Empty<Play>();
+
+    [Fact] public void Strength_sap_weakens_only_the_opponents_next_turn()
+    {
+        var d = New(); d.ResolveTurn(new[] { new Play("shackles", new ApplyPower(PowerTarget.Opponent, Powers.StrengthSap, 4)) }, None);
+        d.BeginTurn(); Assert.Equal(-4, d.State[1].Strength);
+        d.ResolveTurn(None, new[] { Cards.Strike() }); Assert.Equal(78, d.State[0].Hp);
+        Assert.Equal(0, d.State[1].Strength);
+    }
+
+    [Fact] public void Temporary_dexterity_helps_this_turns_block_then_leaves()
+    {
+        var d = New(); d.ResolveTurn(new[] { Self(Powers.TempDexterity, 5), Cards.Defend() }, None);
+        Assert.Equal(10, d.State[0].Block); Assert.Equal(0, d.State[0].Dexterity);
+    }
+
+    [Fact] public void Blur_keeps_block_for_one_turn_start()
+    {
+        var d = New(); d.ResolveTurn(new[] { Cards.Defend(), Self(Powers.Blur, 1) }, None);
+        d.BeginTurn(); Assert.Equal(5, d.State[0].Block);
+        d.BeginTurn(); Assert.Equal(0, d.State[0].Block);
+    }
+
+    [Fact] public void Flame_Barrier_reflects_this_turn_only()
+    {
+        var d = New(); d.ResolveTurn(new[] { Self(Powers.FlameBarrier, 4) }, new[] { Cards.Strike() });
+        Assert.Equal(76, d.State[1].Hp); Assert.Equal(0, d.State[0].Get(Powers.FlameBarrier));
+    }
+
+    [Fact] public void Envenom_poisons_on_unblocked_hits_and_Regen_heals_down()
+    {
+        var d = New(); d.ResolveTurn(new[] { Self(Powers.Envenom, 2), Cards.Strike() }, new[] { new Play("hit", new Damage(10)), Self(Powers.Regen, 5) });
+        Assert.Equal(2, d.State[1].Poison); Assert.Equal(4, d.State[1].Get(Powers.Regen));
+        Assert.Equal(79, d.State[1].Hp);
+    }
+}

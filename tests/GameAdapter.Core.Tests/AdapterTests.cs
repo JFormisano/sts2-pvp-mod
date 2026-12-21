@@ -17,7 +17,7 @@ public class CommandMapperTests
     [InlineData("DieForYouPower", Powers.DieForYou)]
     public void Maps_power_ids(string id, string expected) => Assert.Equal(expected, _m.MapPower(id));
 
-    [Fact] public void Unknown_power_is_null() => Assert.Null(_m.MapPower("POWER.MAYHEM"));
+    [Fact] public void Unknown_power_is_null() => Assert.Null(_m.MapPower("POWER.PANACHE"));
 
     [Fact]
     public void Bash_maps_to_damage_then_vulnerable()
@@ -42,7 +42,7 @@ public class CommandMapperTests
     [Fact]
     public void Unmodelled_power_warns_and_is_dropped()
     {
-        var r = _m.Map(new CardInfo("X", "X", new[] { new GameCommand(CommandKind.ApplyPower, 1, PowerId: "MayhemPower", Target: CommandTarget.Self) }));
+        var r = _m.Map(new CardInfo("X", "X", new[] { new GameCommand(CommandKind.ApplyPower, 1, PowerId: "PanachePower", Target: CommandTarget.Self) }));
         Assert.Empty(r.Play.Effects);
         Assert.Single(r.Warnings);
     }

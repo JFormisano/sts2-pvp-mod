@@ -46,6 +46,21 @@ namespace Sts2Pvp.DuelCore
         /// <summary>M3: Strength that is taken away again at the end of the turn.</summary>
         public const string FlexPotion = "FlexPotion";
 
+        /// <summary>M3: Dexterity that applies before this turn's block and is taken away at end of turn.</summary>
+        public const string TempDexterity = "TempDexterity";
+        /// <summary>M3: Strength the opponent takes from you for your next turn (Dark Shackles, Piercing Wail...).</summary>
+        public const string StrengthSap = "StrengthSap";
+        /// <summary>M3: block is not cleared for this many turn starts.</summary>
+        public const string Blur = "Blur";
+        /// <summary>M3: heal this much at end of turn, then one stack less.</summary>
+        public const string Regen = "Regen";
+        /// <summary>M3: Thorns for this turn only.</summary>
+        public const string FlameBarrier = "FlameBarrier";
+        /// <summary>M3: unblocked card attack damage you deal also applies this much Poison.</summary>
+        public const string Envenom = "Envenom";
+        /// <summary>M3: summon Osty with this much HP at the start of the next turn.</summary>
+        public const string SummonNextTurn = "SummonNextTurn";
+
         /// <summary>Debuffs that count down by 1 at end of turn.</summary>
         public static bool IsDurationDebuff(string power) =>
             power == Vulnerable || power == Weak || power == Frail;

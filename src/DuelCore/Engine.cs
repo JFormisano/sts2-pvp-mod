@@ -57,7 +57,10 @@ namespace Sts2Pvp.DuelCore
             for (int p = 0; p < 2; p++)
             {
                 var f = State[p];
-                if (f.Block > 0 && f.Get(Powers.Barricade) <= 0) { ev.Add(new DuelEvent(EventKind.BlockCleared, p, f.Block)); f.Block = 0; }
+                if (f.Block > 0 && f.Get(Powers.Barricade) <= 0 && f.Get(Powers.Blur) <= 0) { ev.Add(new DuelEvent(EventKind.BlockCleared, p, f.Block)); f.Block = 0; }
+                if (f.Get(Powers.Blur) > 0) f.Set(Powers.Blur, f.Get(Powers.Blur) - 1);
+                int summon = f.Get(Powers.SummonNextTurn);
+                if (summon > 0) { ApplySelf(f, p, new SummonOsty(summon), ev); f.Set(Powers.SummonNextTurn, 0); }
             }
             for (int p = 0; p < 2; p++)
             {
@@ -154,9 +157,10 @@ namespace Sts2Pvp.DuelCore
         internal static void ResolveCore(DuelState s, DuelRules rules, IReadOnlyList<Play>[] plays, List<DuelEvent> ev, bool stopOnDeath, bool endOfTurn)
         {
             // Step 0: self effects of turn-start triggers, so e.g. a relic's Dexterity counts for this turn's block.
+            // Temporary Dexterity is here too: applied after block it would never do anything.
             for (int p = 0; p < 2; p++)
-                foreach (var play in plays[p].Where(x => x.TurnStart))
-                    foreach (var e in play.Effects.Where(x => x.Phase == Phase.SelfPower))
+                foreach (var play in plays[p])
+                    foreach (var e in play.Effects.Where(x => x.Phase == Phase.SelfPower && (play.TurnStart || IsTempDexterity(x))))
                         ApplySelf(s[p], p, e, ev);
 
             // Step 1: block, both players (independent, so order between players is irrelevant).
@@ -167,7 +171,7 @@ namespace Sts2Pvp.DuelCore
             // Step 2: self powers, self HP loss/heal, Osty summon, in play order.
             for (int p = 0; p < 2; p++)
                 foreach (var e in Flatten(plays[p].Where(x => !x.TurnStart).ToList(), Phase.SelfPower))
-                    ApplySelf(s[p], p, e, ev);
+                    if (!IsTempDexterity(e)) ApplySelf(s[p], p, e, ev);
 
             // Step 3: attack chains. Offense (Strength, Weak) and Body Slam block are read once, now: debuffs the opponent applies
             // this turn only bite from next turn, and the two chains don't affect each other, so they can run one after the other.
@@ -177,7 +181,13 @@ namespace Sts2Pvp.DuelCore
                 foreach (var e in Flatten(plays[p], Phase.Chain))
                 {
                     int o = 1 - p;
-                    if (e is ApplyPower ap) ApplyPowerTo(s[o], o, ap.Power, ap.Amount, ev, Phase.Chain);
+                    if (e is ApplyPower { Power: Powers.StrengthSap } sap)
+                    {
+                        ApplyPowerTo(s[o], o, Powers.Strength, -sap.Amount, ev, Phase.Chain);
+                        s[o].AddPower(Powers.StrengthSap, sap.Amount);
+                        s[o].Fresh[Powers.StrengthSap] = (s[o].Fresh.TryGetValue(Powers.StrengthSap, out var had) ? had : 0) + sap.Amount;
+                    }
+                    else if (e is ApplyPower ap) ApplyPowerTo(s[o], o, ap.Power, ap.Amount, ev, Phase.Chain);
                     else if (e is Damage d) ApplyDamageEffect(s, p, o, d, offense[p], rules, ev);
                 }
 
@@ -208,6 +218,8 @@ namespace Sts2Pvp.DuelCore
             if (stopOnDeath) s.Outcome = final;
         }
 
+        private static bool IsTempDexterity(Effect e) => e is ApplyPower { Power: Powers.TempDexterity, Target: PowerTarget.Self };
+
         private static IEnumerable<Effect> Flatten(IReadOnlyList<Play> plays, Phase phase)
         {
             foreach (var play in plays)
@@ -231,6 +243,9 @@ namespace Sts2Pvp.DuelCore
                 case ApplyPower ap when ap.Power == Powers.FlexPotion:
                     ApplyPowerTo(f, p, Powers.Strength, ap.Amount, ev, Phase.SelfPower);
                     f.AddPower(Powers.FlexPotion, ap.Amount); break;
+                case ApplyPower ap when ap.Power == Powers.TempDexterity:
+                    ApplyPowerTo(f, p, Powers.Dexterity, ap.Amount, ev, Phase.SelfPower);
+                    f.AddPower(Powers.TempDexterity, ap.Amount); break;
                 case ApplyPower ap: ApplyPowerTo(f, p, ap.Power, ap.Amount, ev, Phase.SelfPower); break;
                 case LoseHp l:
                     f.Hp = Math.Max(0, f.Hp - Math.Max(0, l.Amount));
@@ -268,8 +283,11 @@ namespace Sts2Pvp.DuelCore
 
                 if (d.Target == DamageTarget.Opponent || d.Target == DamageTarget.Both)
                 {
+                    int hpBefore = def.Hp;
                     HitFighter(def, defIdx, dmg, d.Unblockable, ev);
-                    int thorns = def.Get(Powers.Thorns);
+                    if (!d.Unpowered && def.Hp < hpBefore && atk.Get(Powers.Envenom) > 0)
+                        ApplyPowerTo(def, defIdx, Powers.Poison, atk.Get(Powers.Envenom), ev, Phase.Chain);
+                    int thorns = def.Get(Powers.Thorns) + def.Get(Powers.FlameBarrier);
                     if (thorns > 0 && dmg > 0 && !d.Unblockable && !d.Unpowered) HitFighter(atk, attackerIdx, thorns, false, ev);
                 }
                 if (d.Target == DamageTarget.OpponentOsty || d.Target == DamageTarget.Both) HitOsty(def, defIdx, dmg, ev);
@@ -322,6 +340,20 @@ namespace Sts2Pvp.DuelCore
                     if (stacks - 1 == 0) ev.Add(new DuelEvent(EventKind.PowerExpired, p, 0, name));
                 }
             }
+            int regen = f.Get(Powers.Regen);
+            if (regen > 0 && !f.IsDead)
+            {
+                int healed = Math.Max(0, Math.Min(regen, f.MaxHp - f.Hp));
+                f.Hp += healed;
+                ev.Add(new DuelEvent(EventKind.Heal, p, healed));
+                f.Set(Powers.Regen, regen - 1);
+            }
+            f.Set(Powers.FlameBarrier, 0);
+            int dex = f.Get(Powers.TempDexterity);
+            if (dex > 0) { f.AddPower(Powers.Dexterity, -dex); f.Set(Powers.TempDexterity, 0); }
+            f.Fresh.TryGetValue(Powers.StrengthSap, out int newSap);
+            int oldSap = f.Get(Powers.StrengthSap) - newSap;
+            if (oldSap > 0) { f.AddPower(Powers.Strength, oldSap); f.Set(Powers.StrengthSap, newSap); }
             int flex = f.Get(Powers.FlexPotion);
             if (flex > 0) { f.AddPower(Powers.Strength, -flex); f.Set(Powers.FlexPotion, 0); }
             if (f.Get(Powers.Intangible) > 0) f.Set(Powers.Intangible, f.Get(Powers.Intangible) - 1);

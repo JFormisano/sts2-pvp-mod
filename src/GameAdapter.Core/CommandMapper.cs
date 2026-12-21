@@ -13,6 +13,12 @@ public sealed class CommandMapper : ICommandMapper
         ["Intangible"] = Powers.Intangible, ["Buffer"] = Powers.Buffer, ["Thorns"] = Powers.Thorns, ["Vigor"] = Powers.Vigor,
         ["DemonForm"] = Powers.DemonForm, ["Ritual"] = Powers.Ritual, ["NoxiousFumes"] = Powers.NoxiousFumes,
         ["WraithForm"] = Powers.WraithForm, ["FlexPotion"] = Powers.FlexPotion,
+        ["SetupStrike"] = Powers.FlexPotion, ["FeedingFrenzy"] = Powers.FlexPotion,
+        ["SpeedPotion"] = Powers.TempDexterity, ["Anticipate"] = Powers.TempDexterity,
+        ["DarkShackles"] = Powers.StrengthSap, ["PiercingWail"] = Powers.StrengthSap, ["ShacklingPotion"] = Powers.StrengthSap,
+        ["EnfeeblingTouch"] = Powers.StrengthSap, ["Mangle"] = Powers.StrengthSap, ["CrushUnder"] = Powers.StrengthSap, ["DyingStar"] = Powers.StrengthSap,
+        ["Blur"] = Powers.Blur, ["Regen"] = Powers.Regen, ["FlameBarrier"] = Powers.FlameBarrier, ["Envenom"] = Powers.Envenom,
+        ["SummonNextTurn"] = Powers.SummonNextTurn,
     };
 
     /// <summary>
@@ -22,7 +28,13 @@ public sealed class CommandMapper : ICommandMapper
     private static readonly HashSet<string> PassThrough = new(StringComparer.OrdinalIgnoreCase)
     {
         "EnergyNextTurn", "DrawCardsNextTurn", "StarNextTurn", "RetainHand", "NoDraw", "Confused", "Automation",
-        "Accuracy", "Focus", "BiasedCognition", "Burst",
+        "Accuracy", "Focus", "BiasedCognition", "Burst", "FocusedStrike", "Hotfix", "Synchronize", "HyperbeamFocusDown",
+        // Card generation, draw, cost, energy, stars and replay counts: the game runs them, and any card they play is recorded.
+        "Aggression", "CallOfTheVoid", "Clarity", "Corruption", "CreativeAi", "DarkEmbrace", "Demesne", "Duplication", "EchoForm",
+        "Entropy", "ForegoneConclusion", "Free", "FreeAttack", "FreeSkill", "Friendship", "Genesis", "HelloWorld", "Hellraiser",
+        "InfiniteBlades", "Iteration", "MachineLearning", "MasterPlanner", "Mayhem", "Nightmare", "Nostalgia", "OneTwoPunch",
+        "Orbit", "Radiance", "Rebound", "SignalBoost", "SpectrumShift", "Stampede", "Stratagem", "ToolsOfTheTrade", "Tyranny",
+        "Veilpiercer", "VoidForm", "WellLaidPlans",
     };
 
     private static string Normalize(string id)
