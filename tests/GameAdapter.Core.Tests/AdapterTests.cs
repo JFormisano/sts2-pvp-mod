@@ -17,7 +17,7 @@ public class CommandMapperTests
     [InlineData("DieForYouPower", Powers.DieForYou)]
     public void Maps_power_ids(string id, string expected) => Assert.Equal(expected, _m.MapPower(id));
 
-    [Fact] public void Unknown_power_is_null() => Assert.Null(_m.MapPower("POWER.THORNS"));
+    [Fact] public void Unknown_power_is_null() => Assert.Null(_m.MapPower("POWER.MAYHEM"));
 
     [Fact]
     public void Bash_maps_to_damage_then_vulnerable()
@@ -42,7 +42,7 @@ public class CommandMapperTests
     [Fact]
     public void Unmodelled_power_warns_and_is_dropped()
     {
-        var r = _m.Map(new CardInfo("X", "X", new[] { new GameCommand(CommandKind.ApplyPower, 1, PowerId: "ThornsPower", Target: CommandTarget.Self) }));
+        var r = _m.Map(new CardInfo("X", "X", new[] { new GameCommand(CommandKind.ApplyPower, 1, PowerId: "MayhemPower", Target: CommandTarget.Self) }));
         Assert.Empty(r.Play.Effects);
         Assert.Single(r.Warnings);
     }
@@ -255,4 +255,20 @@ public class NetDuelSessionTests
         Assert.Equal(AdapterPhase.TurnResolved, h.Phase);
         Assert.Equal(44, h.State[1].Hp);
     }
+}
+
+public class M3MapperTests
+{
+    [Fact] public void Hand_and_energy_powers_are_now_effects_without_warning()
+    {
+        var m = new Sts2Pvp.GameAdapter.CommandMapper().Map(new Sts2Pvp.GameAdapter.CardInfo("X", "X", new[]
+        { new Sts2Pvp.GameAdapter.GameCommand(Sts2Pvp.GameAdapter.CommandKind.ApplyPower, 1, Target: Sts2Pvp.GameAdapter.CommandTarget.Self, PowerId: "EnergyNextTurnPower") }));
+        Assert.Empty(m.Warnings);
+        Assert.Equal(Sts2Pvp.DuelCore.Timing.Now, m.Play.Effects[0].Timing);
+    }
+
+    [Theory]
+    [InlineData("ThornsPower", "Thorns")] [InlineData("INTANGIBLE_POWER", "Intangible")] [InlineData("VigorPower", "Vigor")]
+    [InlineData("MetallicizePower", "Metallicize")] [InlineData("PlatingPower", "Plating")] [InlineData("BufferPower", "Buffer")]
+    public void New_powers_map(string id, string name) => Assert.Equal(name, new Sts2Pvp.GameAdapter.CommandMapper().MapPower(id));
 }

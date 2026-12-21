@@ -80,6 +80,8 @@ internal static class RecordPowerPatch
     static bool Prefix(PowerModel power, Creature target, decimal amount, CardModel? cardSource, ref Task __result)
     {
         if (!DuelBridge.IsRecordingFor(cardSource)) return true;
+        // Own hand/energy/deck powers (EnergyNextTurn, RetainHand...) are "now": let the game apply them.
+        if (target == DuelBridge.Local && CommandMapper.IsPassThroughPower(power.Id.Entry)) return true;
         var who = target == DuelBridge.Local ? CommandTarget.Self : target == DuelBridge.Opponent ? CommandTarget.Opponent : (CommandTarget?)null;
         if (who != null) DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: who.Value, PowerId: power.Id.Entry));
         __result = Task.CompletedTask;

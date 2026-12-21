@@ -62,6 +62,14 @@ namespace Sts2Pvp.DuelCore
             for (int p = 0; p < 2; p++)
             {
                 var f = State[p];
+                int start = f.Get(Powers.Metallicize) + f.Get(Powers.Plating) + f.Get(Powers.BlockNextTurn);
+                if (start > 0) { f.Block += start; ev.Add(new DuelEvent(EventKind.GainBlock, p, start)); }
+                if (f.Get(Powers.Plating) > 0) f.Set(Powers.Plating, f.Get(Powers.Plating) - 1);
+                f.Set(Powers.BlockNextTurn, 0);
+            }
+            for (int p = 0; p < 2; p++)
+            {
+                var f = State[p];
                 int poison = f.Poison;
                 if (poison > 0)
                 {
@@ -233,13 +241,20 @@ namespace Sts2Pvp.DuelCore
             for (int hit = 0; hit < Math.Max(1, d.Hits); hit++)
             {
                 int baseDmg = d.Source == DamageSource.OwnBlock ? off.Block : d.Base;
+                var atk = s[attackerIdx];
+                if (hit == 0 && atk.Get(Powers.Vigor) > 0) { baseDmg += atk.Get(Powers.Vigor); atk.Set(Powers.Vigor, 0); }
                 double v = baseDmg + off.Str * d.StrengthMultiplier;
                 if (off.Weak > 0) v *= rules.WeakMultiplier;
                 if (d.Target != DamageTarget.OpponentOsty && def.Vulnerable > 0) v *= rules.VulnerableMultiplier;
                 int dmg = Math.Max(0, (int)Math.Floor(v));
                 if (rules.IsSuddenDeath(s.Turn)) dmg *= rules.SuddenDeathDamageMultiplier;
 
-                if (d.Target == DamageTarget.Opponent || d.Target == DamageTarget.Both) HitFighter(def, defIdx, dmg, d.Unblockable, ev);
+                if (d.Target == DamageTarget.Opponent || d.Target == DamageTarget.Both)
+                {
+                    HitFighter(def, defIdx, dmg, d.Unblockable, ev);
+                    int thorns = def.Get(Powers.Thorns);
+                    if (thorns > 0 && dmg > 0 && !d.Unblockable) HitFighter(atk, attackerIdx, thorns, false, ev);
+                }
                 if (d.Target == DamageTarget.OpponentOsty || d.Target == DamageTarget.Both) HitOsty(def, defIdx, dmg, ev);
             }
         }
@@ -248,6 +263,7 @@ namespace Sts2Pvp.DuelCore
         private static void HitFighter(Fighter def, int idx, int dmg, bool unblockable, List<DuelEvent> ev)
         {
             if (dmg <= 0) return;
+            if (def.Get(Powers.Intangible) > 0 && dmg > 1) dmg = 1;
             if (!unblockable && def.Block > 0)
             {
                 int absorbed = Math.Min(def.Block, dmg);
@@ -256,6 +272,11 @@ namespace Sts2Pvp.DuelCore
             }
             if (dmg <= 0) return;
             if (!unblockable && def.Get(Powers.DieForYou) > 0 && def.OstyAlive) HitOsty(def, idx, dmg, ev);
+            else if (def.Get(Powers.Buffer) > 0)
+            {
+                def.Set(Powers.Buffer, def.Get(Powers.Buffer) - 1);
+                ev.Add(new DuelEvent(EventKind.PowerChanged, idx, -1, Powers.Buffer, Phase.Chain));
+            }
             else
             {
                 def.Hp = Math.Max(0, def.Hp - dmg);
@@ -284,6 +305,7 @@ namespace Sts2Pvp.DuelCore
                     if (stacks - 1 == 0) ev.Add(new DuelEvent(EventKind.PowerExpired, p, 0, name));
                 }
             }
+            if (f.Get(Powers.Intangible) > 0) f.Set(Powers.Intangible, f.Get(Powers.Intangible) - 1);
             f.Fresh.Clear();
         }
     }
