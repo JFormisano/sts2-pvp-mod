@@ -239,8 +239,13 @@ namespace Sts2Pvp.DuelCore
                     int healed = Math.Max(0, Math.Min(h.Amount, f.MaxHp - f.Hp));
                     f.Hp += healed;
                     ev.Add(new DuelEvent(EventKind.Heal, p, healed, null, Phase.SelfPower)); break;
+                case HealOsty ho when f.OstyAlive:
+                    int mended = Math.Max(0, Math.Min(ho.Amount, f.OstyMaxHp - f.OstyHp!.Value));
+                    f.OstyHp += mended;
+                    ev.Add(new DuelEvent(EventKind.Heal, p, mended, "Osty", Phase.SelfPower)); break;
                 case SummonOsty so:
-                    f.OstyHp = f.OstyAlive ? Math.Max(f.OstyHp!.Value, so.Hp) : so.Hp;
+                    f.OstyMaxHp = f.OstyAlive ? f.OstyMaxHp + so.Hp : so.Hp;
+                    f.OstyHp = f.OstyAlive ? f.OstyHp!.Value + so.Hp : so.Hp;
                     f.Set(Powers.DieForYou, 1);
                     ev.Add(new DuelEvent(EventKind.OstySummoned, p, so.Hp, null, Phase.SelfPower)); break;
             }

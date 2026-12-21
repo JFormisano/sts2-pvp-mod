@@ -91,7 +91,7 @@ public sealed class CommandMapper : ICommandMapper
                         break;
                     }
                 case CommandKind.LoseHp: effects.Add(new LoseHp(c.Amount)); break;
-                case CommandKind.Heal: effects.Add(new Heal(c.Amount)); break;
+                case CommandKind.Heal: effects.Add(c.Target == CommandTarget.SelfOsty ? new HealOsty(c.Amount) : new Heal(c.Amount)); break;
                 case CommandKind.SummonOsty: effects.Add(new SummonOsty(c.Amount)); break;
                 case CommandKind.Now: effects.Add(new NowEffect(c.NowKind, c.Amount)); break;
             }

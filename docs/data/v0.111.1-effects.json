@@ -10981,8 +10981,8 @@
    "notes": "cost 1, Skill, target Self; keywords: Retain; Summons Osty with 3 HP, then heals Osty 5 (the Heal is on Osty, not on you)",
    "commands": [
     {
-     "kind": "Heal",
-     "amount": 5,
+     "kind": "SummonOsty",
+     "amount": 3,
      "hits": 1,
      "target": "Self",
      "powerId": null,
@@ -10992,10 +10992,10 @@
      "strengthMultiplier": 1
     },
     {
-     "kind": "SummonOsty",
-     "amount": 3,
+     "kind": "Heal",
+     "amount": 5,
      "hits": 1,
-     "target": "Self",
+     "target": "SelfOsty",
      "powerId": null,
      "unblockable": false,
      "nowKind": null,

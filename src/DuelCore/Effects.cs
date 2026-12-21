@@ -75,8 +75,15 @@ namespace Sts2Pvp.DuelCore
         public override Phase Phase => Phase.SelfPower;
     }
 
-    /// <summary>Summon Osty with this much HP (if Osty is dead or missing; otherwise raises his HP to at least this). Step 2.</summary>
+    /// <summary>Summon Osty with this much HP (if Osty is dead or missing; otherwise adds this to his HP and max HP). Step 2.</summary>
     public sealed record SummonOsty(int Hp) : Effect
+    {
+        public override Timing Timing => Timing.Later;
+        public override Phase Phase => Phase.SelfPower;
+    }
+
+    /// <summary>Heal your living Osty, capped at his max HP. Step 2.</summary>
+    public sealed record HealOsty(int Amount) : Effect
     {
         public override Timing Timing => Timing.Later;
         public override Phase Phase => Phase.SelfPower;
