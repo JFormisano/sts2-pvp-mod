@@ -10,18 +10,14 @@ Independent tests for card, power, potion and relic coverage in duels. Run: `dot
 - `EndToEnd/SignatureScenarios.cs`: Ironclad, Silent, Necrobinder, potion and relic scenarios.
 - `Features/CardInteractions.feature` + `Steps/`: Gherkin (Reqnroll), player-facing.
 
-## Status (builder commit 9db4cc7)
-CardCoverage: 1939 tests, 12 fail. DuelCore 280, GameAdapter.Core 74, GameAdapter 127, NetLink 75 and NetLink.Specs 19 all pass. Jacob's Plating and area-attack rulings are built and pass.
+## Status (builder commit 4e70b61)
+CardCoverage: 1954 tests, 12 fail. DuelCore 280, GameAdapter.Core 78, GameAdapter 127, NetLink 75 and NetLink.Specs 19 all pass.
 The 12 failures are reported bugs: Shadowmeld does nothing; player order changes results (Colossus, Shroud); Strangle bites on potions; Inferno and Self-Forming Clay ignore your own HP loss; Rupture ignores Poison; Hand Drill ignores relic damage; Shroud ignores Countdown; Sleight of Flesh ignores Strangle; Red Mask and Philosopher's Stone miss the opponent's first turn.
 
 `Real/BuiltItemsTests.cs` checks new relics and powers against `docs/data/v0.111.1-rules.json`. `Real/NewRulingsTests.cs` holds the latest rulings.
 
-## Planned tests for the five kept items (Jacob: keep them, none banned; build not started)
-- Lizard Tail: first death revives at 50% max HP (at least 1), then used up for the rest of the match run; works against attacks, Poison, Doom and sudden-death loss; both players dying on the same turn with one Tail (holder wins) and with two (duel continues); used in an earlier duel means gone later.
-- Undying Sigil: the opponent's Doom triggers at the start of your turn instead of the end; a foe at or below its Doom deals half powered attack damage to you.
-- Beating Remnant: at most 20 HP lost per turn across attacks, Poison, Doom, self damage and sudden death; block not counted; resets each turn; Doom interaction needs checking.
-- Pael's Legion: doubles the next card block gain only, then 2 turns of cooldown; unpowered block does not use it.
-- Ambergris: heals 50% max HP, then an extra turn after the next one. How an extra turn works with simultaneous turns needs a design and Jacob's answer before tests.
+## The five kept items
+`Real/KeptItemsTests.cs` covers Lizard Tail, Beating Remnant, Pael's Legion, Undying Sigil (builder's PROPOSED rule) and Helical Dart; all pass. Not testable yet: Ambergris's extra turn (not built), and marking Lizard Tail used after a duel (game layer, not built).
 
 ## Next steps
 Rerun after the builder's fixes; open a test PR once the builder's work is ready.
