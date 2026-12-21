@@ -10,11 +10,11 @@ Independent tests for card, power, potion and relic coverage in duels. Run: `dot
 - `EndToEnd/SignatureScenarios.cs`: Ironclad, Silent, Necrobinder, potion and relic scenarios.
 - `Features/CardInteractions.feature` + `Steps/`: Gherkin (Reqnroll), player-facing.
 
-## Status (89 tests, all pass against DuelCore on main)
-Written against the tests' own reference catalog because the builder's M3 catalog had not landed yet.
+## Status (at builder commit 366fe90)
+1846 tests: 1844 pass, 2 fail (real bugs, in `Real/OstyRowTests.cs`): re-summoning a living Osty does not add HP, and Spur heals the player instead of Osty.
+`Real/` runs on the builder's real catalog (1207 rows). `Real/ProposedTimingTests.cs` covers timings Jacob has not confirmed (`--filter "Rules=Proposed"`).
+`src/Game` changes are not compiled against the game here.
 
 ## Next steps
-1. When the builder's catalog PR lands, add an `ICardSource` adapter over it and switch `CardSources.Create()`. Every test then runs on real data.
-2. Add table rows for every card the builder lists (classification table in `Unit/ClassificationTests.cs`, expectations from the bible rules, not from the catalog).
-3. Add Silent/Necrobinder/Ironclad cards the catalog covers that the reference table lacks (Defect/Regent if present).
-4. Report every bug to the coordinator with failing test, expected, actual and commit. Squash-merge once all pass on main.
+1. Rerun after the builder fixes the two Osty bugs.
+2. Once PR #9 is verified and built on Jacob's PC and merged, merge main into this branch, rerun, then squash-merge PR #10.
