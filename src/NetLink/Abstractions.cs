@@ -1,0 +1,65 @@
+namespace Sts2Pvp.NetLink;
+
+/// <summary>Time source so timers are testable. Production uses <see cref="SystemClock"/>.</summary>
+public interface IClock { TimeSpan Now { get; } }
+
+public sealed class SystemClock : IClock
+{
+    private readonly System.Diagnostics.Stopwatch _sw = System.Diagnostics.Stopwatch.StartNew();
+    public TimeSpan Now => _sw.Elapsed;
+}
+
+/// <summary>Manually advanced clock for tests.</summary>
+public sealed class ManualClock : IClock
+{
+    public TimeSpan Now { get; private set; }
+    public void Advance(TimeSpan d) => Now += d;
+}
+
+public enum SessionPhase
+{
+    /// <summary>Not connected, or the link was lost.</summary>
+    Disconnected,
+    /// <summary>Connected; handshake and ready-up in progress.</summary>
+    Lobby,
+    /// <summary>Match started; each player is playing their own run.</summary>
+    Running,
+    /// <summary>Local player finished the act; opponent has not. The waiting state.</summary>
+    WaitingForOpponentAct,
+    /// <summary>Both finished the act; exchanging the initial state hash.</summary>
+    DuelStarting,
+    /// <summary>Duel in progress, local player may plan and play.</summary>
+    DuelPlanning,
+    /// <summary>Local player ended turn; waiting for the opponent to end theirs (their plays stay hidden).</summary>
+    DuelWaitingForOpponent,
+    /// <summary>Plays revealed; adapter resolves and reports the state hash.</summary>
+    DuelResolving,
+    /// <summary>Duel finished for this act; back to <see cref="Running"/> after <see cref="DuelSession.EndDuel"/>.</summary>
+    DuelOver,
+    /// <summary>Unrecoverable mismatch; the match must be abandoned.</summary>
+    Desynced,
+}
+
+public sealed record OpponentProgress(int Act, int Floor, bool ActFinished, bool Dead);
+
+public sealed class SessionOptions
+{
+    public const int ProtocolVersion = 1;
+
+    public string PlayerName { get; init; } = "Player";
+    public string GameVersion { get; init; } = "unknown";
+    public string ModVersion { get; init; } = "0.0.0";
+    /// <summary>Host only: seed both players use. Ignored on the client.</summary>
+    public string Seed { get; init; } = "";
+    public TimeSpan TurnTime { get; init; } = TimeSpan.FromSeconds(120);
+    /// <summary>Extra time past the turn timer before the opponent is reported unresponsive.</summary>
+    public TimeSpan TurnGrace { get; init; } = TimeSpan.FromSeconds(15);
+    public TimeSpan PingInterval { get; init; } = TimeSpan.FromSeconds(3);
+    /// <summary>No frame at all for this long = link considered dead.</summary>
+    public TimeSpan LinkTimeout { get; init; } = TimeSpan.FromSeconds(20);
+    /// <summary>Opponent connection loss during a duel/act wait is not auto-recovered in v1.</summary>
+    public IClock Clock { get; init; } = new SystemClock();
+}
+
+public sealed record TurnReveal(int Act, int Turn, IReadOnlyList<PlayItem> LocalPlays, IReadOnlyList<PlayItem> OpponentPlays);
+public sealed record DesyncInfo(int Act, int Turn, string LocalHash, string RemoteHash, string What);
