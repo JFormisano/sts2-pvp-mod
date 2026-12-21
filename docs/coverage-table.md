@@ -601,7 +601,7 @@
 | ADAPTABLE_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after death, decides whether allow hitting, decides whether stop combat from ending, decides whether creature be removed from combat after death, decides whether power be removed after owner death; no duel model yet | NoDuelEffect |
 | AFTERIMAGE_POWER | Power |  | Full | Buff, stacking Counter; triggers: before card played, after card played | Works |
 | AGGRESSION_POWER | Power |  | Full | Buff, stacking Counter; triggers: before side turn start | Works |
-| AMBERGRIS_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: decides whether take extra turn, after taking extra turn; no duel model yet | ProposedBan |
+| AMBERGRIS_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: decides whether take extra turn, after taking extra turn; no duel model yet | NotBuilt |
 | ARSENAL_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card generated for combat | Works |
 | ARTIFACT_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: try modify power amount received, after modifying power amount received, get scaled amount for multiplayer; no duel model yet | NoDuelEffect |
 | ASLEEP_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after damage received, before side turn end very early, after side turn end; no duel model yet | NoDuelEffect |
@@ -941,7 +941,7 @@
 | PAELS_FLESH | Relic | Event | Unsupported | triggers: modifies max energy, before combat start, before side turn start, after side turn start, after combat end; values: Energy=1; no duel effect (out-of-combat or hook-only) | Works |
 | PAELS_GROWTH | Relic | Event | Unsupported | triggers: after obtained, try modify rest site options; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | PAELS_HORN | Relic | Event | Partial | triggers: after obtained; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
-| PAELS_LEGION | Relic | Event | Unsupported | triggers: after obtained, before combat start, modifies block multiplicative, after modifying block amount, after card played, after side turn start (+1 more); values: Turns=2; no duel effect (out-of-combat or hook-only) | ProposedBan |
+| PAELS_LEGION | Relic | Event | Full | triggers: after obtained, before combat start, modifies block multiplicative, after modifying block amount, after card played, after side turn start (+1 more); values: Turns=2 | Works |
 | PAELS_TEARS | Relic | Event | Partial | triggers: before side turn end, after side turn start, after combat end; values: Energy=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | PAELS_TOOTH | Relic | Event | Unsupported | triggers: after obtained, after combat end; values: Cards=5; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | PAELS_WING | Relic | Event | Unsupported | triggers: try modify card reward alternatives; values: Sacrifices=2; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
@@ -1010,7 +1010,7 @@
 | BOUND_PHYLACTERY | Relic | Necrobinder | Full | triggers: before combat start, after energy reset late; values: Summon=1 | Works |
 | FUNERARY_MASK | Relic | Necrobinder | Partial | triggers: before hand draw; values: Cards=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | IVORY_TILE | Relic | Necrobinder | Partial | triggers: after card played; values: Energy=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
-| UNDYING_SIGIL | Relic | Necrobinder | Unsupported | triggers: modifies damage multiplicative; values: DamageDecrease=0.5; no duel effect (out-of-combat or hook-only) | ProposedBan |
+| UNDYING_SIGIL | Relic | Necrobinder | Full | triggers: modifies damage multiplicative; values: DamageDecrease=0.5 | Works |
 | DIVINE_RIGHT | Relic | Regent | Unsupported | triggers: after room entered; values: Stars=3; no duel effect (out-of-combat or hook-only) | Works |
 | FENCING_MANUAL | Relic | Regent | Unsupported | triggers: after side turn start; values: Forge=10; no duel effect (out-of-combat or hook-only) | Works |
 | GALACTIC_DUST | Relic | Regent | Partial | triggers: after stars spent; values: Stars=10, Block=10; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
@@ -1025,7 +1025,7 @@
 | ART_OF_WAR | Relic | Shared | Partial | triggers: after card played, after side turn end, after energy reset, after combat end; values: Energy=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | BAG_OF_MARBLES | Relic | Shared | Full | triggers: before side turn start; values: Vulnerable=1 | Works |
 | BAG_OF_PREPARATION | Relic | Shared | Unsupported | triggers: modifies hand draw; values: Cards=2; no duel effect (out-of-combat or hook-only) | Works |
-| BEATING_REMNANT | Relic | Shared | Unsupported | triggers: modifies hp lost after osty, after modifying hp lost after osty, after damage received, before side turn start; values: MaxHpLoss=20; no duel effect (out-of-combat or hook-only) | ProposedBan |
+| BEATING_REMNANT | Relic | Shared | Full | triggers: modifies hp lost after osty, after modifying hp lost after osty, after damage received, before side turn start; values: MaxHpLoss=20 | Works |
 | BELLOWS | Relic | Shared | Unsupported | triggers: after player turn start; no duel effect (out-of-combat or hook-only) | Works |
 | BELT_BUCKLE | Relic | Shared | Full | triggers: after obtained, before combat start, after combat end, after potion procured, after potion discarded, after potion used (+1 more); values: Dexterity=2 | Works |
 | BLOOD_VIAL | Relic | Shared | Full | triggers: after player turn start late; values: Heal=2 | Works |
@@ -1068,7 +1068,7 @@
 | LAVA_LAMP | Relic | Shared | Unsupported | triggers: after room entered, after damage received, try modify card reward options late; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | LEES_WAFFLE | Relic | Shared | Partial | triggers: after obtained; values: MaxHp=7; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | LETTER_OPENER | Relic | Shared | Partial | triggers: before combat start, after side turn start, after card played, after combat end; values: Cards=3, Damage=5; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
-| LIZARD_TAIL | Relic | Shared | Partial | triggers: decides whether die late, after preventing death; values: Heal=50; combat effect; needs duel-start/turn-start relic hook (not wired yet) | ProposedBan |
+| LIZARD_TAIL | Relic | Shared | Full | triggers: decides whether die late, after preventing death; values: Heal=50 | Works |
 | LOOMING_FRUIT | Relic | Shared | Unsupported | triggers: after obtained; values: MaxHp=31; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | LUCKY_FYSH | Relic | Shared | Unsupported | triggers: is allowed, after card changed piles; values: Gold=15; no duel effect (out-of-combat or hook-only) | Works |
 | MANGO | Relic | Shared | Unsupported | triggers: after obtained; values: MaxHp=14; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
@@ -1134,7 +1134,7 @@
 | WHITE_BEAST_STATUE | Relic | Shared | Unsupported | triggers: is allowed, decides whether force potion reward; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | WHITE_STAR | Relic | Shared | Unsupported | triggers: is allowed, try modify rewards; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | WING_CHARM | Relic | Shared | Unsupported | triggers: try modify card reward options late; values: SwiftAmount=1; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| HELICAL_DART | Relic | Silent | Partial | triggers: after card played; values: Dexterity=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NotBuilt |
+| HELICAL_DART | Relic | Silent | Full | triggers: after card played; values: Dexterity=1 | Works |
 | NINJA_SCROLL | Relic | Silent | Unsupported | triggers: before hand draw; values: Shivs=3; no duel effect (out-of-combat or hook-only) | Works |
 | PAPER_KRANE | Relic | Silent | Unsupported | no hooks (data or passive); no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | RING_OF_THE_SNAKE | Relic | Silent | Unsupported | triggers: modifies hand draw; values: Cards=2; no duel effect (out-of-combat or hook-only) | Works |
@@ -1158,7 +1158,7 @@
 | SOLDIERS_STEW | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | STAR_POTION | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | DEPRECATED_POTION | Potion | Deprecated | Full | usage CombatOnly, target AnyEnemy; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
-| AMBERGRIS | Potion | Event | Partial | usage AnyTime, target AnyPlayer; costs no energy; AMBERGRIS: power 'AmbergrisPower' is not modelled in duels and was ignored | ProposedBan |
+| AMBERGRIS | Potion | Event | Partial | usage AnyTime, target AnyPlayer; costs no energy; AMBERGRIS: power 'AmbergrisPower' is not modelled in duels and was ignored | NotBuilt |
 | FOUL_POTION | Potion | Event | Full | usage AnyTime, target None; costs no energy | Works |
 | GLOWWATER_POTION | Potion | Event | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
 | ATTACK_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |

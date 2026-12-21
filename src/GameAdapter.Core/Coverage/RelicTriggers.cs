@@ -56,6 +56,10 @@ public static class RelicTriggers
         ["ORICHALCUM"] = End(new BlockIfNone(6)),
         ["FAKE_ORICHALCUM"] = End(new BlockIfNone(3)),
         ["PARRYING_SHIELD"] = End(new DamageIfBlock(10, 6)),
+        ["BEATING_REMNANT"] = Once(Self(Powers.BeatingRemnant, 1)),
+        ["PAELS_LEGION"] = Once(Self(Powers.PaelsLegion, 1)),
+        ["UNDYING_SIGIL"] = Once(Self(Powers.UndyingSigil, 1)),
+        ["HELICAL_DART"] = Once(Self(Powers.HelicalDart, 1)),
         ["RIPPLE_BASIN"] = End(new BlockIfNoAttack(4)),
         ["TOASTY_MITTENS"] = Each(Self(Powers.Strength, 1)), // the game does the exhaust
         ["STRIKE_DUMMY"] = Once(Self(Powers.StrikeDummy, 3)),
@@ -70,7 +74,7 @@ public static class RelicTriggers
     };
 
     /// <summary>Relics whose effect depends on something the game layer reads: a counter, potions held or cards in hand.</summary>
-    private static readonly string[] FromGameState = { "PEN_NIB", "GIRYA", "EMBER_TEA", "BELT_BUCKLE", "CLOAK_CLASP", "SCREAMING_FLAGON" };
+    private static readonly string[] FromGameState = { "LIZARD_TAIL", "PEN_NIB", "GIRYA", "EMBER_TEA", "BELT_BUCKLE", "CLOAK_CLASP", "SCREAMING_FLAGON" };
 
     public static bool Covers(string relicId) => ById.ContainsKey(relicId) || FromGameState.Contains(relicId, StringComparer.OrdinalIgnoreCase);
 
@@ -86,6 +90,8 @@ public static class RelicTriggers
             Effect[]? effects = null;
             bool atEnd = false;
             if (ById.TryGetValue(id, out var t)) { if (t.OnTurn(turn)) effects = t.Effects(turn); atEnd = t.AtTurnEnd; }
+            // A counter below zero means the relic is used up.
+            else if (id == "LIZARD_TAIL" && turn == 1 && (counter?.Invoke(id) ?? 0) >= 0) effects = new[] { Self(Powers.LizardTail, 1) };
             else if (id == "PEN_NIB" && turn == 1) effects = new[] { Self(Powers.PenNib, 1 + Math.Max(0, counter?.Invoke(id) ?? 0) % 10) };
             else if (id == "GIRYA" && turn == 1 && counter?.Invoke(id) is int lifts and > 0) effects = new[] { Self(Powers.Strength, lifts) };
             else if (id == "EMBER_TEA" && turn == 1 && counter?.Invoke(id) > 0) effects = new[] { Self(Powers.Strength, 2) };

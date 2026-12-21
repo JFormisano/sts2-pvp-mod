@@ -34,18 +34,27 @@ Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or Not
 | Kind | Works | NoDuelEffect | ProposedBan | NotBuilt |
 |---|---|---|---|---|
 | Card | 569 | 17 | 0 | 10 |
-| Potion | 64 | 0 | 1 | 0 |
-| Relic | 162 | 129 | 4 | 4 |
-| Power | 147 | 89 | 1 | 10 |
+| Potion | 64 | 0 | 0 | 1 |
+| Relic | 167 | 129 | 0 | 3 |
+| Power | 147 | 89 | 0 | 11 |
 
 "Works" for game-run powers and relics relies on the game layer recording what those hooks issue. None of that is verified in game.
 
 ### Card and relic modifiers
-- Cards carry `PlayTraits` (Strike, Defend, Shiv, upgraded, enchanted, Minion, Osty attack, potion...). The game layer reads tags from the card; the engine applies Strike Dummy, Miniature Cannon, Mystic Lighter, Vitruvian Minion, Pen Nib, Fasten, Unmovable, Vambrace, Calcify, Phantom Blades, Hang, Conqueror, Parry, Unsettling Lamp.
+- Cards carry `PlayTraits` (Strike, Defend, Shiv, upgraded, enchanted, Minion, Osty attack, potion...). The game layer reads tags from the card; the engine applies Strike Dummy, Miniature Cannon, Mystic Lighter, Vitruvian Minion, Pen Nib, Fasten, Unmovable, Vambrace, Calcify, Phantom Blades, Hang, Conqueror, Parry, Unsettling Lamp, Helical Dart.
 - Game-state relics: Pen Nib, Girya and Ember Tea read the relic's counter; Belt Buckle the potion count; Cloak Clasp and Screaming Flagon the hand at end of turn (`RelicTriggers.ForTurnEnd`). The counter meanings are unverified.
 
+### Kept in duels (Jacob, 2026-12-21: no bans)
+| Item | Duel rule |
+|---|---|
+| Lizard Tail | first death: back at half max HP, also when both would die. The game layer reports a used relic with a counter of -1 and must mark it used after the duel (not built) |
+| Beating Remnant | at most 20 HP lost per duel turn; Doom still kills |
+| Pael's Legion | doubles the next card block, then ready again two turns later |
+| Undying Sigil | a doomed opponent's attacks don't land (PROPOSED, awaiting Jacob; base game moves their Doom to before they act) |
+| Ambergris | heal works; the extra turn is not built (PROPOSED: after the next turn resolves, the drinker plays one turn alone; awaiting Jacob) |
+
 ### Still not built
-Orbs and what hangs off them (being built in the game layer on a branch from this one), Vicious (needs the game layer to draw when a card applies Vulnerable) and Helical Dart.
+Ambergris's extra turn; orbs and what hangs off them (being built in the game layer on a branch from this one); Vicious (needs the game layer to draw when a card applies Vulnerable).
 
 The game layer also filters relic commands by card source; `DuelBridge.IsRecordingFor` accepts commands with no card source during a play.
 

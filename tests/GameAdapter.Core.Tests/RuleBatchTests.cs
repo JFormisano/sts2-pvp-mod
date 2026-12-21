@@ -53,9 +53,9 @@ public class RuleBatchTests
                 }
     }
 
-    [Fact] public void Only_listed_items_are_banned_and_multiplayer_cards_never_matter()
+    [Fact] public void Nothing_is_banned_and_multiplayer_cards_never_matter()
     {
-        Assert.Equal(Disposition.ProposedBan, CoverageCatalog.Find(EntryKind.Relic, "LIZARD_TAIL")!.Disposition);
+        Assert.Equal(Disposition.Works, CoverageCatalog.Find(EntryKind.Relic, "LIZARD_TAIL")!.Disposition);
         Assert.Equal(Disposition.NoDuelEffect, CoverageCatalog.Find(EntryKind.Card, "TANK")!.Disposition);
     }
 }

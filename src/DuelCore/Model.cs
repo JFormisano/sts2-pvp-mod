@@ -172,6 +172,17 @@ namespace Sts2Pvp.DuelCore
         /// <summary>M3: block gained at the turn start after that.</summary>
         public const string ToricToughnessLater = "ToricToughnessLater";
 
+        /// <summary>M3: the first time the owner would die, they are at half max HP instead (Lizard Tail).</summary>
+        public const string LizardTail = "LizardTail";
+        /// <summary>M3: the owner can't lose more than 20 HP in one turn (Beating Remnant). Doom still kills.</summary>
+        public const string BeatingRemnant = "BeatingRemnant";
+        /// <summary>M3: 1 = the next card block is doubled; higher values are the cooldown (Pael's Legion).</summary>
+        public const string PaelsLegion = "PaelsLegion";
+        /// <summary>M3: a doomed opponent deals half damage and its attacks don't land (Undying Sigil).</summary>
+        public const string UndyingSigil = "UndyingSigil";
+        /// <summary>M3: each Shiv played gives 1 Dexterity for the turn (Helical Dart).</summary>
+        public const string HelicalDart = "HelicalDart";
+
         /// <summary>Debuffs that count down by 1 at end of turn.</summary>
         public static bool IsDurationDebuff(string power) =>
             power == Vulnerable || power == Weak || power == Frail || power == Conqueror;
@@ -212,7 +223,32 @@ namespace Sts2Pvp.DuelCore
     /// <summary>One side of a duel: HP, block, powers and an optional Osty.</summary>
     public sealed class Fighter
     {
-        public int Hp { get; set; }
+        public int Hp
+        {
+            get => _hp;
+            set
+            {
+                if (value < _hp && Get(DuelCore.Powers.BeatingRemnant) > 0)
+                {
+                    value = Math.Max(value, _hp - Math.Max(0, 20 - LostThisTurn));
+                    LostThisTurn += _hp - value;
+                }
+                _hp = value;
+                Revive();
+            }
+        }
+        private int _hp;
+        internal int LostThisTurn { get; set; }
+
+        /// <summary>Dies outright (Doom, The Gambit): no damage cap, but Lizard Tail still answers.</summary>
+        internal void Kill() { _hp = 0; Revive(); }
+
+        private void Revive()
+        {
+            if (_hp > 0 || Get(DuelCore.Powers.LizardTail) <= 0) return;
+            Powers.Remove(DuelCore.Powers.LizardTail);
+            _hp = Math.Max(1, MaxHp / 2);
+        }
         public int MaxHp { get; set; }
         public int Block { get; set; }
         /// <summary>Osty's HP, or null if the fighter has no Osty (or it was never summoned).</summary>
@@ -267,7 +303,7 @@ namespace Sts2Pvp.DuelCore
 
         public Fighter Clone()
         {
-            var c = new Fighter(MaxHp, OstyHp) { Hp = Hp, Block = Block, OstyMaxHp = OstyMaxHp };
+            var c = new Fighter(MaxHp, OstyHp) { Hp = Hp, Block = Block, OstyMaxHp = OstyMaxHp, LostThisTurn = LostThisTurn };
             foreach (var kv in Powers) c.Powers[kv.Key] = kv.Value;
             foreach (var kv in Fresh) c.Fresh[kv.Key] = kv.Value;
             return c;
