@@ -63,8 +63,8 @@ public static class Autoplay
                 Finish(false, "a saved run exists; autoplay refuses to start so it cannot touch it");
                 return;
             }
-            Log($"starting an unsaved {Scenario!.Character} run");
-            var runState = await NGame.Instance!.StartNewSingleplayerRun(CharacterFor(Scenario!.Character), shouldSave: false, ActModel.GetDefaultList(),
+            Log($"starting an unsaved {System.Environment.GetEnvironmentVariable("STS2PVP_AUTOPLAY_CHARACTER") ?? Scenario!.Character} run");
+            var runState = await NGame.Instance!.StartNewSingleplayerRun(CharacterFor(System.Environment.GetEnvironmentVariable("STS2PVP_AUTOPLAY_CHARACTER") ?? Scenario!.Character), shouldSave: false, ActModel.GetDefaultList(),
                 Array.Empty<ModifierModel>(), "STS2PVP-AUTOPLAY", GameMode.Standard);
             var player = runState.Players[0];
             foreach (var id in Scenario!.StartRelics)
