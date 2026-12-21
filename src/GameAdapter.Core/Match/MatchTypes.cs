@@ -32,9 +32,11 @@ public enum MatchEndReason
     Tiebreaker,
     /// <summary>Decided by the death and floor rule.</summary>
     RunDeath,
-    /// <summary>A player quit or the connection to them was lost.</summary>
+    /// <summary>A player quit on purpose.</summary>
     Forfeit,
-    /// <summary>The handshake failed or the link dropped before the match started. No winner.</summary>
+    /// <summary>The link dropped, or a game hung or crashed, with nobody quitting. No winner.</summary>
+    ConnectionLost,
+    /// <summary>The handshake failed, or the link closed before the match started. No winner.</summary>
     NotStarted,
     /// <summary>The two games disagree. No winner.</summary>
     Desync,

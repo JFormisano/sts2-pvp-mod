@@ -5,13 +5,13 @@ using Sts2Pvp.NetLink;
 namespace Sts2Pvp.GameAdapter;
 
 /// <summary>
-/// Runs one match over a <see cref="NetSession"/>. Each side runs its own instance; both reach the same result from the same messages,
-/// except after a lost connection, where the side still running records a win.
-/// The session owns the link: disposing it says goodbye to the opponent.
+/// Runs one match over a <see cref="NetSession"/>. Each side runs its own instance and both reach the same result from the same messages.
+/// A link that drops with nobody quitting is no result. The session owns the link: disposing it mid-match is quitting.
 /// </summary>
 public sealed class NetMatchSession : IMatchSession
 {
     public const int FinalAct = 3;
+    private const string AbandonedBye = "abandoned";
 
     private readonly NetSession _net;
     private readonly DuelRules? _rules;
@@ -21,6 +21,7 @@ public sealed class NetMatchSession : IMatchSession
     private int _nextDuelAct = 1;
     private int _runHp;
     private DuelLoadout? _loadout;
+    private bool _quitting;
 
     /// <param name="net">A new session that has not been started. The host's <see cref="SessionOptions.Seed"/> is the match seed.</param>
     public NetMatchSession(NetSession net, DuelRules? rules = null)
@@ -76,7 +77,7 @@ public sealed class NetMatchSession : IMatchSession
         Require(MatchPhase.InRun);
         Advance(new RunProgress(act, floor), cleared: false);
         _net.ReportProgress(act, floor);
-        CheckDeathRule();
+        if (_net.IsLinkOpen) CheckDeathRule(); // else Tick reports the lost link
     }
 
     public void BossDefeated(int act, int floor, DuelLoadout loadout, int runHp)
@@ -93,7 +94,7 @@ public sealed class NetMatchSession : IMatchSession
         if (_net.Opponent.Dead)
         {
             // No one to duel. Past their spot: we win, and they need to hear it. Short of it: carry on with the run.
-            if (Passed(OpponentSpot, _spot, _clearedSpot))
+            if (_net.IsLinkOpen && Passed(OpponentSpot, _spot, _clearedSpot))
             {
                 _net.FinishAct(act, floor, encoded);
                 End(MatchVerdict.Win, MatchEndReason.RunDeath);
@@ -118,7 +119,7 @@ public sealed class NetMatchSession : IMatchSession
         _dead = true;
         _net.ReportDeath(act, floor);
         SetPhase(MatchPhase.Spectating);
-        CheckDeathRule();
+        if (_net.IsLinkOpen) CheckDeathRule(); // else Tick reports the lost link
     }
 
     public void StartDuel()
@@ -143,16 +144,23 @@ public sealed class NetMatchSession : IMatchSession
 
     public void Forfeit()
     {
+        // A link that is already closed (a hung game resuming) happened before this quit: let Pump settle it first.
+        _quitting = true;
+        if (!_net.IsLinkOpen) _net.Pump();
         if (Phase == MatchPhase.Over) return;
-        bool started = Phase is not (MatchPhase.NotStarted or MatchPhase.Lobby);
-        End(started ? MatchVerdict.Loss : MatchVerdict.Abandoned, started ? MatchEndReason.Forfeit : MatchEndReason.NotStarted);
-        _net.Dispose();
+        if (Phase is MatchPhase.NotStarted or MatchPhase.Lobby) Abandon(MatchEndReason.NotStarted);
+        else
+        {
+            _net.Dispose();
+            End(MatchVerdict.Loss, MatchEndReason.Forfeit);
+        }
     }
 
     public void Tick() => _net.Pump();
 
     public void Dispose()
     {
+        if (Phase is not (MatchPhase.NotStarted or MatchPhase.Over)) Forfeit();
         _net.MatchStarted -= OnMatchStarted;
         _net.OpponentProgressChanged -= OnOpponentProgress;
         _net.DuelReady -= OnDuelReady;
@@ -162,7 +170,8 @@ public sealed class NetMatchSession : IMatchSession
         _net.DesyncDetected -= OnDesync;
         _net.OpponentUnresponsive -= OnUnresponsive;
         DropDuel();
-        _net.Dispose();
+        if (Result?.Verdict == MatchVerdict.Abandoned) _net.Leave(AbandonedBye);
+        else _net.Dispose();
     }
 
     // ---------------------------------------------------------------- link events
@@ -186,7 +195,7 @@ public sealed class NetMatchSession : IMatchSession
         DuelLoadout? theirs = null;
         try { theirs = JsonSerializer.Deserialize<DuelLoadout>(_net.Opponent.Loadout ?? ""); }
         catch (JsonException) { }
-        if (theirs == null || theirs.MaxHp <= 0) { End(MatchVerdict.Abandoned, MatchEndReason.Desync, "opponent sent no usable duel loadout"); return; }
+        if (theirs == null || theirs.MaxHp <= 0) { Abandon(MatchEndReason.Desync, "opponent sent no usable duel loadout"); return; }
 
         var mine = _loadout!;
         var (host, client) = _net.IsHost ? (mine, theirs) : (theirs, mine);
@@ -218,13 +227,20 @@ public sealed class NetMatchSession : IMatchSession
     private void OnDisconnected(string reason)
     {
         if (Phase is MatchPhase.NotStarted or MatchPhase.Lobby) End(MatchVerdict.Abandoned, MatchEndReason.NotStarted, reason);
-        // Our own game went silent for so long that the opponent gave up on it.
-        else if (reason.EndsWith(NetSession.LinkTimeoutBye, StringComparison.Ordinal) && reason != "link timeout")
-            End(MatchVerdict.Loss, MatchEndReason.Forfeit, reason);
-        else End(MatchVerdict.Win, MatchEndReason.Forfeit, reason);
+        // Only a goodbye from the opponent's own quit counts against them.
+        // If we are quitting too, each quitter takes a loss.
+        else if (reason == "opponent left: " + NetSession.ClosedBye) End(_quitting ? MatchVerdict.Loss : MatchVerdict.Win, MatchEndReason.Forfeit, reason);
+        else End(MatchVerdict.Abandoned, MatchEndReason.ConnectionLost, reason);
     }
 
-    private void OnDesync(DesyncInfo d) => End(MatchVerdict.Abandoned, MatchEndReason.Desync, $"act {d.Act} turn {d.Turn}: {d.What}");
+    private void OnDesync(DesyncInfo d) => Abandon(MatchEndReason.Desync, $"act {d.Act} turn {d.Turn}: {d.What}");
+
+    /// <summary>End with no winner and tell the opponent, so that they do not take our leaving for quitting.</summary>
+    private void Abandon(MatchEndReason reason, string? detail = null)
+    {
+        End(MatchVerdict.Abandoned, reason, detail);
+        _net.Leave(AbandonedBye);
+    }
 
     private void OnUnresponsive(int turn)
     {
