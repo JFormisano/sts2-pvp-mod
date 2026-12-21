@@ -32,9 +32,11 @@ public enum MatchEndReason
     Tiebreaker,
     /// <summary>Decided by the death and floor rule.</summary>
     RunDeath,
-    /// <summary>A player quit or the connection to them was lost.</summary>
+    /// <summary>A player quit on purpose.</summary>
     Forfeit,
-    /// <summary>The handshake failed or the link dropped before the match started. No winner.</summary>
+    /// <summary>The link dropped, or a game hung or crashed, with nobody quitting. No winner.</summary>
+    ConnectionLost,
+    /// <summary>The handshake failed, or the link closed before the match started. No winner.</summary>
     NotStarted,
     /// <summary>The two games disagree. No winner.</summary>
     Desync,
@@ -90,7 +92,7 @@ public interface IMatchSession : IDisposable
     event Action<OpponentProgress>? OpponentProgressChanged;
     event Action<DuelSetupInfo>? DuelReady;
     event Action<DuelReport>? DuelFinished;
-    /// <summary>The local player won the Act 1 or 2 duel of this act: grant the elite-style reward. Raised by <see cref="Continue"/>.</summary>
+    /// <summary>The local player won the Act 1 or 2 duel of this act: grant the full elite reward (gold, a relic and a card choice). Raised by <see cref="Continue"/>.</summary>
     event Action<int>? RewardEarned;
     /// <summary>The opponent's link is alive but they have not ended their turn. The match goes on; the player may wait or quit.</summary>
     event Action<int>? OpponentUnresponsive;

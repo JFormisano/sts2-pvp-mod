@@ -11,8 +11,8 @@ namespace Sts2Pvp.NetLink;
 /// </summary>
 public sealed class NetSession : IDisposable
 {
-    /// <summary>Sent before dropping a silent peer, so that a game that was only hung learns it was given up on.</summary>
-    public const string LinkTimeoutBye = "link timeout";
+    /// <summary>The Bye reason <see cref="Dispose"/> sends: the player closed the link on purpose.</summary>
+    public const string ClosedBye = "closed";
 
     private readonly ITransport _t;
     private readonly SessionOptions _o;
@@ -172,7 +172,7 @@ public sealed class NetSession : IDisposable
         RequirePhase(SessionPhase.DuelResolving);
         _myHash[(_act, _turn)] = stateHash;
         Send(new TurnHashMsg(_act, _turn, stateHash));
-        CheckTurnHash();
+        CheckTurnHash(_act, _turn);
     }
 
     /// <summary>Duel finished (someone died / draw / tiebreak). Result string must match on both sides (e.g. "win:A", "draw").</summary>
@@ -180,8 +180,8 @@ public sealed class NetSession : IDisposable
     {
         if (Phase is not (SessionPhase.DuelResolving or SessionPhase.DuelOver)) throw new InvalidOperationException($"Cannot report result in {Phase}.");
         _myResult = result;
-        Send(new DuelResultMsg(_act, result));
-        CheckResult();
+        // A result the opponent can no longer hear must not count here either.
+        if (_t.Send(Codec.Encode(new DuelResultMsg(_act, result)))) CheckResult();
     }
 
     /// <summary>Leave duel state and return to Running (next act).</summary>
@@ -206,7 +206,7 @@ public sealed class NetSession : IDisposable
         }
         var now = _clock.Now;
         if (!_t.IsConnected) { Fail("connection closed"); return; }
-        if (now - _lastRecv > _o.LinkTimeout) { Send(new ByeMsg(LinkTimeoutBye)); Fail("link timeout"); return; }
+        if (now - _lastRecv > _o.LinkTimeout) { Fail("link timeout"); return; }
         if (now - _lastPing >= _o.PingInterval) { _lastPing = now; Send(new PingMsg(now.Ticks)); }
 
         if (Phase == SessionPhase.DuelPlanning && !_timerFired && now - _turnStart >= _o.TurnTime)
@@ -253,7 +253,7 @@ public sealed class NetSession : IDisposable
                 _remoteDuelHash = ds.StateHash; CheckDuelStart(); break;
             case TurnCommitMsg c: _oppCommit[(c.Act, c.Turn)] = c.Commitment; AdvanceTurn(); break;
             case TurnRevealMsg r: _oppReveal[(r.Act, r.Turn)] = r; AdvanceTurn(); break;
-            case TurnHashMsg th: _oppHash[(th.Act, th.Turn)] = th.StateHash; CheckTurnHash(); break;
+            case TurnHashMsg th: _oppHash[(th.Act, th.Turn)] = th.StateHash; CheckTurnHash(th.Act, th.Turn); break;
             case DuelResultMsg dr: _oppResult = dr.Result; CheckResult(); break;
         }
     }
@@ -316,12 +316,13 @@ public sealed class NetSession : IDisposable
         }
     }
 
-    private void CheckTurnHash()
+    /// <summary>Compares the turn the hash belongs to, which may no longer be the current one.</summary>
+    private void CheckTurnHash(int act, int turn)
     {
-        var key = (_act, _turn);
+        var key = (act, turn);
         if (!_myHash.TryGetValue(key, out var mine) || !_oppHash.TryGetValue(key, out var theirs)) return;
-        if (mine != theirs) { Desync(_act, _turn, mine, theirs, "post-turn state hash mismatch"); return; }
-        TurnHashAgreed?.Invoke(_turn);
+        if (mine != theirs) { Desync(act, turn, mine, theirs, "post-turn state hash mismatch"); return; }
+        TurnHashAgreed?.Invoke(turn);
     }
 
     private void CheckResult()
@@ -377,9 +378,15 @@ public sealed class NetSession : IDisposable
 
     private static TimeSpan Max(TimeSpan a, TimeSpan b) => a > b ? a : b;
 
-    public void Dispose()
+    /// <summary>False once either end has closed the transport, possibly before <see cref="Pump"/> has noticed.</summary>
+    public bool IsLinkOpen => _t.IsConnected;
+
+    /// <summary>Say goodbye with a reason and close. The opponent sees <c>Disconnected("opponent left: reason")</c>.</summary>
+    public void Leave(string reason)
     {
-        if (_t.IsConnected) Send(new ByeMsg("closed"));
+        if (_t.IsConnected) Send(new ByeMsg(reason));
         _t.Close();
     }
+
+    public void Dispose() => Leave(ClosedBye);
 }

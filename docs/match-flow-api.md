@@ -31,7 +31,7 @@ A call in the wrong phase throws `InvalidOperationException`. Once the match is 
 | `OpponentProgressChanged` | Update the opponent's act and floor. |
 | `DuelReady(info)` | Set up the duel combat using `match.Duel` (an `IAdapterSession`), then `StartDuel()`. |
 | `DuelFinished(report)` | Show the result. Put the run's HP back to `report.RunHp`. |
-| `RewardEarned(act)` | Grant the elite-style reward. Raised by `Continue()`, only for the winner of the Act 1 or 2 duel. |
+| `RewardEarned(act)` | Grant a full elite reward: gold, a relic and a card choice. Raised by `Continue()`, only for the winner of the Act 1 or 2 duel. |
 | `OpponentUnresponsive(turn)` | Tell the player. The match goes on. |
 | `MatchEnded(result)` | Show `Verdict` and `Reason`. Stop calling the duel session. |
 
@@ -41,17 +41,17 @@ Phases: `NotStarted, Lobby, InRun, WaitingAtBoss, DuelStarting, Dueling, DuelFin
 
 * **Duel HP.** Each duel starts at each player's max HP at the time they beat the boss. Both loadouts are exchanged with the "act finished" message. Duel damage is never written to the run.
 * **Act 1 and 2.** Winner gets `RewardEarned`. A draw gives nothing.
-* **Act 3.** The winner wins the match. On a draw the duel does not end: `Duel.TiebreakerPending` is true, the turn result is shown, and the next `Duel.Continue()` starts one more turn with both at max HP (`Duel.IsTiebreaker`: the game puts the whole deck in hand). More HP wins; equal HP draws the match.
+* **Act 3.** The winner wins the match. On a draw the duel does not end: `Duel.TiebreakerPending` is true, the turn result is shown, and the next `Duel.Continue()` starts one more turn with both at max HP (`Duel.IsTiebreaker`: the game puts the whole deck in hand, with normal energy). More HP wins; equal HP draws the match.
   While the tiebreaker is pending, `Duel.Outcome` is `Ongoing` although `LastResult.Outcome` is `Draw`.
 * **Death in the run.** Both dead: further act, then floor, wins; same floor draws. One dead: the survivor wins on reaching a later floor, or on beating the boss on the death floor. Until then the dead player is `Spectating`.
   A survivor who is behind a dead opponent skips the duel for any act the opponent did not get past; no reward.
-* **Disconnect.** After the match started, the side still running wins by `Forfeit`. Before that, the match is `Abandoned`. `Forfeit()` is a loss for the caller and a win for the opponent. A result already decided never changes.
-  A game that hung past the 20 s link timeout and then resumes records a loss, so both sides agree.
-* **Desync.** `Abandoned`, no winner.
+* **Quitting.** `Forfeit()`, or disposing the match while it is running, is a loss for the caller and a win for the opponent (`Forfeit`). Before the match starts it is `Abandoned`.
+* **Lost connection.** A link that drops with nobody quitting, including a game that crashed or hung past the 20 s link timeout, is `Abandoned` with reason `ConnectionLost`: no winner on either side. A result already decided never changes.
+* **Desync.** `Abandoned`, no winner, on both sides.
 
 ## Limits
 
-* There is no server, so if the link itself breaks, both sides record a win.
+* There is no server. If the link breaks while the deciding message is still in flight, one side can have the result while the other has `ConnectionLost`.
 * `Tick()` must be called every frame, including on loading screens: 20 s of silence counts as a lost connection.
 * `OpponentUnresponsive` does not forfeit anyone (slow animations on their side could trigger it).
 
@@ -59,4 +59,5 @@ Phases: `NotStarted, Lobby, InRun, WaitingAtBoss, DuelStarting, Dueling, DuelFin
 
 * NetLink: `FinishAct` takes an optional opaque `loadout`, exposed as `Opponent.Loadout`. Progress in a new act now clears `Opponent.ActFinished` (before, a later `FinishAct` could start a duel before the opponent had beaten that boss).
 * `NetDuelSession`: optional `tiebreakOnDraw`; reveals from other acts are ignored (before, the act 1 session threw when act 2 was revealed); `Detach()` unsubscribes a finished duel.
-* NetLink sends `Bye("link timeout")` before dropping a silent peer.
+* NetLink: a turn's state hashes are compared even if a side has already started the next turn (before, such a desync went unnoticed).
+* NetLink: `Leave(reason)`, `IsLinkOpen`, and a duel result only counts if it could still be sent.

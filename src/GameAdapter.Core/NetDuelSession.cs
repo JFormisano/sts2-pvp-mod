@@ -174,7 +174,8 @@ public sealed class NetDuelSession : IAdapterSession
 
     private void Finish(DuelOutcome o)
     {
-        _net.ReportDuelResult(ResultString(o));
+        // After a desync or a lost link there is nobody to agree the result with.
+        if (_net.Phase is not (SessionPhase.Desynced or SessionPhase.Disconnected)) _net.ReportDuelResult(ResultString(o));
         SetPhase(AdapterPhase.Over);
         DuelEnded?.Invoke(o);
     }
