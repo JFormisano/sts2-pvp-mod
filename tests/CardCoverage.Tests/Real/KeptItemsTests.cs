@@ -88,8 +88,8 @@ public class KeptItemsTests : RealPlays
         Assert.Equal(20, d.State[0].Block);
     }
 
-    // PROPOSED by the builder, awaiting Jacob: a doomed opponent's attacks don't land.
-    [Fact, Trait("Rules", "Proposed")] public void Undying_Sigil_stops_a_doomed_opponents_attack()
+    // Agreed by Jacob 2026-12-21: a doomed opponent's attacks that turn do not land.
+    [Fact] public void Undying_Sigil_stops_a_doomed_opponents_attack()
     {
         var d = New(); d.State[1].Hp = 10; d.State[1].Set(Powers.Doom, 10);
         var r = d.ResolveTurn(Relics(1, "UNDYING_SIGIL"), new[] { Strike });
