@@ -21,6 +21,7 @@ internal static class DuelSetup
         var slot = state.Enemies.FirstOrDefault()?.SlotName;
         var opp = state.CreateCreature(ModelDb.Monster<DuelOpponentMonster>().ToMutable(), CombatSide.Enemy, slot);
         var oldEnemies = state.Enemies.Where(e => e != opp).ToList();
+        state.AddCreature(opp); // CreateCreature only attaches; the combat state must contain it before CombatManager sees it
         CombatManager.Instance.AddCreature(opp);
         NCombatRoom.Instance!.AddCreature(opp);
         foreach (var e in oldEnemies)
@@ -28,7 +29,7 @@ internal static class DuelSetup
             var node = NCombatRoom.Instance.GetCreatureNode(e);
             state.RemoveCreature(e);
             CombatManager.Instance.RemoveCreature(e);
-            if (node != null) NCombatRoom.Instance.RemoveCreatureNode(node);
+            if (node != null) { NCombatRoom.Instance.RemoveCreatureNode(node); node.Visible = false; }
         }
         DuelBridge.Opponent = opp;
         FrameHook.Install();

@@ -11,6 +11,8 @@ public sealed class CommandMapper : ICommandMapper
         ["DieForYou"] = Powers.DieForYou, ["Barricade"] = Powers.Barricade,
         ["Metallicize"] = Powers.Metallicize, ["Plating"] = Powers.Plating, ["BlockNextTurn"] = Powers.BlockNextTurn,
         ["Intangible"] = Powers.Intangible, ["Buffer"] = Powers.Buffer, ["Thorns"] = Powers.Thorns, ["Vigor"] = Powers.Vigor,
+        ["DemonForm"] = Powers.DemonForm, ["Ritual"] = Powers.Ritual, ["NoxiousFumes"] = Powers.NoxiousFumes,
+        ["WraithForm"] = Powers.WraithForm, ["FlexPotion"] = Powers.FlexPotion,
     };
 
     /// <summary>

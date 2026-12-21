@@ -9,8 +9,10 @@ Known gaps (do not fail the run for these, but note what you see): no handoff co
 Set the variable, start the game with the mod, start a normal run and enter any combat. Optional: `STS2PVP_HP=40` for shorter duels (default 80).
 
 Start
+- [ ] The game is on the stable branch (v0.111.1), not public beta, and the mod is turned on.
 - [ ] Log shows `Sts2Pvp loaded`, then the duel starting. No exception in the log.
-- [ ] The encounter's own enemies are gone and one opponent proxy stands on the enemy side.
+- [ ] Entering combat does not log "CombatState must already contain creature".
+- [ ] The encounter's own enemies are gone (no leftover model on screen) and one opponent proxy stands on the enemy side.
 - [ ] You and the proxy both show the same max HP (80, or the `STS2PVP_HP` value). The proxy's intent is hidden.
 - [ ] Your normal hand, 3 energy and deck work as in a normal combat.
 
@@ -20,6 +22,7 @@ Planning (now vs later)
 - [ ] Cards that draw or give energy change hand and energy immediately.
 - [ ] Use a damage potion: its damage shows in the preview like a card and is dealt at resolution in play order. A debuff potion (Vulnerable) does the same. Potions cost no energy.
 - [ ] A card you play is not shown to the opponent in any way (there is nothing to show for a bot, so check the log only has your own plays).
+- [ ] Queue lethal damage on the proxy (or take self damage past your HP): the preview stops at 1 HP and nobody dies until the turn resolves.
 
 Resolution
 - [ ] End turn: the proxy's move runs, then both HP bars and block settle on the numbers in the `[duel] RESOLVED` line. The numbers on screen equal the log line.

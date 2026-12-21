@@ -33,7 +33,7 @@ namespace Sts2Pvp.DuelCore
     }
 
     /// <summary>Gain block (step 1). Amount + Dexterity, x Frail multiplier, floored, min 0.</summary>
-    public sealed record GainBlock(int Amount) : Effect
+    public sealed record GainBlock(int Amount, bool Unpowered = false) : Effect
     {
         public override Timing Timing => Timing.Later;
         public override Phase Phase => Phase.Block;
@@ -46,7 +46,9 @@ namespace Sts2Pvp.DuelCore
         DamageTarget Target = DamageTarget.Opponent,
         bool Unblockable = false,
         DamageSource Source = DamageSource.Fixed,
-        int StrengthMultiplier = 1) : Effect
+        int StrengthMultiplier = 1,
+        // Relic damage: ignores Strength, Weak, Vulnerable, Vigor and Thorns.
+        bool Unpowered = false) : Effect
     {
         public override Timing Timing => Timing.Later;
         public override Phase Phase => Phase.Chain;
@@ -84,6 +86,8 @@ namespace Sts2Pvp.DuelCore
     public sealed record Play(string Label, IReadOnlyList<Effect> Effects)
     {
         public Play(string label, params Effect[] effects) : this(label, (IReadOnlyList<Effect>)effects) { }
+        /// <summary>A turn-start trigger (relic): its self effects apply before the block step.</summary>
+        public bool TurnStart { get; init; }
     }
 
     /// <summary>Ready-made primitives for common cards. Handy for tests; the real card data comes from the adapter.</summary>

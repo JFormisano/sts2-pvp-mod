@@ -35,6 +35,17 @@ namespace Sts2Pvp.DuelCore
         /// <summary>M3: the owner's next attack deals this much extra damage (first hit), then it is spent.</summary>
         public const string Vigor = "Vigor";
 
+        /// <summary>M3 per-turn: the owner gains this much Strength at the start of each turn.</summary>
+        public const string DemonForm = "DemonForm";
+        /// <summary>M3 per-turn: like DemonForm.</summary>
+        public const string Ritual = "Ritual";
+        /// <summary>M3 per-turn: the opponent gains this much Poison at the start of each turn (after that turn's tick).</summary>
+        public const string NoxiousFumes = "NoxiousFumes";
+        /// <summary>M3 per-turn: the owner loses this much Dexterity at the start of each turn.</summary>
+        public const string WraithForm = "WraithForm";
+        /// <summary>M3: Strength that is taken away again at the end of the turn.</summary>
+        public const string FlexPotion = "FlexPotion";
+
         /// <summary>Debuffs that count down by 1 at end of turn.</summary>
         public static bool IsDurationDebuff(string power) =>
             power == Vulnerable || power == Weak || power == Frail;
