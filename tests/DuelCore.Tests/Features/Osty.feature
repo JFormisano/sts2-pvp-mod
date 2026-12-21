@@ -25,12 +25,25 @@ Feature: Osty
     Then Osty has 19 HP
     And Alice has 80 HP
 
-  Scenario: Area attack hits both Alice and Osty
+  Scenario: Area attack hits Osty directly and Alice's share is soaked by Osty too
     Given Bob plays an area attack for 5 damage on Alice's side
     When both players end turn
-    # Both are hit. Whether the Necrobinder's share is then redirected to Osty is an open rule question,
-    # so only the invariants are asserted: Osty takes at least its own share, Alice is not hit for more than 5.
-    Then Osty has at most 15 HP
+    Then Osty has 10 HP
+    And Alice has 80 HP
+
+  Scenario: Area attack - Alice's block is spent before her share is redirected
+    Given Alice plays Defend on herself
+    And Bob plays an area attack for 5 damage on Alice's side
+    When both players end turn
+    Then Osty has 15 HP
+    And Alice has 80 HP
+
+  Scenario: Area attack that kills Osty does not spill over to Alice
+    Given Osty has 6 HP
+    And Bob plays an area attack for 5 damage on Alice's side
+    When both players end turn
+    Then Osty is dead
+    And Alice has 80 HP
 
   Scenario: Osty cannot soak damage that Alice's block already absorbed fully
     Given Alice plays Defend on herself
