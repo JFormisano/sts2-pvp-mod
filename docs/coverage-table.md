@@ -15,13 +15,13 @@
 | DRAMATIC_ENTRANCE | Card | Colorless | Full | cost 0, Attack, target AllEnemies; keywords: Exhaust, Innate |
 | ENTROPY | Card | Colorless | Unsupported | cost 1, Power, target Self; keywords: Innate; ENTROPY: power 'EntropyPower' is not modelled in duels and was ignored |
 | EQUILIBRIUM | Card | Colorless | Full | cost 2, Skill, target Self; keywords: Retain |
-| ETERNAL_ARMOR | Card | Colorless | Full | cost 3, Power, target Self; some amounts are computed at play time and shown as 0 |
+| ETERNAL_ARMOR | Card | Colorless | Full | cost 3, Power, target Self |
 | FASTEN | Card | Colorless | Unsupported | cost 1, Power, target Self; FASTEN: power 'FastenPower' is not modelled in duels and was ignored |
 | FINESSE | Card | Colorless | Full | cost 0, Skill, target Self |
-| FISTICUFFS | Card | Colorless | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
+| FISTICUFFS | Card | Colorless | Full | cost 1, Attack, target AnyEnemy; Damage 7, then gain block equal to the damage dealt including overkill (amount computed) |
 | FLASH_OF_STEEL | Card | Colorless | Full | cost 0, Attack, target AnyEnemy |
-| GANG_UP | Card | Colorless | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
-| GOLD_AXE | Card | Colorless | Full | cost 1, Attack, target AnyEnemy; keywords: Retain; some amounts are computed at play time and shown as 0 |
+| GANG_UP | Card | Colorless | Full | cost 1, Attack, target AnyEnemy; formula: 5 + 5 per hit the target took this turn from an ally of yours (not from you) |
+| GOLD_AXE | Card | Colorless | Full | cost 1, Attack, target AnyEnemy; keywords: Retain; formula: 0 + 1 per card played so far this combat |
 | HAND_OF_GREED | Card | Colorless | Full | cost 2, Attack, target AnyEnemy |
 | HIDDEN_GEM | Card | Colorless | Full | cost 1, Skill, target Self; keywords: Unplayable; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | HUDDLE_UP | Card | Colorless | Full | cost 1, Skill, target AllAllies; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) |
@@ -29,25 +29,25 @@
 | INTERCEPT | Card | Colorless | Partial | cost 1, Skill, target AnyAlly; INTERCEPT: power 'CoveredPower' is not modelled in duels and was ignored |
 | JACK_OF_ALL_TRADES | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Exhaust |
 | JACKPOT | Card | Colorless | Full | cost 3, Attack, target AnyEnemy |
-| KNOCKDOWN | Card | Colorless | Partial | cost 3, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0; KNOCKDOWN: power 'KnockdownPower' is not modelled in duels and was ignored |
+| KNOCKDOWN | Card | Colorless | Partial | cost 3, Attack, target AnyEnemy; KNOCKDOWN: power 'KnockdownPower' is not modelled in duels and was ignored |
 | LIFT | Card | Colorless | Full | cost 1, Skill, target AnyAlly |
 | MASTER_OF_STRATEGY | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Exhaust |
 | MAYHEM | Card | Colorless | Unsupported | cost 2, Power, target Self; MAYHEM: power 'MayhemPower' is not modelled in duels and was ignored |
-| MIMIC | Card | Colorless | Full | cost 1, Skill, target AnyAlly; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
-| MIND_BLAST | Card | Colorless | Full | cost 1, Attack, target AnyEnemy; keywords: Innate; some amounts are computed at play time and shown as 0 |
+| MIMIC | Card | Colorless | Full | cost 1, Skill, target AnyAlly; keywords: Exhaust; formula: 0 + 1 per point of the target's current block, gained as your block |
+| MIND_BLAST | Card | Colorless | Full | cost 1, Attack, target AnyEnemy; keywords: Innate; formula: 0 + 1 per card in your draw pile |
 | NOSTALGIA | Card | Colorless | Unsupported | cost 1, Power, target Self; NOSTALGIA: power 'NostalgiaPower' is not modelled in duels and was ignored |
-| OMNISLICE | Card | Colorless | Full | cost 0, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
+| OMNISLICE | Card | Colorless | Full | cost 0, Attack, target AnyEnemy; Damage 8 to the target, then the same damage (including overkill) to the target's teammates as unpowered damage; in a 1v1 duel only the first part applies |
 | PANACHE | Card | Colorless | Unsupported | cost 0, Power, target Self; PANACHE: power 'PanachePower' is not modelled in duels and was ignored |
 | PANIC_BUTTON | Card | Colorless | Partial | cost 0, Skill, target Self; keywords: Exhaust; PANIC_BUTTON: power 'NoBlockPower' is not modelled in duels and was ignored |
-| PREP_TIME | Card | Colorless | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; PREP_TIME: power 'PrepTimePower' is not modelled in duels and was ignored |
+| PREP_TIME | Card | Colorless | Unsupported | cost 1, Power, target Self; PREP_TIME: power 'PrepTimePower' is not modelled in duels and was ignored |
 | PRODUCTION | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Exhaust |
-| PROLONG | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
+| PROLONG | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Exhaust; Apply Block Next Turn equal to your current block; amount computed |
 | PROWESS | Card | Colorless | Full | cost 1, Power, target Self |
 | PURITY | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Retain, Exhaust |
 | RALLY | Card | Colorless | Full | cost 2, Skill, target AllAllies |
-| REND | Card | Colorless | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
+| REND | Card | Colorless | Full | cost 1, Attack, target AnyEnemy; formula: 10 + 5 per power on the target that counts (debuff-type powers) |
 | RESTLESSNESS | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Retain; some amounts are computed at play time and shown as 0 |
-| ROLLING_BOULDER | Card | Colorless | Unsupported | cost 3, Power, target Self; some amounts are computed at play time and shown as 0; ROLLING_BOULDER: power 'RollingBoulderPower' is not modelled in duels and was ignored |
+| ROLLING_BOULDER | Card | Colorless | Unsupported | cost 3, Power, target Self; ROLLING_BOULDER: power 'RollingBoulderPower' is not modelled in duels and was ignored |
 | SALVO | Card | Colorless | Full | cost 1, Attack, target AnyEnemy; keywords: Retain |
 | SCRAWL | Card | Colorless | Full | cost 1, Skill, target Self; keywords: Exhaust, Retain; some amounts are computed at play time and shown as 0 |
 | SECRET_TECHNIQUE | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) |
@@ -88,10 +88,10 @@
 | BALL_LIGHTNING | Card | Defect | Full | cost 1, Attack, target AnyEnemy |
 | BARRAGE | Card | Defect | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
 | BEAM_CELL | Card | Defect | Full | cost 0, Attack, target AnyEnemy |
-| BIASED_COGNITION | Card | Defect | Full | cost 1, Power, target Self; some amounts are computed at play time and shown as 0 |
+| BIASED_COGNITION | Card | Defect | Full | cost 1, Power, target Self |
 | BOOST_AWAY | Card | Defect | Full | cost 0, Skill, target Self |
 | BOOT_SEQUENCE | Card | Defect | Full | cost 0, Skill, target Self; keywords: Innate, Exhaust |
-| BUFFER | Card | Defect | Full | cost 2, Power, target Self; some amounts are computed at play time and shown as 0 |
+| BUFFER | Card | Defect | Full | cost 2, Power, target Self |
 | BULK_UP | Card | Defect | Full | cost 2, Power, target Self |
 | CAPACITOR | Card | Defect | Full | cost 1, Power, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | CHAOS | Card | Defect | Full | cost 1, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) |
@@ -101,40 +101,40 @@
 | COLD_SNAP | Card | Defect | Full | cost 1, Attack, target AnyEnemy |
 | COMPACT | Card | Defect | Full | cost 1, Skill, target Self |
 | COMPILE_DRIVER | Card | Defect | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
-| CONSUMING_SHADOW | Card | Defect | Unsupported | cost 2, Power, target Self; some amounts are computed at play time and shown as 0; CONSUMING_SHADOW: power 'ConsumingShadowPower' is not modelled in duels and was ignored |
-| COOLANT | Card | Defect | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; COOLANT: power 'CoolantPower' is not modelled in duels and was ignored |
+| CONSUMING_SHADOW | Card | Defect | Unsupported | cost 2, Power, target Self; CONSUMING_SHADOW: power 'ConsumingShadowPower' is not modelled in duels and was ignored |
+| COOLANT | Card | Defect | Unsupported | cost 1, Power, target Self; COOLANT: power 'CoolantPower' is not modelled in duels and was ignored |
 | COOLHEADED | Card | Defect | Full | cost 1, Skill, target Self |
 | CREATIVE_AI | Card | Defect | Unsupported | cost 3, Power, target Self; CREATIVE_AI: power 'CreativeAiPower' is not modelled in duels and was ignored |
 | DARKNESS | Card | Defect | Full | cost 1, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | DEFEND_DEFECT | Card | Defect | Full | cost 1, Skill, target Self |
-| DEFRAGMENT | Card | Defect | Full | cost 1, Power, target Self; some amounts are computed at play time and shown as 0 |
+| DEFRAGMENT | Card | Defect | Full | cost 1, Power, target Self |
 | DOUBLE_ENERGY | Card | Defect | Full | cost 1, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
 | DUALCAST | Card | Defect | Full | cost 1, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | ECHO_FORM | Card | Defect | Unsupported | cost 3, Power, target Self; keywords: Ethereal; ECHO_FORM: power 'EchoFormPower' is not modelled in duels and was ignored |
 | ENERGY_SURGE | Card | Defect | Full | cost 1, Skill, target AllAllies; keywords: Exhaust |
-| FERAL | Card | Defect | Unsupported | cost 2, Power, target Self; some amounts are computed at play time and shown as 0; FERAL: power 'FeralPower' is not modelled in duels and was ignored |
+| FERAL | Card | Defect | Unsupported | cost 2, Power, target Self; FERAL: power 'FeralPower' is not modelled in duels and was ignored |
 | FIGHT_THROUGH | Card | Defect | Full | cost 1, Skill, target Self |
 | FLAK_CANNON | Card | Defect | Full | cost 2, Attack, target RandomEnemy; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
-| FOCUSED_STRIKE | Card | Defect | Partial | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0; FOCUSED_STRIKE: power 'FocusedStrikePower' is not modelled in duels and was ignored |
+| FOCUSED_STRIKE | Card | Defect | Partial | cost 1, Attack, target AnyEnemy; FOCUSED_STRIKE: power 'FocusedStrikePower' is not modelled in duels and was ignored |
 | FTL | Card | Defect | Full | cost 0, Attack, target AnyEnemy |
 | FUSION | Card | Defect | Full | cost 1, Skill, target Self; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) |
-| GENETIC_ALGORITHM | Card | Defect | Full | cost 1, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
+| GENETIC_ALGORITHM | Card | Defect | Full | cost 1, Skill, target Self; keywords: Exhaust; Gain block equal to this card's current block, which starts at 1 and grows permanently by 3 each time it is played |
 | GLACIER | Card | Defect | Full | cost 2, Skill, target Self |
 | GLASSWORK | Card | Defect | Full | cost 1, Skill, target Self |
 | GO_FOR_THE_EYES | Card | Defect | Full | cost 0, Attack, target AnyEnemy |
 | GUNK_UP | Card | Defect | Full | cost 1, Attack, target AnyEnemy |
-| HAILSTORM | Card | Defect | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; HAILSTORM: power 'HailstormPower' is not modelled in duels and was ignored |
+| HAILSTORM | Card | Defect | Unsupported | cost 1, Power, target Self; HAILSTORM: power 'HailstormPower' is not modelled in duels and was ignored |
 | HELIX_DRILL | Card | Defect | Full | cost 0, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
 | HIBERNATE | Card | Defect | Unsupported | cost 2, Skill, target Self; HIBERNATE: power 'HibernatePower' is not modelled in duels and was ignored |
 | HOLOGRAM | Card | Defect | Full | cost 1, Skill, target Self; keywords: Exhaust |
-| HOTFIX | Card | Defect | Unsupported | cost 0, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0; HOTFIX: power 'HotfixPower' is not modelled in duels and was ignored |
-| HYPERBEAM | Card | Defect | Partial | cost 2, Attack, target AllEnemies; some amounts are computed at play time and shown as 0; HYPERBEAM: power 'HyperbeamFocusDownPower' is not modelled in duels and was ignored |
+| HOTFIX | Card | Defect | Unsupported | cost 0, Skill, target Self; keywords: Exhaust; HOTFIX: power 'HotfixPower' is not modelled in duels and was ignored |
+| HYPERBEAM | Card | Defect | Partial | cost 2, Attack, target AllEnemies; HYPERBEAM: power 'HyperbeamFocusDownPower' is not modelled in duels and was ignored |
 | ICE_LANCE | Card | Defect | Full | cost 3, Attack, target AnyEnemy |
 | IGNITION | Card | Defect | Full | cost 1, Skill, target AnyAlly; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) |
-| IMITATION_LEARNING | Card | Defect | Unsupported | cost 1, Skill, target AnyAlly; keywords: Exhaust; some amounts are computed at play time and shown as 0; IMITATION_LEARNING: power 'ImitationLearningPower' is not modelled in duels and was ignored |
-| ITERATION | Card | Defect | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; ITERATION: power 'IterationPower' is not modelled in duels and was ignored |
+| IMITATION_LEARNING | Card | Defect | Unsupported | cost 1, Skill, target AnyAlly; keywords: Exhaust; IMITATION_LEARNING: power 'ImitationLearningPower' is not modelled in duels and was ignored |
+| ITERATION | Card | Defect | Unsupported | cost 1, Power, target Self; ITERATION: power 'IterationPower' is not modelled in duels and was ignored |
 | LEAP | Card | Defect | Full | cost 1, Skill, target Self |
-| LIGHTNING_ROD | Card | Defect | Partial | cost 1, Skill, target Self; some amounts are computed at play time and shown as 0; LIGHTNING_ROD: power 'LightningRodPower' is not modelled in duels and was ignored |
+| LIGHTNING_ROD | Card | Defect | Partial | cost 1, Skill, target Self; LIGHTNING_ROD: power 'LightningRodPower' is not modelled in duels and was ignored |
 | LOOP | Card | Defect | Unsupported | cost 1, Power, target Self; LOOP: power 'LoopPower' is not modelled in duels and was ignored |
 | MACHINE_LEARNING | Card | Defect | Unsupported | cost 1, Power, target Self; keywords: Innate; MACHINE_LEARNING: power 'MachineLearningPower' is not modelled in duels and was ignored |
 | METEOR_STRIKE | Card | Defect | Full | cost 5, Attack, target AnyEnemy |
@@ -142,7 +142,7 @@
 | MOMENTUM_STRIKE | Card | Defect | Full | cost 1, Attack, target AnyEnemy |
 | MULTI_CAST | Card | Defect | Full | cost 0, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | NULL | Card | Defect | Full | cost 2, Attack, target AnyEnemy |
-| ONE_FOR_ALL | Card | Defect | Unsupported | cost 1, Power, target AllAllies; some amounts are computed at play time and shown as 0; ONE_FOR_ALL: power 'OneForAllPower' is not modelled in duels and was ignored |
+| ONE_FOR_ALL | Card | Defect | Unsupported | cost 1, Power, target AllAllies; ONE_FOR_ALL: power 'OneForAllPower' is not modelled in duels and was ignored |
 | OVERCLOCK | Card | Defect | Full | cost 0, Skill, target Self |
 | QUADCAST | Card | Defect | Full | cost 1, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | RAINBOW | Card | Defect | Full | cost 2, Skill, target Self; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) |
@@ -153,21 +153,21 @@
 | SCRAPE | Card | Defect | Full | cost 1, Attack, target AnyEnemy |
 | SHADOW_SHIELD | Card | Defect | Full | cost 2, Skill, target Self |
 | SHATTER | Card | Defect | Full | cost 1, Attack, target AllEnemies; keywords: Exhaust |
-| SIGNAL_BOOST | Card | Defect | Unsupported | cost 1, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0; SIGNAL_BOOST: power 'SignalBoostPower' is not modelled in duels and was ignored |
+| SIGNAL_BOOST | Card | Defect | Unsupported | cost 1, Skill, target Self; keywords: Exhaust; SIGNAL_BOOST: power 'SignalBoostPower' is not modelled in duels and was ignored |
 | SKIM | Card | Defect | Full | cost 1, Skill, target Self |
-| SMOKESTACK | Card | Defect | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; SMOKESTACK: power 'SmokestackPower' is not modelled in duels and was ignored |
-| SPINNER | Card | Defect | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; SPINNER: power 'SpinnerPower' is not modelled in duels and was ignored |
-| STORM | Card | Defect | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; STORM: power 'StormPower' is not modelled in duels and was ignored |
+| SMOKESTACK | Card | Defect | Unsupported | cost 1, Power, target Self; SMOKESTACK: power 'SmokestackPower' is not modelled in duels and was ignored |
+| SPINNER | Card | Defect | Unsupported | cost 1, Power, target Self; SPINNER: power 'SpinnerPower' is not modelled in duels and was ignored |
+| STORM | Card | Defect | Unsupported | cost 1, Power, target Self; STORM: power 'StormPower' is not modelled in duels and was ignored |
 | STRIKE_DEFECT | Card | Defect | Full | cost 1, Attack, target AnyEnemy |
 | SUBROUTINE | Card | Defect | Unsupported | cost 1, Power, target Self; SUBROUTINE: power 'SubroutinePower' is not modelled in duels and was ignored |
 | SUNDER | Card | Defect | Full | cost 3, Attack, target AnyEnemy |
 | SUPERCRITICAL | Card | Defect | Full | cost 0, Skill, target Self; keywords: Exhaust |
 | SWEEPING_BEAM | Card | Defect | Full | cost 1, Attack, target AllEnemies |
-| SYNCHRONIZE | Card | Defect | Unsupported | cost 1, Skill, target Self; some amounts are computed at play time and shown as 0; SYNCHRONIZE: power 'SynchronizePower' is not modelled in duels and was ignored |
+| SYNCHRONIZE | Card | Defect | Unsupported | cost 1, Skill, target Self; Applies Synchronize to you: formula 0 + 1 per distinct orb type in your orb queue (amount computed); SYNCHRONIZE: power 'SynchronizePower' is not modelled in duels and was ignored |
 | SYNTHESIS | Card | Defect | Partial | cost 2, Attack, target AnyEnemy; SYNTHESIS: power 'FreePowerPower' is not modelled in duels and was ignored |
 | TEMPEST | Card | Defect | Full | cost 0, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | TESLA_COIL | Card | Defect | Full | cost 0, Attack, target AnyEnemy |
-| THUNDER | Card | Defect | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; THUNDER: power 'ThunderPower' is not modelled in duels and was ignored |
+| THUNDER | Card | Defect | Unsupported | cost 1, Power, target Self; THUNDER: power 'ThunderPower' is not modelled in duels and was ignored |
 | TRASH_TO_TREASURE | Card | Defect | Unsupported | cost 1, Power, target Self; TRASH_TO_TREASURE: power 'TrashToTreasurePower' is not modelled in duels and was ignored |
 | TURBO | Card | Defect | Full | cost 0, Skill, target Self |
 | UPROAR | Card | Defect | Full | cost 2, Attack, target AnyEnemy; keywords: Unplayable |
@@ -177,15 +177,15 @@
 | DEPRECATED_CARD | Card | Deprecated | Full | cost 0, Status, target None; keywords: Exhaust |
 | ABUNDANCE | Card | Event | Full | cost 1, Skill, target Self; keywords: Exhaust |
 | APOTHEOSIS | Card | Event | Full | cost 2, Skill, target Self; keywords: Exhaust, Innate; no board effect (own hand/deck changes the game applies itself, or unplayable) |
-| APPARITION | Card | Event | Full | cost 1, Skill, target Self; keywords: Ethereal, Exhaust; some amounts are computed at play time and shown as 0 |
+| APPARITION | Card | Event | Full | cost 1, Skill, target Self; keywords: Ethereal, Exhaust |
 | BRIGHTEST_FLAME | Card | Event | Full | cost 0, Skill, target Self |
 | BYRD_SWOOP | Card | Event | Full | cost 0, Attack, target AnyEnemy |
-| CALTROPS | Card | Event | Full | cost 1, Power, target Self; some amounts are computed at play time and shown as 0 |
+| CALTROPS | Card | Event | Full | cost 1, Power, target Self |
 | CLASH | Card | Event | Full | cost 0, Attack, target AnyEnemy |
 | DISTRACTION | Card | Event | Full | cost 1, Skill, target Self; keywords: Exhaust |
 | DUAL_WIELD | Card | Event | Full | cost 1, Skill, target Self |
 | ENLIGHTENMENT | Card | Event | Full | cost 0, Skill, target Self; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) |
-| ENTRENCH | Card | Event | Full | cost 2, Skill, target Self; some amounts are computed at play time and shown as 0 |
+| ENTRENCH | Card | Event | Full | cost 2, Skill, target Self; Gains block equal to your current block (doubles it); amount computed |
 | EXTERMINATE | Card | Event | Full | cost 1, Attack, target AllEnemies |
 | FEEDING_FRENZY | Card | Event | Unsupported | cost 0, Skill, target Self; FEEDING_FRENZY: power 'FeedingFrenzyPower' is not modelled in duels and was ignored |
 | HELLO_WORLD | Card | Event | Unsupported | cost 1, Power, target Self; keywords: Innate; HELLO_WORLD: power 'HelloWorldPower' is not modelled in duels and was ignored |
@@ -199,14 +199,14 @@
 | RELAX | Card | Event | Full | cost 3, Skill, target Self; keywords: Exhaust |
 | RIP_AND_TEAR | Card | Event | Full | cost 1, Attack, target RandomEnemy |
 | SQUASH | Card | Event | Full | cost 1, Attack, target AnyEnemy |
-| STACK | Card | Event | Full | cost 1, Skill, target Self; some amounts are computed at play time and shown as 0 |
+| STACK | Card | Event | Full | cost 1, Skill, target Self; formula: 0 + 1 per card in your discard pile, gained as block |
 | TORIC_TOUGHNESS | Card | Event | Partial | cost 2, Skill, target Self; TORIC_TOUGHNESS: power 'ToricToughnessPower' is not modelled in duels and was ignored |
 | WHISTLE | Card | Event | Full | cost 2, Attack, target AnyEnemy; keywords: Exhaust |
 | WISH | Card | Event | Full | cost 0, Skill, target Self; keywords: Exhaust, Retain; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | AGGRESSION | Card | Ironclad | Unsupported | cost 1, Power, target Self; keywords: Innate; AGGRESSION: power 'AggressionPower' is not modelled in duels and was ignored |
 | ANGER | Card | Ironclad | Full | cost 0, Attack, target AnyEnemy |
 | ARMAMENTS | Card | Ironclad | Full | cost 1, Skill, target Self |
-| ASHEN_STRIKE | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
+| ASHEN_STRIKE | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy; keywords: Exhaust; formula: 6 + 3 per card in your exhaust pile |
 | BARRICADE | Card | Ironclad | Full | cost 3, Power, target Self |
 | BASH | Card | Ironclad | Full | cost 2, Attack, target AnyEnemy |
 | BATTLE_TRANCE | Card | Ironclad | Full | cost 0, Skill, target Self |
@@ -214,32 +214,32 @@
 | BLOOD_WALL | Card | Ironclad | Full | cost 2, Skill, target Self |
 | BLOODLETTING | Card | Ironclad | Full | cost 0, Skill, target Self |
 | BLUDGEON | Card | Ironclad | Full | cost 3, Attack, target AnyEnemy |
-| BODY_SLAM | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
+| BODY_SLAM | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy; formula: 0 + 1 per point of your current block |
 | BRAND | Card | Ironclad | Full | cost 0, Skill, target Self; keywords: Exhaust |
 | BREAK | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy |
 | BREAKTHROUGH | Card | Ironclad | Full | cost 1, Attack, target AllEnemies |
-| BULLY | Card | Ironclad | Full | cost 0, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
+| BULLY | Card | Ironclad | Full | cost 0, Attack, target AnyEnemy; formula: 4 + 2 per Vulnerable stack on the target |
 | BURNING_PACT | Card | Ironclad | Full | cost 1, Skill, target Self; keywords: Exhaust |
 | CASCADE | Card | Ironclad | Full | cost -1, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | CINDER | Card | Ironclad | Full | cost 2, Attack, target AnyEnemy; keywords: Exhaust |
 | COLOSSUS | Card | Ironclad | Partial | cost 1, Skill, target Self; COLOSSUS: power 'ColossusPower' is not modelled in duels and was ignored |
 | CONFLAGRATION | Card | Ironclad | Full | cost 1, Attack, target AllEnemies |
 | CORRUPTION | Card | Ironclad | Unsupported | cost 3, Power, target Self; keywords: Exhaust; CORRUPTION: power 'CorruptionPower' is not modelled in duels and was ignored |
-| CRIMSON_MANTLE | Card | Ironclad | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; CRIMSON_MANTLE: power 'CrimsonMantlePower' is not modelled in duels and was ignored |
-| CRUELTY | Card | Ironclad | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; CRUELTY: power 'CrueltyPower' is not modelled in duels and was ignored |
+| CRIMSON_MANTLE | Card | Ironclad | Unsupported | cost 1, Power, target Self; CRIMSON_MANTLE: power 'CrimsonMantlePower' is not modelled in duels and was ignored |
+| CRUELTY | Card | Ironclad | Unsupported | cost 1, Power, target Self; CRUELTY: power 'CrueltyPower' is not modelled in duels and was ignored |
 | DARK_EMBRACE | Card | Ironclad | Unsupported | cost 2, Power, target Self; keywords: Exhaust; DARK_EMBRACE: power 'DarkEmbracePower' is not modelled in duels and was ignored |
 | DEFEND_IRONCLAD | Card | Ironclad | Full | cost 1, Skill, target Self |
-| DEMON_FORM | Card | Ironclad | Unsupported | cost 3, Power, target Self; some amounts are computed at play time and shown as 0; DEMON_FORM: power 'DemonFormPower' is not modelled in duels and was ignored |
-| DEMONIC_SHIELD | Card | Ironclad | Full | cost 0, Skill, target AnyAlly; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
+| DEMON_FORM | Card | Ironclad | Full | cost 3, Power, target Self |
+| DEMONIC_SHIELD | Card | Ironclad | Full | cost 0, Skill, target AnyAlly; keywords: Exhaust; Lose 1 HP (unblockable), then the target gains block equal to its current block (formula: 0 + 1 per point of its current block) |
 | DISMANTLE | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
-| DOMINATE | Card | Ironclad | Full | cost 1, Skill, target AnyEnemy; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
+| DOMINATE | Card | Ironclad | Full | cost 1, Skill, target AnyEnemy; keywords: Exhaust; Apply 1 Vulnerable to the target, then gain Strength equal to the target's total Vulnerable stacks (amount computed) |
 | DRUM_OF_BATTLE | Card | Ironclad | Full | cost 1, Skill, target Self; keywords: Exhaust |
 | EVIL_EYE | Card | Ironclad | Full | cost 1, Skill, target Self; keywords: Exhaust |
-| EXPECT_A_FIGHT | Card | Ironclad | Full | cost 3, Skill, target Self; some amounts are computed at play time and shown as 0 |
+| EXPECT_A_FIGHT | Card | Ironclad | Full | cost 3, Skill, target Self; formula: 15 + 5 per point of Strength you have (never below 0) |
 | FEED | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy; keywords: Exhaust |
 | FEEL_NO_PAIN | Card | Ironclad | Unsupported | cost 1, Power, target Self; keywords: Exhaust; FEEL_NO_PAIN: power 'FeelNoPainPower' is not modelled in duels and was ignored |
 | FIEND_FIRE | Card | Ironclad | Full | cost 2, Attack, target AnyEnemy; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
-| FIGHT_ME | Card | Ironclad | Full | cost 2, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
+| FIGHT_ME | Card | Ironclad | Full | cost 2, Attack, target AnyEnemy |
 | FLAME_BARRIER | Card | Ironclad | Partial | cost 2, Skill, target Self; FLAME_BARRIER: power 'FlameBarrierPower' is not modelled in duels and was ignored |
 | FORGOTTEN_RITUAL | Card | Ironclad | Full | cost 1, Skill, target Self; keywords: Exhaust |
 | HAVOC | Card | Ironclad | Full | cost 1, Skill, target Self; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) |
@@ -249,20 +249,20 @@
 | HOWL_FROM_BEYOND | Card | Ironclad | Full | cost 3, Attack, target AllEnemies; keywords: Exhaust |
 | IMPERVIOUS | Card | Ironclad | Full | cost 2, Skill, target Self; keywords: Exhaust |
 | INFERNAL_BLADE | Card | Ironclad | Full | cost 1, Skill, target Self; keywords: Exhaust |
-| INFERNO | Card | Ironclad | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; INFERNO: power 'InfernoPower' is not modelled in duels and was ignored |
-| INFLAME | Card | Ironclad | Full | cost 1, Power, target Self; some amounts are computed at play time and shown as 0 |
+| INFERNO | Card | Ironclad | Unsupported | cost 1, Power, target Self; INFERNO: power 'InfernoPower' is not modelled in duels and was ignored |
+| INFLAME | Card | Ironclad | Full | cost 1, Power, target Self |
 | IRON_WAVE | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy |
-| JUGGERNAUT | Card | Ironclad | Unsupported | cost 2, Power, target Self; some amounts are computed at play time and shown as 0; JUGGERNAUT: power 'JuggernautPower' is not modelled in duels and was ignored |
+| JUGGERNAUT | Card | Ironclad | Unsupported | cost 2, Power, target Self; JUGGERNAUT: power 'JuggernautPower' is not modelled in duels and was ignored |
 | JUGGLING | Card | Ironclad | Unsupported | cost 1, Power, target Self; keywords: Innate; JUGGLING: power 'JugglingPower' is not modelled in duels and was ignored |
 | MANGLE | Card | Ironclad | Partial | cost 3, Attack, target AnyEnemy; MANGLE: power 'ManglePower' is not modelled in duels and was ignored |
 | MIDNIGHT | Card | Ironclad | Full | cost 12, Attack, target AnyEnemy |
-| MOLTEN_FIST | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
+| MOLTEN_FIST | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy; keywords: Exhaust; Damage 10, then adds Vulnerable equal to the target's current Vulnerable stacks (doubles it); amount computed |
 | NOT_YET | Card | Ironclad | Full | cost 2, Skill, target Self; keywords: Exhaust |
 | OFFERING | Card | Ironclad | Full | cost 0, Skill, target Self; keywords: Exhaust |
 | ONE_TWO_PUNCH | Card | Ironclad | Unsupported | cost 1, Skill, target Self; ONE_TWO_PUNCH: power 'OneTwoPunchPower' is not modelled in duels and was ignored |
 | OUTRAGE | Card | Ironclad | Full | cost 0, Attack, target AnyEnemy |
 | PACTS_END | Card | Ironclad | Full | cost 0, Attack, target AllEnemies |
-| PERFECTED_STRIKE | Card | Ironclad | Full | cost 2, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
+| PERFECTED_STRIKE | Card | Ironclad | Full | cost 2, Attack, target AnyEnemy; formula: 6 + 2 per card containing Strike in your deck |
 | PILLAGE | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
 | POMMEL_STRIKE | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy |
 | PRIMAL_FORCE | Card | Ironclad | Full | cost 0, Skill, target Self |
@@ -277,7 +277,7 @@
 | STAMPEDE | Card | Ironclad | Unsupported | cost 2, Power, target Self; STAMPEDE: power 'StampedePower' is not modelled in duels and was ignored |
 | STOKE | Card | Ironclad | Full | cost 1, Skill, target Self |
 | STOMP | Card | Ironclad | Full | cost 3, Attack, target AllEnemies |
-| STONE_ARMOR | Card | Ironclad | Full | cost 1, Power, target Self; some amounts are computed at play time and shown as 0 |
+| STONE_ARMOR | Card | Ironclad | Full | cost 1, Power, target Self |
 | STRIKE_IRONCLAD | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy |
 | SWORD_BOOMERANG | Card | Ironclad | Full | cost 1, Attack, target RandomEnemy |
 | TANK | Card | Ironclad | Unsupported | cost 1, Power, target Self; TANK: power 'TankPower' is not modelled in duels and was ignored |
@@ -293,31 +293,31 @@
 | UPPERCUT | Card | Ironclad | Full | cost 2, Attack, target AnyEnemy |
 | VICIOUS | Card | Ironclad | Unsupported | cost 1, Power, target Self; VICIOUS: power 'ViciousPower' is not modelled in duels and was ignored |
 | WHIRLWIND | Card | Ironclad | Full | cost 0, Attack, target AllEnemies; some amounts are computed at play time and shown as 0 |
-| AFTERLIFE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
+| AFTERLIFE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Exhaust |
 | BANSHEES_CRY | Card | Necrobinder | Full | cost 9, Attack, target AllEnemies; keywords: Ethereal |
-| BLIGHT_STRIKE | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
-| BODYGUARD | Card | Necrobinder | Full | cost 1, Skill, target Self; some amounts are computed at play time and shown as 0 |
+| BLIGHT_STRIKE | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; Damage 8, then applies Doom equal to the damage actually dealt (amount computed) |
+| BODYGUARD | Card | Necrobinder | Full | cost 1, Skill, target Self |
 | BONE_SHARDS | Card | Necrobinder | Full | cost 1, Attack, target AllEnemies; damage dealt by Osty |
-| BORROWED_TIME | Card | Necrobinder | Partial | cost 1, Skill, target Self; some amounts are computed at play time and shown as 0; BORROWED_TIME: power 'BorrowedTimePower' is not modelled in duels and was ignored |
+| BORROWED_TIME | Card | Necrobinder | Partial | cost 1, Skill, target Self; gain 4 energy, and your next card costs 1 more (Borrowed Time stacks 1); BORROWED_TIME: power 'BorrowedTimePower' is not modelled in duels and was ignored |
 | BURY | Card | Necrobinder | Full | cost 4, Attack, target AnyEnemy |
 | CACOPHONY | Card | Necrobinder | Unsupported | cost 2, Power, target Self; CACOPHONY: power 'CacophonyPower' is not modelled in duels and was ignored |
-| CALCIFY | Card | Necrobinder | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; CALCIFY: power 'CalcifyPower' is not modelled in duels and was ignored |
+| CALCIFY | Card | Necrobinder | Unsupported | cost 1, Power, target Self; CALCIFY: power 'CalcifyPower' is not modelled in duels and was ignored |
 | CALL_OF_THE_VOID | Card | Necrobinder | Unsupported | cost 1, Power, target Self; keywords: Ethereal, Innate; CALL_OF_THE_VOID: power 'CallOfTheVoidPower' is not modelled in duels and was ignored |
 | CAPTURE_SPIRIT | Card | Necrobinder | Full | cost 1, Skill, target AnyEnemy |
-| CLEANSE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
-| COUNTDOWN | Card | Necrobinder | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; COUNTDOWN: power 'CountdownPower' is not modelled in duels and was ignored |
-| DANSE_MACABRE | Card | Necrobinder | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; DANSE_MACABRE: power 'DanseMacabrePower' is not modelled in duels and was ignored |
-| DEATH_MARCH | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
+| CLEANSE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Exhaust; also exhausts one card of your choice from the draw pile |
+| COUNTDOWN | Card | Necrobinder | Unsupported | cost 1, Power, target Self; COUNTDOWN: power 'CountdownPower' is not modelled in duels and was ignored |
+| DANSE_MACABRE | Card | Necrobinder | Unsupported | cost 1, Power, target Self; DANSE_MACABRE: power 'DanseMacabrePower' is not modelled in duels and was ignored |
+| DEATH_MARCH | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; formula: 8 + 4 per card drawn this turn outside the normal hand draw |
 | DEATHBRINGER | Card | Necrobinder | Full | cost 2, Skill, target AllEnemies |
 | DEATHS_DOOR | Card | Necrobinder | Full | cost 1, Skill, target Self |
-| DEBILITATE | Card | Necrobinder | Partial | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0; DEBILITATE: power 'DebilitatePower' is not modelled in duels and was ignored |
+| DEBILITATE | Card | Necrobinder | Partial | cost 1, Attack, target AnyEnemy; DEBILITATE: power 'DebilitatePower' is not modelled in duels and was ignored |
 | DEFEND_NECROBINDER | Card | Necrobinder | Full | cost 1, Skill, target Self |
 | DEFILE | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; keywords: Ethereal |
 | DEFY | Card | Necrobinder | Full | cost 1, Skill, target AnyEnemy; keywords: Ethereal |
 | DELAY | Card | Necrobinder | Full | cost 2, Skill, target Self |
 | DEMESNE | Card | Necrobinder | Unsupported | cost 3, Power, target Self; keywords: Ethereal; DEMESNE: power 'DemesnePower' is not modelled in duels and was ignored |
-| DEVOUR_LIFE | Card | Necrobinder | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; DEVOUR_LIFE: power 'DevourLifePower' is not modelled in duels and was ignored |
-| DIRGE | Card | Necrobinder | Full | cost 0, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
+| DEVOUR_LIFE | Card | Necrobinder | Unsupported | cost 1, Power, target Self; DEVOUR_LIFE: power 'DevourLifePower' is not modelled in duels and was ignored |
+| DIRGE | Card | Necrobinder | Full | cost 0, Skill, target Self; keywords: Exhaust; X-cost: summons Osty with 3 HP once per energy spent (X times) and adds X Soul cards to the draw pile |
 | DRAIN_POWER | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy |
 | DREDGE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Exhaust, Retain |
 | EIDOLON | Card | Necrobinder | Full | cost 2, Skill, target Self; keywords: Exhaust, Ethereal, Unplayable; no board effect (own hand/deck changes the game applies itself, or unplayable) |
@@ -328,60 +328,60 @@
 | FETCH | Card | Necrobinder | Full | cost 0, Attack, target AnyEnemy; damage dealt by Osty |
 | FLATTEN | Card | Necrobinder | Full | cost 2, Attack, target AnyEnemy; damage dealt by Osty |
 | FORBIDDEN_GRIMOIRE | Card | Necrobinder | Unsupported | cost 2, Power, target Self; keywords: Eternal; FORBIDDEN_GRIMOIRE: power 'ForbiddenGrimoirePower' is not modelled in duels and was ignored |
-| FRIENDSHIP | Card | Necrobinder | Partial | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; FRIENDSHIP: power 'FriendshipPower' is not modelled in duels and was ignored |
+| FRIENDSHIP | Card | Necrobinder | Partial | cost 1, Power, target Self; FRIENDSHIP: power 'FriendshipPower' is not modelled in duels and was ignored |
 | GLIMPSE_BEYOND | Card | Necrobinder | Full | cost 1, Skill, target AllAllies; keywords: Exhaust |
 | GRAVE_WARDEN | Card | Necrobinder | Full | cost 1, Skill, target Self |
 | GRAVEBLAST | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; keywords: Exhaust |
-| HANG | Card | Necrobinder | Partial | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0; HANG: power 'HangPower' is not modelled in duels and was ignored |
+| HANG | Card | Necrobinder | Partial | cost 1, Attack, target AnyEnemy; Damage 10, then add Hang to the target: max(2, its current Hang stacks), i.e. doubles it; HANG: power 'HangPower' is not modelled in duels and was ignored |
 | HAUNT | Card | Necrobinder | Unsupported | cost 1, Power, target Self; HAUNT: power 'HauntPower' is not modelled in duels and was ignored |
 | HIGH_FIVE | Card | Necrobinder | Full | cost 2, Attack, target AllEnemies; damage dealt by Osty |
 | INVOKE | Card | Necrobinder | Partial | cost 1, Skill, target Self; INVOKE: power 'SummonNextTurnPower' is not modelled in duels and was ignored |
-| LEGION_OF_BONE | Card | Necrobinder | Full | cost 2, Skill, target AllAllies; some amounts are computed at play time and shown as 0 |
-| LETHALITY | Card | Necrobinder | Unsupported | cost 1, Power, target Self; keywords: Ethereal; some amounts are computed at play time and shown as 0; LETHALITY: power 'LethalityPower' is not modelled in duels and was ignored |
+| LEGION_OF_BONE | Card | Necrobinder | Full | cost 2, Skill, target AllAllies; Summons Osty with 6 HP for every living player |
+| LETHALITY | Card | Necrobinder | Unsupported | cost 1, Power, target Self; keywords: Ethereal; LETHALITY: power 'LethalityPower' is not modelled in duels and was ignored |
 | MELANCHOLY | Card | Necrobinder | Full | cost 3, Skill, target Self |
 | MISERY | Card | Necrobinder | Full | cost 0, Attack, target AnyEnemy; keywords: Retain |
-| NECRO_MASTERY | Card | Necrobinder | Partial | cost 2, Power, target Self; some amounts are computed at play time and shown as 0; NECRO_MASTERY: power 'NecroMasteryPower' is not modelled in duels and was ignored |
+| NECRO_MASTERY | Card | Necrobinder | Partial | cost 2, Power, target Self; NECRO_MASTERY: power 'NecroMasteryPower' is not modelled in duels and was ignored |
 | NEGATIVE_PULSE | Card | Necrobinder | Full | cost 1, Skill, target AllEnemies |
-| NEUROSURGE | Card | Necrobinder | Partial | cost 0, Power, target Self; some amounts are computed at play time and shown as 0; NEUROSURGE: power 'NeurosurgePower' is not modelled in duels and was ignored |
-| NO_ESCAPE | Card | Necrobinder | Full | cost 1, Skill, target AnyEnemy; some amounts are computed at play time and shown as 0 |
+| NEUROSURGE | Card | Necrobinder | Partial | cost 0, Power, target Self; NEUROSURGE: power 'NeurosurgePower' is not modelled in duels and was ignored |
+| NO_ESCAPE | Card | Necrobinder | Full | cost 1, Skill, target AnyEnemy; Applies Doom to the target: formula 10 + 5 per full 10 Doom the target already has |
 | OBLIVION | Card | Necrobinder | Unsupported | cost 0, Skill, target AnyEnemy; OBLIVION: power 'OblivionPower' is not modelled in duels and was ignored |
 | PAGESTORM | Card | Necrobinder | Unsupported | cost 1, Power, target Self; keywords: Ethereal; PAGESTORM: power 'PagestormPower' is not modelled in duels and was ignored |
 | PARSE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Ethereal |
 | POKE | Card | Necrobinder | Full | cost 0, Attack, target AnyEnemy; damage dealt by Osty |
-| PROTECTOR | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; damage dealt by Osty; some amounts are computed at play time and shown as 0 |
-| PULL_AGGRO | Card | Necrobinder | Full | cost 2, Skill, target Self; some amounts are computed at play time and shown as 0 |
+| PROTECTOR | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; damage dealt by Osty; Osty attacks: formula 10 + 1 per point of Osty's max HP (0 extra if Osty is dead; requires Osty) |
+| PULL_AGGRO | Card | Necrobinder | Full | cost 2, Skill, target Self |
 | PULL_FROM_BELOW | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; keywords: Ethereal; some amounts are computed at play time and shown as 0 |
 | PUTREFY | Card | Necrobinder | Full | cost 1, Skill, target AnyEnemy; keywords: Exhaust |
 | RATTLE | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; damage dealt by Osty; some amounts are computed at play time and shown as 0 |
-| REANIMATE | Card | Necrobinder | Full | cost 3, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
+| REANIMATE | Card | Necrobinder | Full | cost 3, Skill, target Self; keywords: Exhaust |
 | REAP | Card | Necrobinder | Full | cost 3, Attack, target AnyEnemy; keywords: Retain |
 | REAPER_FORM | Card | Necrobinder | Unsupported | cost 3, Power, target Self; keywords: Retain; REAPER_FORM: power 'ReaperFormPower' is not modelled in duels and was ignored |
 | REAVE | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy |
 | RIGHT_HAND_HAND | Card | Necrobinder | Full | cost 0, Attack, target AnyEnemy; damage dealt by Osty |
-| SACRIFICE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Retain; some amounts are computed at play time and shown as 0 |
+| SACRIFICE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Retain; Kills Osty and gains block: formula 0 + 3 per point of Osty's max HP (requires Osty alive) |
 | SCOURGE | Card | Necrobinder | Full | cost 1, Skill, target AnyEnemy |
 | SCULPTING_STRIKE | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; keywords: Ethereal |
 | SEANCE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Ethereal; no board effect (own hand/deck changes the game applies itself, or unplayable) |
-| SENTRY_MODE | Card | Necrobinder | Unsupported | cost 2, Power, target Self; some amounts are computed at play time and shown as 0; SENTRY_MODE: power 'SentryModePower' is not modelled in duels and was ignored |
+| SENTRY_MODE | Card | Necrobinder | Unsupported | cost 2, Power, target Self; SENTRY_MODE: power 'SentryModePower' is not modelled in duels and was ignored |
 | SEVERANCE | Card | Necrobinder | Full | cost 2, Attack, target AnyEnemy |
 | SHARED_FATE | Card | Necrobinder | Full | cost 0, Skill, target AnyEnemy; keywords: Exhaust |
 | SHROUD | Card | Necrobinder | Unsupported | cost 1, Power, target Self; SHROUD: power 'ShroudPower' is not modelled in duels and was ignored |
-| SIC_EM | Card | Necrobinder | Partial | cost 1, Attack, target AnyEnemy; damage dealt by Osty; some amounts are computed at play time and shown as 0; SIC_EM: power 'SicEmPower' is not modelled in duels and was ignored |
-| SLEIGHT_OF_FLESH | Card | Necrobinder | Unsupported | cost 2, Power, target Self; some amounts are computed at play time and shown as 0; SLEIGHT_OF_FLESH: power 'SleightOfFleshPower' is not modelled in duels and was ignored |
+| SIC_EM | Card | Necrobinder | Partial | cost 1, Attack, target AnyEnemy; damage dealt by Osty; SIC_EM: power 'SicEmPower' is not modelled in duels and was ignored |
+| SLEIGHT_OF_FLESH | Card | Necrobinder | Unsupported | cost 2, Power, target Self; SLEIGHT_OF_FLESH: power 'SleightOfFleshPower' is not modelled in duels and was ignored |
 | SNAP | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; keywords: Retain; damage dealt by Osty |
-| SOUL_STORM | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
+| SOUL_STORM | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; formula: 9 + 4 per Soul card in your exhaust pile |
 | SOULBOUND | Card | Necrobinder | Unsupported | cost 1, Power, target AnyAlly; keywords: Innate; SOULBOUND: power 'SoulboundPower' is not modelled in duels and was ignored |
 | SOW | Card | Necrobinder | Full | cost 1, Attack, target AllEnemies; keywords: Retain |
 | SPIRIT_OF_ASH | Card | Necrobinder | Unsupported | cost 1, Power, target Self; keywords: Ethereal; SPIRIT_OF_ASH: power 'SpiritOfAshPower' is not modelled in duels and was ignored |
-| SPUR | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Retain; some amounts are computed at play time and shown as 0 |
-| SQUEEZE | Card | Necrobinder | Full | cost 3, Attack, target AnyEnemy; damage dealt by Osty; some amounts are computed at play time and shown as 0 |
+| SPUR | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Retain; Summons Osty with 3 HP, then heals Osty 5 (the Heal is on Osty, not on you) |
+| SQUEEZE | Card | Necrobinder | Full | cost 3, Attack, target AnyEnemy; damage dealt by Osty; Osty attacks: formula 25 + 5 per other Osty-attack card in your deck (requires Osty) |
 | STRIKE_NECROBINDER | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy |
-| THE_SCYTHE | Card | Necrobinder | Full | cost 2, Attack, target AnyEnemy; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
-| TIMES_UP | Card | Necrobinder | Full | cost 2, Attack, target AnyEnemy; keywords: Retain; some amounts are computed at play time and shown as 0 |
+| THE_SCYTHE | Card | Necrobinder | Full | cost 2, Attack, target AnyEnemy; keywords: Exhaust; Damage starts at 13 and grows permanently by 5 each time it is played |
+| TIMES_UP | Card | Necrobinder | Full | cost 2, Attack, target AnyEnemy; keywords: Retain; formula: 0 + 1 per Doom stack on the target |
 | TRANSFIGURE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | UNDEATH | Card | Necrobinder | Full | cost 0, Skill, target Self |
 | UNDERWORLD | Card | Necrobinder | Unsupported | cost 2, Skill, target Self; keywords: Exhaust; UNDERWORLD: power 'UnderworldPower' is not modelled in duels and was ignored |
-| UNLEASH | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; damage dealt by Osty; some amounts are computed at play time and shown as 0 |
+| UNLEASH | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; damage dealt by Osty; Osty attacks: formula 6 + 1 per point of Osty's current HP (requires Osty) |
 | VEILPIERCER | Card | Necrobinder | Partial | cost 1, Attack, target AnyEnemy; keywords: Ethereal; VEILPIERCER: power 'VeilpiercerPower' is not modelled in duels and was ignored |
 | WISP | Card | Necrobinder | Full | cost 0, Skill, target Self; keywords: Exhaust, Retain |
 | BYRDONIS_EGG | Card | Quest | Full | cost -1, Quest, target None; keywords: Unplayable; no OnPlay; no board effect (own hand/deck changes the game applies itself, or unplayable) |
@@ -389,12 +389,12 @@
 | LANTERN_KEY | Card | Quest | Full | cost -1, Quest, target Self; keywords: Unplayable; no OnPlay; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | SPOILS_MAP | Card | Quest | Full | cost -1, Quest, target Self; keywords: Unplayable; no OnPlay; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | ALIGNMENT | Card | Regent | Full | cost 0, Skill, target Self |
-| ARSENAL | Card | Regent | Unsupported | cost 1, Power, target Self; keywords: Innate; some amounts are computed at play time and shown as 0; ARSENAL: power 'ArsenalPower' is not modelled in duels and was ignored |
+| ARSENAL | Card | Regent | Unsupported | cost 1, Power, target Self; keywords: Innate; ARSENAL: power 'ArsenalPower' is not modelled in duels and was ignored |
 | ASTRAL_PULSE | Card | Regent | Full | cost 0, Attack, target AllEnemies |
 | BEAT_INTO_SHAPE | Card | Regent | Full | cost 1, Attack, target AnyEnemy |
 | BEGONE | Card | Regent | Full | cost 1, Skill, target Self |
 | BIG_BANG | Card | Regent | Full | cost 0, Skill, target Self; keywords: Exhaust, Innate |
-| BLACK_HOLE | Card | Regent | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; BLACK_HOLE: power 'BlackHolePower' is not modelled in duels and was ignored |
+| BLACK_HOLE | Card | Regent | Unsupported | cost 1, Power, target Self; BLACK_HOLE: power 'BlackHolePower' is not modelled in duels and was ignored |
 | BOMBARDMENT | Card | Regent | Full | cost 3, Attack, target AnyEnemy; keywords: Exhaust |
 | BULWARK | Card | Regent | Full | cost 2, Skill, target Self |
 | BUNDLE_OF_JOY | Card | Regent | Full | cost 1, Skill, target Self; keywords: Exhaust |
@@ -409,7 +409,7 @@
 | CONVERGENCE | Card | Regent | Full | cost 1, Skill, target Self; keywords: Retain |
 | COSMIC_INDIFFERENCE | Card | Regent | Full | cost 1, Skill, target Self |
 | CRASH_LANDING | Card | Regent | Full | cost 1, Attack, target AllEnemies |
-| CRESCENT_SPEAR | Card | Regent | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
+| CRESCENT_SPEAR | Card | Regent | Full | cost 1, Attack, target AnyEnemy; formula: 8 + 2 per card in your deck that costs stars (or has an X star cost) |
 | CRUSH_UNDER | Card | Regent | Partial | cost 1, Attack, target AllEnemies; CRUSH_UNDER: power 'CrushUnderPower' is not modelled in duels and was ignored |
 | DECISIONS_DECISIONS | Card | Regent | Full | cost 0, Skill, target Self; keywords: Exhaust, Unplayable |
 | DEFEND_REGENT | Card | Regent | Full | cost 1, Skill, target Self |
@@ -422,7 +422,7 @@
 | GATHER_LIGHT | Card | Regent | Full | cost 1, Skill, target Self |
 | GENESIS | Card | Regent | Unsupported | cost 2, Power, target Self; GENESIS: power 'GenesisPower' is not modelled in duels and was ignored |
 | GLIMMER | Card | Regent | Full | cost 1, Skill, target Self |
-| GLITTERSTREAM | Card | Regent | Full | cost 2, Skill, target Self; some amounts are computed at play time and shown as 0 |
+| GLITTERSTREAM | Card | Regent | Full | cost 2, Skill, target Self; Gain 11 block, then apply Block Next Turn of 5 (before modifiers) |
 | GLOW | Card | Regent | Full | cost 1, Skill, target Self |
 | GUARDS | Card | Regent | Full | cost 2, Skill, target Self; keywords: Exhaust |
 | GUIDING_STAR | Card | Regent | Full | cost 1, Attack, target AnyEnemy |
@@ -430,7 +430,7 @@
 | HEAVENLY_DRILL | Card | Regent | Full | cost 0, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
 | HEGEMONY | Card | Regent | Full | cost 2, Attack, target AnyEnemy |
 | HEIRLOOM_HAMMER | Card | Regent | Full | cost 2, Attack, target AnyEnemy |
-| HIDDEN_CACHE | Card | Regent | Full | cost 1, Skill, target Self; some amounts are computed at play time and shown as 0 |
+| HIDDEN_CACHE | Card | Regent | Full | cost 1, Skill, target Self |
 | I_AM_INVINCIBLE | Card | Regent | Full | cost 1, Skill, target Self |
 | KINGLY_KICK | Card | Regent | Full | cost 4, Attack, target AnyEnemy |
 | KINGLY_PUNCH | Card | Regent | Full | cost 1, Attack, target AnyEnemy |
@@ -443,12 +443,12 @@
 | METEOR_SHOWER | Card | Regent | Full | cost 0, Attack, target AllEnemies |
 | MONARCHS_GAZE | Card | Regent | Unsupported | cost 2, Power, target Self; MONARCHS_GAZE: power 'MonarchsGazePower' is not modelled in duels and was ignored |
 | MONOLOGUE | Card | Regent | Unsupported | cost 0, Skill, target Self; keywords: Retain; MONOLOGUE: power 'MonologuePower' is not modelled in duels and was ignored |
-| NEUTRON_AEGIS | Card | Regent | Full | cost 1, Power, target Self; some amounts are computed at play time and shown as 0 |
+| NEUTRON_AEGIS | Card | Regent | Full | cost 1, Power, target Self |
 | ORBIT | Card | Regent | Unsupported | cost 2, Power, target Self; ORBIT: power 'OrbitPower' is not modelled in duels and was ignored |
 | PALE_BLUE_DOT | Card | Regent | Unsupported | cost 1, Power, target Self; PALE_BLUE_DOT: power 'PaleBlueDotPower' is not modelled in duels and was ignored |
-| PARRY | Card | Regent | Unsupported | cost 1, Power, target Self; some amounts are computed at play time and shown as 0; PARRY: power 'ParryPower' is not modelled in duels and was ignored |
+| PARRY | Card | Regent | Unsupported | cost 1, Power, target Self; PARRY: power 'ParryPower' is not modelled in duels and was ignored |
 | PARTICLE_WALL | Card | Regent | Full | cost 0, Skill, target Self |
-| PATTER | Card | Regent | Full | cost 1, Skill, target Self; some amounts are computed at play time and shown as 0 |
+| PATTER | Card | Regent | Full | cost 1, Skill, target Self |
 | PHOTON_CUT | Card | Regent | Full | cost 1, Attack, target AnyEnemy |
 | PILLAR_OF_CREATION | Card | Regent | Unsupported | cost 1, Power, target Self; PILLAR_OF_CREATION: power 'PillarOfCreationPower' is not modelled in duels and was ignored |
 | PLOT | Card | Regent | Unsupported | cost 1, Skill, target AllAllies; PLOT: power 'DrawCardsNextTurnPower' is not modelled in duels and was ignored |
@@ -457,7 +457,7 @@
 | RADIATE | Card | Regent | Full | cost 0, Attack, target AllEnemies; some amounts are computed at play time and shown as 0 |
 | REFINE_BLADE | Card | Regent | Full | cost 1, Skill, target Self |
 | REFLECT | Card | Regent | Partial | cost 1, Skill, target Self; REFLECT: power 'ReflectPower' is not modelled in duels and was ignored |
-| RESONANCE | Card | Regent | Full | cost 1, Skill, target AllEnemies; some amounts are computed at play time and shown as 0 |
+| RESONANCE | Card | Regent | Full | cost 1, Skill, target AllEnemies |
 | ROYAL_GAMBLE | Card | Regent | Full | cost 0, Skill, target Self; keywords: Exhaust, Retain; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | ROYALTIES | Card | Regent | Unsupported | cost 1, Power, target Self; ROYALTIES: power 'RoyaltiesPower' is not modelled in duels and was ignored |
 | SEEKING_EDGE | Card | Regent | Unsupported | cost 1, Power, target Self; SEEKING_EDGE: power 'SeekingEdgePower' is not modelled in duels and was ignored |
@@ -469,22 +469,22 @@
 | STARDUST | Card | Regent | Full | cost 0, Attack, target RandomEnemy; some amounts are computed at play time and shown as 0 |
 | STRIKE_REGENT | Card | Regent | Full | cost 1, Attack, target AnyEnemy |
 | SUMMON_FORTH | Card | Regent | Full | cost 1, Skill, target Self; keywords: Retain; no board effect (own hand/deck changes the game applies itself, or unplayable) |
-| SUPERMASSIVE | Card | Regent | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
-| SWORD_SAGE | Card | Regent | Unsupported | cost 2, Power, target Self; some amounts are computed at play time and shown as 0; SWORD_SAGE: power 'SwordSagePower' is not modelled in duels and was ignored |
-| TERRAFORMING | Card | Regent | Full | cost 1, Skill, target Self; some amounts are computed at play time and shown as 0 |
+| SUPERMASSIVE | Card | Regent | Full | cost 1, Attack, target AnyEnemy; formula: 5 + 3 per card you generated this combat |
+| SWORD_SAGE | Card | Regent | Unsupported | cost 2, Power, target Self; SWORD_SAGE: power 'SwordSagePower' is not modelled in duels and was ignored |
+| TERRAFORMING | Card | Regent | Full | cost 1, Skill, target Self |
 | THE_SEALED_THRONE | Card | Regent | Unsupported | cost 1, Power, target Self; THE_SEALED_THRONE: power 'TheSealedThronePower' is not modelled in duels and was ignored |
 | THE_SMITH | Card | Regent | Full | cost 1, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | TUTOR | Card | Regent | Full | cost 1, Skill, target AnyAlly; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | TYRANNY | Card | Regent | Unsupported | cost 1, Power, target Self; keywords: Exhaust, Innate; TYRANNY: power 'TyrannyPower' is not modelled in duels and was ignored |
 | VENERATE | Card | Regent | Full | cost 1, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) |
-| VOID_FORM | Card | Regent | Unsupported | cost 3, Power, target Self; keywords: Ethereal; some amounts are computed at play time and shown as 0; VOID_FORM: power 'VoidFormPower' is not modelled in duels and was ignored |
+| VOID_FORM | Card | Regent | Unsupported | cost 3, Power, target Self; keywords: Ethereal; VOID_FORM: power 'VoidFormPower' is not modelled in duels and was ignored |
 | WROUGHT_IN_WAR | Card | Regent | Full | cost 1, Attack, target AnyEnemy |
-| ABRASIVE | Card | Silent | Full | cost 3, Power, target Self; keywords: Sly; some amounts are computed at play time and shown as 0 |
+| ABRASIVE | Card | Silent | Full | cost 3, Power, target Self; keywords: Sly |
 | ACCELERANT | Card | Silent | Unsupported | cost 1, Power, target Self; ACCELERANT: power 'AccelerantPower' is not modelled in duels and was ignored |
-| ACCURACY | Card | Silent | Full | cost 1, Power, target Self; some amounts are computed at play time and shown as 0 |
+| ACCURACY | Card | Silent | Full | cost 1, Power, target Self |
 | ACROBATICS | Card | Silent | Full | cost 1, Skill, target Self |
 | ADRENALINE | Card | Silent | Full | cost 0, Skill, target Self; keywords: Exhaust |
-| AFTERIMAGE | Card | Silent | Unsupported | cost 1, Power, target Self; keywords: Innate; some amounts are computed at play time and shown as 0; AFTERIMAGE: power 'AfterimagePower' is not modelled in duels and was ignored |
+| AFTERIMAGE | Card | Silent | Unsupported | cost 1, Power, target Self; keywords: Innate; AFTERIMAGE: power 'AfterimagePower' is not modelled in duels and was ignored |
 | ANTICIPATE | Card | Silent | Unsupported | cost 0, Skill, target Self; ANTICIPATE: power 'AnticipatePower' is not modelled in duels and was ignored |
 | ASSASSINATE | Card | Silent | Full | cost 0, Attack, target AnyEnemy; keywords: Innate, Exhaust |
 | BACKFLIP | Card | Silent | Full | cost 1, Skill, target Self |
@@ -499,7 +499,7 @@
 | BURST | Card | Silent | Full | cost 1, Skill, target Self |
 | CALCULATED_GAMBLE | Card | Silent | Full | cost 0, Skill, target Self; keywords: Exhaust, Retain |
 | CLOAK_AND_DAGGER | Card | Silent | Full | cost 1, Skill, target Self |
-| CONCOCT | Card | Silent | Unsupported | cost 0, Skill, target AnyAlly; some amounts are computed at play time and shown as 0; CONCOCT: power 'ConcoctPower' is not modelled in duels and was ignored |
+| CONCOCT | Card | Silent | Unsupported | cost 0, Skill, target AnyAlly; CONCOCT: power 'ConcoctPower' is not modelled in duels and was ignored |
 | CORROSIVE_WAVE | Card | Silent | Unsupported | cost 1, Skill, target Self; CORROSIVE_WAVE: power 'CorrosiveWavePower' is not modelled in duels and was ignored |
 | DAGGER_SPRAY | Card | Silent | Full | cost 1, Attack, target AllEnemies |
 | DAGGER_THROW | Card | Silent | Full | cost 1, Attack, target AnyEnemy |
@@ -507,9 +507,9 @@
 | DEADLY_POISON | Card | Silent | Full | cost 1, Skill, target AnyEnemy |
 | DEFEND_SILENT | Card | Silent | Full | cost 1, Skill, target Self |
 | DEFLECT | Card | Silent | Full | cost 0, Skill, target Self |
-| DODGE_AND_ROLL | Card | Silent | Full | cost 1, Skill, target Self; some amounts are computed at play time and shown as 0 |
+| DODGE_AND_ROLL | Card | Silent | Full | cost 1, Skill, target Self; Gain 4 block, then apply Block Next Turn equal to the block actually gained |
 | ECHOING_SLASH | Card | Silent | Full | cost 1, Attack, target AllEnemies |
-| ENVENOM | Card | Silent | Unsupported | cost 2, Power, target Self; some amounts are computed at play time and shown as 0; ENVENOM: power 'EnvenomPower' is not modelled in duels and was ignored |
+| ENVENOM | Card | Silent | Unsupported | cost 2, Power, target Self; ENVENOM: power 'EnvenomPower' is not modelled in duels and was ignored |
 | ESCAPE_PLAN | Card | Silent | Full | cost 0, Skill, target Self |
 | EXPERTISE | Card | Silent | Full | cost 1, Skill, target Self |
 | EXPOSE | Card | Silent | Full | cost 0, Skill, target AnyEnemy; keywords: Exhaust |
@@ -528,36 +528,36 @@
 | KNIFE_TRAP | Card | Silent | Full | cost 2, Skill, target AnyEnemy; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | LEADING_STRIKE | Card | Silent | Full | cost 1, Attack, target AnyEnemy |
 | LEG_SWEEP | Card | Silent | Full | cost 2, Skill, target AnyEnemy |
-| MALAISE | Card | Silent | Full | cost 0, Skill, target AnyEnemy; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
+| MALAISE | Card | Silent | Full | cost 0, Skill, target AnyEnemy; keywords: Exhaust; X-cost: target loses X Strength and gains X Weak (X = energy spent, +1 if upgraded); amounts computed |
 | MASTER_PLANNER | Card | Silent | Unsupported | cost 2, Power, target Self; keywords: Sly; MASTER_PLANNER: power 'MasterPlannerPower' is not modelled in duels and was ignored |
-| MEMENTO_MORI | Card | Silent | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
-| MIRAGE | Card | Silent | Full | cost 1, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0 |
-| MURDER | Card | Silent | Full | cost 3, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
+| MEMENTO_MORI | Card | Silent | Full | cost 1, Attack, target AnyEnemy; formula: 9 + 4 per card you discarded this turn |
+| MIRAGE | Card | Silent | Full | cost 1, Skill, target Self; keywords: Exhaust; formula: 0 + 1 per Poison stack on all living enemies, gained as your block |
+| MURDER | Card | Silent | Full | cost 3, Attack, target AnyEnemy; formula: 1 + 1 per card you have drawn this combat |
 | NEUTRALIZE | Card | Silent | Full | cost 0, Attack, target AnyEnemy |
 | NIGHTMARE | Card | Silent | Unsupported | cost 3, Skill, target Self; keywords: Exhaust; NIGHTMARE: power 'NightmarePower' is not modelled in duels and was ignored |
-| NOXIOUS_FUMES | Card | Silent | Unsupported | cost 1, Power, target Self; NOXIOUS_FUMES: power 'NoxiousFumesPower' is not modelled in duels and was ignored |
+| NOXIOUS_FUMES | Card | Silent | Full | cost 1, Power, target Self |
 | OUTBREAK | Card | Silent | Full | cost 3, Skill, target AllEnemies |
-| PHANTOM_BLADES | Card | Silent | Unsupported | cost 1, Power, target Self; keywords: Retain; some amounts are computed at play time and shown as 0; PHANTOM_BLADES: power 'PhantomBladesPower' is not modelled in duels and was ignored |
+| PHANTOM_BLADES | Card | Silent | Unsupported | cost 1, Power, target Self; keywords: Retain; PHANTOM_BLADES: power 'PhantomBladesPower' is not modelled in duels and was ignored |
 | PIERCING_WAIL | Card | Silent | Unsupported | cost 1, Skill, target AllEnemies; keywords: Exhaust; PIERCING_WAIL: power 'PiercingWailPower' is not modelled in duels and was ignored |
 | PINPOINT | Card | Silent | Full | cost 3, Attack, target AnyEnemy |
 | POISONED_STAB | Card | Silent | Full | cost 1, Attack, target AnyEnemy |
 | POUNCE | Card | Silent | Partial | cost 2, Attack, target AnyEnemy; POUNCE: power 'FreeSkillPower' is not modelled in duels and was ignored |
-| PRECISE_CUT | Card | Silent | Full | cost 0, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
+| PRECISE_CUT | Card | Silent | Full | cost 0, Attack, target AnyEnemy; formula: 13 - 2 per other card in your hand (can reduce to 0 damage) |
 | PREDATOR | Card | Silent | Full | cost 2, Attack, target AnyEnemy |
 | PREPARED | Card | Silent | Full | cost 0, Skill, target Self |
 | REFLEX | Card | Silent | Full | cost 3, Skill, target Self; keywords: Sly |
 | RICOCHET | Card | Silent | Full | cost 2, Attack, target RandomEnemy; keywords: Sly |
-| SERPENT_FORM | Card | Silent | Unsupported | cost 3, Power, target Self; some amounts are computed at play time and shown as 0; SERPENT_FORM: power 'SerpentFormPower' is not modelled in duels and was ignored |
+| SERPENT_FORM | Card | Silent | Unsupported | cost 3, Power, target Self; SERPENT_FORM: power 'SerpentFormPower' is not modelled in duels and was ignored |
 | SHADOW_STEP | Card | Silent | Partial | cost 1, Skill, target Self; SHADOW_STEP: power 'ShadowStepPower' is not modelled in duels and was ignored |
 | SHADOWMELD | Card | Silent | Unsupported | cost 1, Skill, target Self; SHADOWMELD: power 'ShadowmeldPower' is not modelled in duels and was ignored |
 | SIDESTEP | Card | Silent | Full | cost 0, Skill, target Self |
 | SKEWER | Card | Silent | Full | cost 0, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 |
 | SLICE | Card | Silent | Full | cost 0, Attack, target AnyEnemy |
 | SNAKEBITE | Card | Silent | Full | cost 2, Skill, target AnyEnemy; keywords: Retain |
-| SNEAKY | Card | Silent | Unsupported | cost 2, Power, target Self; keywords: Sly; some amounts are computed at play time and shown as 0; SNEAKY: power 'SneakyPower' is not modelled in duels and was ignored |
-| SPEEDSTER | Card | Silent | Unsupported | cost 2, Power, target Self; keywords: Innate; some amounts are computed at play time and shown as 0; SPEEDSTER: power 'SpeedsterPower' is not modelled in duels and was ignored |
+| SNEAKY | Card | Silent | Unsupported | cost 2, Power, target Self; keywords: Sly; SNEAKY: power 'SneakyPower' is not modelled in duels and was ignored |
+| SPEEDSTER | Card | Silent | Unsupported | cost 2, Power, target Self; keywords: Innate; SPEEDSTER: power 'SpeedsterPower' is not modelled in duels and was ignored |
 | STORM_OF_STEEL | Card | Silent | Full | cost 1, Skill, target Self |
-| STRANGLE | Card | Silent | Partial | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0; STRANGLE: power 'StranglePower' is not modelled in duels and was ignored |
+| STRANGLE | Card | Silent | Partial | cost 1, Attack, target AnyEnemy; STRANGLE: power 'StranglePower' is not modelled in duels and was ignored |
 | STRIKE_SILENT | Card | Silent | Full | cost 1, Attack, target AnyEnemy |
 | SUCKER_PUNCH | Card | Silent | Full | cost 1, Attack, target AnyEnemy |
 | SUPPRESS | Card | Silent | Full | cost 0, Attack, target AnyEnemy; keywords: Innate |
@@ -569,7 +569,7 @@
 | UNTOUCHABLE | Card | Silent | Full | cost 2, Skill, target Self; keywords: Sly |
 | UP_MY_SLEEVE | Card | Silent | Full | cost 2, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | WELL_LAID_PLANS | Card | Silent | Unsupported | cost 2, Power, target Self; WELL_LAID_PLANS: power 'WellLaidPlansPower' is not modelled in duels and was ignored |
-| WRAITH_FORM | Card | Silent | Partial | cost 3, Power, target Self; some amounts are computed at play time and shown as 0; WRAITH_FORM: power 'WraithFormPower' is not modelled in duels and was ignored |
+| WRAITH_FORM | Card | Silent | Full | cost 3, Power, target Self |
 | BECKON | Card | Status | Full | cost 1, Status, target None; no OnPlay; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | BURN | Card | Status | Full | cost -1, Status, target None; keywords: Unplayable; no OnPlay; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | DAZED | Card | Status | Full | cost -1, Status, target None; keywords: Ethereal, Unplayable; no OnPlay; no board effect (own hand/deck changes the game applies itself, or unplayable) |
@@ -593,7 +593,7 @@
 | SHIV | Card | Token | Full | cost 0, Attack, target AnyEnemy; keywords: Exhaust |
 | SLOTH | Card | Token | Full | cost -1, Status, target None; no OnPlay; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | SOUL | Card | Token | Full | cost 0, Skill, target Self; keywords: Exhaust |
-| SOVEREIGN_BLADE | Card | Token | Full | cost 2, Attack, target AnyEnemy; keywords: Retain; some amounts are computed at play time and shown as 0 |
+| SOVEREIGN_BLADE | Card | Token | Full | cost 2, Attack, target AnyEnemy; keywords: Retain; Damage 10 for 1 hit (Repeat var); also scales with block formula 0 + 1 per Parry stack you have |
 | SWEEPING_GAZE | Card | Token | Full | cost 0, Attack, target RandomEnemy; keywords: Ethereal, Exhaust; damage dealt by Osty |
 | WASTE_AWAY | Card | Token | Full | cost -1, Status, target None; no OnPlay; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | ACCELERANT_POWER | Power |  | Unsupported | Buff, stacking Counter; no hooks (data or passive); no duel model yet |
@@ -649,7 +649,7 @@
 | DEBILITATE_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after side turn end; no duel model yet |
 | DEMESNE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies hand draw, modifies max energy; no duel model yet |
 | DEMISE_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after side turn end; no duel model yet |
-| DEMON_FORM_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after applied, after removed, after side turn start; no duel model yet |
+| DEMON_FORM_POWER | Power |  | Full | Buff, stacking Counter; triggers: after applied, after removed, after side turn start |
 | DEVOUR_LIFE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card played; no duel model yet |
 | DEXTERITY_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies block additive |
 | DIE_FOR_YOU_POWER | Power |  | Full | Buff, stacking Single; triggers: modifies unblocked damage target, decides whether allow hitting, decides whether creature be removed from combat after death, decides whether power be removed after owner death |
@@ -731,7 +731,7 @@
 | NO_DRAW_POWER | Power |  | Full | Debuff, stacking Single; triggers: decides whether draw, after side turn end |
 | NO_ENERGY_GAIN_POWER | Power |  | Unsupported | Debuff, stacking Single; triggers: modifies energy gain, after modifying energy gain, after side turn end; no duel model yet |
 | NOSTALGIA_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies card play result location, after modifying card play result location; no duel model yet |
-| NOXIOUS_FUMES_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after side turn start; no duel model yet |
+| NOXIOUS_FUMES_POWER | Power |  | Full | Buff, stacking Counter; triggers: after side turn start |
 | OBLIVION_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: before card played, after card played, after side turn end; no duel model yet |
 | ONE_FOR_ALL_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies damage additive; no duel model yet |
 | ONE_TWO_PUNCH_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies card play count, after modifying card play count, after side turn end; no duel model yet |
@@ -763,7 +763,7 @@
 | REGEN_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before side turn end early; no duel model yet |
 | RETAIN_HAND_POWER | Power |  | Full | Buff, stacking Counter; triggers: decides whether flush, after side turn end |
 | RINGING_POWER | Power |  | Unsupported | Debuff, stacking Single; triggers: after applied, after card entered combat, after side turn end, after removed, decides whether play; no duel model yet |
-| RITUAL_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after applied, after side turn end; no duel model yet |
+| RITUAL_POWER | Power |  | Full | Buff, stacking Counter; triggers: after applied, after side turn end |
 | ROLLING_BOULDER_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after player turn start; values: Damage=5; no duel model yet |
 | ROYALTIES_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after combat end; no duel model yet |
 | RUPTURE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before card played, after damage received, after card played; no duel model yet |
@@ -842,7 +842,7 @@
 | WEAK_POWER | Power |  | Full | Debuff, stacking Counter; triggers: modifies damage multiplicative, after side turn end; values: DamageDecrease=0.75 |
 | WELL_LAID_PLANS_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: decides whether flush; no duel model yet |
 | WITHERING_PRESENCE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card played; values: CardsLeft=6; no duel model yet |
-| WRAITH_FORM_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after side turn start; no duel model yet |
+| WRAITH_FORM_POWER | Power |  | Full | Debuff, stacking Counter; triggers: after side turn start |
 | CRACKED_CORE | Relic | Defect | Unsupported | triggers: before side turn start; values: Lightning=1; no duel effect (out-of-combat or hook-only) |
 | DATA_DISK | Relic | Defect | Partial | triggers: after room entered; values: Focus=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | EMOTION_CHIP | Relic | Defect | Unsupported | triggers: after damage received, after player turn start, after combat end; no duel effect (out-of-combat or hook-only) |
@@ -1019,23 +1019,23 @@
 | ORANGE_DOUGH | Relic | Regent | Partial | triggers: after side turn start; values: Cards=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | REGALITE | Relic | Regent | Partial | triggers: after card generated for combat, before side turn start, after combat end; values: Block=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | VITRUVIAN_MINION | Relic | Regent | Unsupported | triggers: modifies damage multiplicative, modifies block multiplicative; no duel effect (out-of-combat or hook-only) |
-| AKABEKO | Relic | Shared | Partial | triggers: after side turn start; values: Vigor=8; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
+| AKABEKO | Relic | Shared | Full | triggers: after side turn start; values: Vigor=8 |
 | AMETHYST_AUBERGINE | Relic | Shared | Unsupported | triggers: is allowed, try modify rewards, after modifying rewards; values: Gold=15; no duel effect (out-of-combat or hook-only) |
-| ANCHOR | Relic | Shared | Partial | triggers: before combat start; values: Block=10; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
+| ANCHOR | Relic | Shared | Full | triggers: before combat start; values: Block=10 |
 | ART_OF_WAR | Relic | Shared | Partial | triggers: after card played, after side turn end, after energy reset, after combat end; values: Energy=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
-| BAG_OF_MARBLES | Relic | Shared | Partial | triggers: before side turn start; values: Vulnerable=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
+| BAG_OF_MARBLES | Relic | Shared | Full | triggers: before side turn start; values: Vulnerable=1 |
 | BAG_OF_PREPARATION | Relic | Shared | Unsupported | triggers: modifies hand draw; values: Cards=2; no duel effect (out-of-combat or hook-only) |
 | BEATING_REMNANT | Relic | Shared | Unsupported | triggers: modifies hp lost after osty, after modifying hp lost after osty, after damage received, before side turn start; values: MaxHpLoss=20; no duel effect (out-of-combat or hook-only) |
 | BELLOWS | Relic | Shared | Unsupported | triggers: after player turn start; no duel effect (out-of-combat or hook-only) |
 | BELT_BUCKLE | Relic | Shared | Partial | triggers: after obtained, before combat start, after combat end, after potion procured, after potion discarded, after potion used (+1 more); values: Dexterity=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
-| BLOOD_VIAL | Relic | Shared | Partial | triggers: after player turn start late; values: Heal=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
+| BLOOD_VIAL | Relic | Shared | Full | triggers: after player turn start late; values: Heal=2 |
 | BOOK_OF_FIVE_RINGS | Relic | Shared | Partial | triggers: is allowed, after card changed piles; values: Cards=5, Heal=20; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | BOWLER_HAT | Relic | Shared | Unsupported | triggers: is allowed, modifies gold gained, after modifying gold gained; values: GoldIncrease=1.25; no duel effect (out-of-combat or hook-only) |
 | BREAD | Relic | Shared | Unsupported | triggers: modifies max energy, after side turn start; no duel effect (out-of-combat or hook-only) |
-| BRONZE_SCALES | Relic | Shared | Partial | triggers: after room entered; values: Thorns=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
+| BRONZE_SCALES | Relic | Shared | Full | triggers: after room entered; values: Thorns=3 |
 | BURNING_STICKS | Relic | Shared | Partial | triggers: after room entered, after card exhausted, after combat end; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | CANDELABRA | Relic | Shared | Partial | triggers: after side turn start; values: Energy=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
-| CAPTAINS_WHEEL | Relic | Shared | Partial | triggers: after block cleared; values: Block=18; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
+| CAPTAINS_WHEEL | Relic | Shared | Full | triggers: after block cleared; values: Block=18 |
 | CAULDRON | Relic | Shared | Unsupported | triggers: after obtained; values: Potions=5; no duel effect (out-of-combat or hook-only) |
 | CENTENNIAL_PUZZLE | Relic | Shared | Partial | triggers: after damage received, after combat end; values: Cards=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | CHANDELIER | Relic | Shared | Partial | triggers: after side turn start; values: Energy=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
@@ -1056,7 +1056,7 @@
 | GORGET | Relic | Shared | Partial | triggers: after room entered; values: Plating=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | GREMLIN_HORN | Relic | Shared | Partial | triggers: after death; values: Energy=1, Cards=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | HAPPY_FLOWER | Relic | Shared | Partial | triggers: after side turn start, after combat end; values: Energy=1, Turns=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
-| HORN_CLEAT | Relic | Shared | Partial | triggers: after block cleared; values: Block=14; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
+| HORN_CLEAT | Relic | Shared | Full | triggers: after block cleared; values: Block=14 |
 | ICE_CREAM | Relic | Shared | Unsupported | triggers: decides whether player reset energy; no duel effect (out-of-combat or hook-only) |
 | INTIMIDATING_HELMET | Relic | Shared | Partial | triggers: before card played; values: Block=4, Energy=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | JOSS_PAPER | Relic | Shared | Partial | triggers: after card exhausted, after side turn end, after combat end; values: Cards=1, ExhaustAmount=5; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
@@ -1075,14 +1075,14 @@
 | MEAL_TICKET | Relic | Shared | Partial | triggers: is allowed, after room entered; values: Heal=15; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | MEAT_ON_THE_BONE | Relic | Shared | Partial | triggers: before combat start, after current hp changed, after combat victory early; values: Heal=12, HpThreshold=50; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | MEMBERSHIP_CARD | Relic | Shared | Unsupported | triggers: modifies merchant price; values: Discount=50; no duel effect (out-of-combat or hook-only) |
-| MERCURY_HOURGLASS | Relic | Shared | Partial | triggers: after player turn start; values: Damage=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
+| MERCURY_HOURGLASS | Relic | Shared | Full | triggers: after player turn start; values: Damage=3 |
 | MINIATURE_CANNON | Relic | Shared | Unsupported | triggers: modifies damage additive; values: ExtraDamage=3; no duel effect (out-of-combat or hook-only) |
 | MINIATURE_TENT | Relic | Shared | Unsupported | triggers: decides whether disable remaining rest site options; no duel effect (out-of-combat or hook-only) |
 | MOLTEN_EGG | Relic | Shared | Unsupported | triggers: is allowed, try modify card reward options late, modifies merchant card creation results, try modify card being added to deck; no duel effect (out-of-combat or hook-only) |
 | MUMMIFIED_HAND | Relic | Shared | Unsupported | triggers: after card played; no duel effect (out-of-combat or hook-only) |
 | MYSTIC_LIGHTER | Relic | Shared | Unsupported | triggers: modifies damage additive; values: Damage=9; no duel effect (out-of-combat or hook-only) |
 | NUNCHAKU | Relic | Shared | Partial | triggers: after card played; values: Cards=10, Energy=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
-| ODDLY_SMOOTH_STONE | Relic | Shared | Partial | triggers: after room entered; values: Dexterity=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
+| ODDLY_SMOOTH_STONE | Relic | Shared | Full | triggers: after room entered; values: Dexterity=1 |
 | OLD_COIN | Relic | Shared | Unsupported | triggers: is allowed, after obtained; values: Gold=300; no duel effect (out-of-combat or hook-only) |
 | ORICHALCUM | Relic | Shared | Partial | triggers: before side turn end very early, before side turn end, before side turn start; values: Block=6; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | ORNAMENTAL_FAN | Relic | Shared | Partial | triggers: before side turn start, after card played, after combat end; values: Cards=3, Block=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
@@ -1100,7 +1100,7 @@
 | PRAYER_WHEEL | Relic | Shared | Unsupported | triggers: try modify rewards; no duel effect (out-of-combat or hook-only) |
 | PUNCH_DAGGER | Relic | Shared | Unsupported | triggers: after obtained; values: Momentum=5; no duel effect (out-of-combat or hook-only) |
 | RAINBOW_RING | Relic | Shared | Partial | triggers: before side turn start, after card played, after combat end; values: Strength=1, Dexterity=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
-| RED_MASK | Relic | Shared | Partial | triggers: before side turn start; values: Weak=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
+| RED_MASK | Relic | Shared | Full | triggers: before side turn start; values: Weak=1 |
 | REGAL_PILLOW | Relic | Shared | Unsupported | triggers: modifies rest site heal amount, after rest site heal, modifies extra rest site heal text, after room entered; values: Heal=15; no duel effect (out-of-combat or hook-only) |
 | REPTILE_TRINKET | Relic | Shared | Partial | triggers: after potion used; values: Strength=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | RINGING_TRIANGLE | Relic | Shared | Unsupported | triggers: decides whether flush; no duel effect (out-of-combat or hook-only) |
@@ -1124,7 +1124,7 @@
 | TUNING_FORK | Relic | Shared | Partial | triggers: after card played; values: Cards=10, Block=7; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | UNCEASING_TOP | Relic | Shared | Partial | triggers: after hand emptied; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | UNSETTLING_LAMP | Relic | Shared | Unsupported | triggers: before combat start, before power amount changed, modifies power amount given multiplicative, after card played, after combat end; no duel effect (out-of-combat or hook-only) |
-| VAJRA | Relic | Shared | Partial | triggers: after room entered; values: Strength=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
+| VAJRA | Relic | Shared | Full | triggers: after room entered; values: Strength=1 |
 | VAMBRACE | Relic | Shared | Unsupported | triggers: before combat start, modifies block multiplicative, after modifying block amount, after card played, after combat end; no duel effect (out-of-combat or hook-only) |
 | VENERABLE_TEA_SET | Relic | Shared | Partial | triggers: after room entered, after energy reset; values: Energy=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | VERY_HOT_COCOA | Relic | Shared | Partial | triggers: after side turn start; values: Energy=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
@@ -1144,12 +1144,12 @@
 | TWISTED_FUNNEL | Relic | Silent | Partial | triggers: before side turn start; values: Poison=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) |
 | ASHWATER | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | BLOOD_POTION | Potion |  | Full | usage AnyTime, target AnyPlayer; costs no energy |
-| BONE_BREW | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0 |
+| BONE_BREW | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | COSMIC_CONCOCTION | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | CUNNING_POTION | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | ESSENCE_OF_DARKNESS | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) |
-| FOCUS_POTION | Potion |  | Unsupported | usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0; FOCUS_POTION: power 'FocusPower' is not modelled in duels and was ignored |
-| GHOST_IN_A_JAR | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0 |
+| FOCUS_POTION | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy |
+| GHOST_IN_A_JAR | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | KINGS_COURAGE | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | POISON_POTION | Potion |  | Full | usage CombatOnly, target AnyEnemy; costs no energy |
 | POT_OF_GHOULS | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) |
@@ -1166,7 +1166,7 @@
 | BLESSING_OF_THE_FORGE | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | BLOCK_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | BOTTLED_POTENTIAL | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
-| CLARITY | Potion | Shared | Partial | usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0; CLARITY: power 'ClarityPower' is not modelled in duels and was ignored |
+| CLARITY | Potion | Shared | Partial | usage CombatOnly, target AnyPlayer; costs no energy; CLARITY: power 'ClarityPower' is not modelled in duels and was ignored |
 | COLORLESS_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | CURE_ALL | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | DEXTERITY_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
@@ -1176,31 +1176,31 @@
 | ENERGY_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | ENTROPIC_BREW | Potion | Shared | Full | usage AnyTime, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | EXPLOSIVE_AMPOULE | Potion | Shared | Full | usage CombatOnly, target AllEnemies; costs no energy |
-| FAIRY_IN_A_BOTTLE | Potion | Shared | Full | usage Automatic, target Self; costs no energy; some amounts are computed at use time and shown as 0 |
+| FAIRY_IN_A_BOTTLE | Potion | Shared | Full | usage Automatic, target Self; costs no energy; Automatic when you would die: heals you for 30% of max HP (at least 1); amount computed |
 | FIRE_POTION | Potion | Shared | Full | usage CombatOnly, target AnyEnemy; costs no energy |
-| FLEX_POTION | Potion | Shared | Unsupported | usage CombatOnly, target AnyPlayer; costs no energy; FLEX_POTION: power 'FlexPotionPower' is not modelled in duels and was ignored |
-| FORTIFIER | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0 |
+| FLEX_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
+| FORTIFIER | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy; Gains block equal to double the target's current block; amount computed |
 | FRUIT_JUICE | Potion | Shared | Full | usage AnyTime, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) |
 | FYSH_OIL | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | GAMBLERS_BREW | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
-| GIGANTIFICATION_POTION | Potion | Shared | Unsupported | usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0; GIGANTIFICATION_POTION: power 'GigantificationPower' is not modelled in duels and was ignored |
-| HEART_OF_IRON | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0 |
-| LIQUID_BRONZE | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0 |
+| GIGANTIFICATION_POTION | Potion | Shared | Unsupported | usage CombatOnly, target AnyPlayer; costs no energy; GIGANTIFICATION_POTION: power 'GigantificationPower' is not modelled in duels and was ignored |
+| HEART_OF_IRON | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
+| LIQUID_BRONZE | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | LIQUID_MEMORIES | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) |
-| LUCKY_TONIC | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0 |
-| MAZALETHS_GIFT | Potion | Shared | Unsupported | usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0; MAZALETHS_GIFT: power 'RitualPower' is not modelled in duels and was ignored |
+| LUCKY_TONIC | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
+| MAZALETHS_GIFT | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | OROBIC_ACID | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
-| POTION_OF_BINDING | Potion | Shared | Full | usage CombatOnly, target AllEnemies; costs no energy; some amounts are computed at use time and shown as 0 |
+| POTION_OF_BINDING | Potion | Shared | Full | usage CombatOnly, target AllEnemies; costs no energy |
 | POWDERED_DEMISE | Potion | Shared | Unsupported | usage CombatOnly, target AnyEnemy; costs no energy; POWDERED_DEMISE: power 'DemisePower' is not modelled in duels and was ignored |
 | POWER_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
-| RADIANT_TINCTURE | Potion | Shared | Partial | usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0; RADIANT_TINCTURE: power 'RadiancePower' is not modelled in duels and was ignored |
-| REGEN_POTION | Potion | Shared | Unsupported | usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0; REGEN_POTION: power 'RegenPower' is not modelled in duels and was ignored |
+| RADIANT_TINCTURE | Potion | Shared | Partial | usage CombatOnly, target AnyPlayer; costs no energy; RADIANT_TINCTURE: power 'RadiancePower' is not modelled in duels and was ignored |
+| REGEN_POTION | Potion | Shared | Unsupported | usage CombatOnly, target AnyPlayer; costs no energy; REGEN_POTION: power 'RegenPower' is not modelled in duels and was ignored |
 | SHACKLING_POTION | Potion | Shared | Unsupported | usage CombatOnly, target AllEnemies; costs no energy; SHACKLING_POTION: power 'ShacklingPotionPower' is not modelled in duels and was ignored |
 | SHIP_IN_A_BOTTLE | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | SKILL_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | SNECKO_OIL | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | SPEED_POTION | Potion | Shared | Unsupported | usage CombatOnly, target AnyPlayer; costs no energy; SPEED_POTION: power 'SpeedPotionPower' is not modelled in duels and was ignored |
-| STABLE_SERUM | Potion | Shared | Unsupported | usage CombatOnly, target AnyPlayer; costs no energy; STABLE_SERUM: power 'RetainHandPower' is not modelled in duels and was ignored |
+| STABLE_SERUM | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | STRENGTH_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | SWIFT_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy |
 | TOUCH_OF_INSANITY | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) |

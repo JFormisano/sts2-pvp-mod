@@ -73,7 +73,8 @@ public static class EffectsTable
             }
             else if (r.Kind == EntryKind.Relic)
             {
-                if (cmds.Count == 0) { status = CoverageStatus.Unsupported; notes = Join(notes, "no duel effect (out-of-combat or hook-only)"); }
+                if (RelicTriggers.Covers(r.Id)) { }
+                else if (cmds.Count == 0) { status = CoverageStatus.Unsupported; notes = Join(notes, "no duel effect (out-of-combat or hook-only)"); }
                 else { status = CoverageStatus.Partial; notes = Join(notes, "combat effect; needs duel-start/turn-start relic hook (not wired yet)"); }
             }
             list.Add(new CatalogEntry(r.Id, r.Kind, r.Character, status, notes, cmds));

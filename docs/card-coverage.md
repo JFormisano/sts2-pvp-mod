@@ -15,20 +15,25 @@ Full table (every card, power, relic and potion of v0.111.1, 1207 rows): [covera
 `dotnet run --project tools/CoverageGen -- docs/data/v0.111.1-effects.json docs/coverage-table.md` from `docs/data/v0.111.1-effects.json`.
 Totals (Status per kind):
 ```
-Card: 596 total, Full 443, Partial 34, Unsupported 119
-Potion: 65 total, Full 51, Partial 3, Unsupported 11
-Relic: 299 total, Full 0, Partial 132, Unsupported 167
-Power: 247 total, Full 26, Partial 0, Unsupported 221
+Card: 596 total, Full 446, Partial 33, Unsupported 117
+Potion: 65 total, Full 55, Partial 3, Unsupported 7
+Relic: 299 total, Full 11, Partial 121, Unsupported 167
+Power: 247 total, Full 30, Partial 0, Unsupported 217
 ```
 Status rules: Card/Potion = Full if every command maps, Partial if some are dropped with a warning, Unsupported if nothing maps (cards with no recorded commands are Full: own hand/deck changes the game applies, or unplayable). Power = Full only if the duel models it or it is a pass-through hand/energy power. Relic = Partial if it has a combat effect (hook not wired yet), else Unsupported (out-of-combat).
 
 ## Modelled in M3 (DuelCore)
 Metallicize, Plating (-1 per turn), BlockNextTurn: block at the START of next turn (stands in for end-of-turn block). Intangible (each hit capped at 1 before block, -1 stack per turn). Buffer (negates next hit reaching HP). Thorns (card hits reflect). Vigor (first hit of next attack, then spent). Pass-through "Now" powers (game applies, duel ignores): EnergyNextTurn, DrawCardsNextTurn, StarNextTurn, RetainHand, NoDraw, Confused, Automation, Accuracy, Focus, BiasedCognition, Burst (`CommandMapper.IsPassThroughPower`; the PowerCmd patch lets these run in the game). PROPOSED, needs Jacob's OK: start-of-turn block timing, Thorns blockable, Intangible per hit before block.
 
+## Lasting powers and relics
+Per turn, from the turn after they are applied (in `Duel.BeginTurn`, after the Poison tick): DemonForm and Ritual (+Strength), WraithForm (-Dexterity), NoxiousFumes (Poison on the opponent). FlexPotion: Strength removed at end of turn.
+Relics (`RelicTriggers`): Anchor, Bag of Marbles, Red Mask, Akabeko, Vajra, Oddly Smooth Stone, Bronze Scales, Blood Vial (turn 1), Horn Cleat (turn 2), Captain's Wheel (turn 3), Mercury Hourglass (every turn). The game layer adds them as the first plays of the turn (`DuelBridge.BeginNextTurnAsync`); their self effects apply before block. Relic damage and block are "unpowered": no Strength, Dexterity, Weak, Vulnerable or Frail (sudden death still doubles damage).
+
 ## M3 status / next steps (for a fresh session)
-Done: catalog + classification API, effects table loader, coverage table generator, 7 new engine powers, pass-through powers, tests (DuelCore 280, GameAdapter.Core 29, GameAdapter 127 all green locally; dotnet 8 via packages.microsoft.com apt).
-Open (remaining Unsupported/Partial, see coverage-table.md): ~119 cards with persistent powers not modelled (e.g. Mayhem, Panache, Entropy, Calamity, Afterimage), relic hooks (duel-start/turn-start relics: Anchor, Akabeko, Bag of Marbles...), potions with computed amounts, ~140 cards whose amounts compute at play time (shown as 0), intent-reading cards, Heal/Osty-summon interception in src/Game (untested in game), Blur.
-Next: (1) pick the highest-value unmodelled powers/relics and model them; (2) wire relic hooks at duel start; (3) table-driven tests by the tester over docs/data; (4) mark PR ready, tester verifies, squash-merge, update bible.
+Done: catalog, effects table with real base amounts (computed ones have "formula:" notes), tester bugs fixed, lasting powers and 11 relics above.
+NOT verified: `src/Game` changes (pass-through powers, relic triggers via `Player.Relics`) have never been compiled or run against the game; build on Jacob's PC before merging.
+Open: other lasting powers (117 cards, see coverage-table.md), other relics, formula-computed cards in the catalog (in game the recorded amount is used), Heal/Osty-summon interception in src/Game, Temporary Dexterity (Speed Potion), Blur.
+To go further for powers that react to events (Juggernaut, Envenom, Feel No Pain...), one option is to record what the game's own relic and power hooks do, instead of reimplementing each; it needs game testing.
 
 ## Effects table schema (input for the catalog)
 `EffectsTable.Parse(json)` reads `docs/data/v0.111.1-effects.json`: `{ "version", "entries": [ { "id", "kind": Card|Power|Relic|Potion, "character", "rarity", "notes", "commands": [ { "kind": Damage|GainBlock|ApplyPower|LoseHp|Heal|SummonOsty|Now, "amount", "hits", "target": Self|Opponent|OpponentOsty|Both, "powerId", "unblockable", "nowKind", "source": Fixed|OwnBlock, "strengthMultiplier" } ] } ] }`.
