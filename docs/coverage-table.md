@@ -3,20 +3,20 @@
 | ALCHEMIZE | Card | Colorless | Full | cost 1, Skill, target Self; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | ANOINTED | Card | Colorless | Full | cost 1, Skill, target Self; keywords: Exhaust, Retain; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | AUTOMATION | Card | Colorless | Full | cost 1, Power, target Self | Works |
-| BEACON_OF_HOPE | Card | Colorless | Unsupported | cost 2, Power, target Self; keywords: Innate; BEACON_OF_HOPE: power 'BeaconOfHopePower' is not modelled in duels and was ignored | NeedsRule |
+| BEACON_OF_HOPE | Card | Colorless | Unsupported | cost 2, Power, target Self; keywords: Innate; BEACON_OF_HOPE: power 'BeaconOfHopePower' is not modelled in duels and was ignored | NoDuelEffect |
 | BEAT_DOWN | Card | Colorless | Full | cost 3, Skill, target RandomEnemy; keywords: Unplayable; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | BELIEVE_IN_YOU | Card | Colorless | Full | cost 0, Skill, target AnyAlly | Works |
 | BOLAS | Card | Colorless | Full | cost 0, Attack, target AnyEnemy | Works |
-| CALAMITY | Card | Colorless | Unsupported | cost 3, Power, target Self; CALAMITY: power 'CalamityPower' is not modelled in duels and was ignored | NeedsRule |
+| CALAMITY | Card | Colorless | Unsupported | cost 3, Power, target Self; CALAMITY: power 'CalamityPower' is not modelled in duels and was ignored | NotBuilt |
 | CATASTROPHE | Card | Colorless | Full | cost 2, Skill, target Self; keywords: Unplayable; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
-| COORDINATE | Card | Colorless | Unsupported | cost 1, Skill, target AnyAlly; COORDINATE: power 'CoordinatePower' is not modelled in duels and was ignored | NeedsRule |
+| COORDINATE | Card | Colorless | Unsupported | cost 1, Skill, target AnyAlly; COORDINATE: power 'CoordinatePower' is not modelled in duels and was ignored | NoDuelEffect |
 | DARK_SHACKLES | Card | Colorless | Full | cost 0, Skill, target AnyEnemy; keywords: Exhaust | Works |
 | DISCOVERY | Card | Colorless | Full | cost 1, Skill, target Self; keywords: Exhaust | Works |
 | DRAMATIC_ENTRANCE | Card | Colorless | Full | cost 0, Attack, target AllEnemies; keywords: Exhaust, Innate | Works |
 | ENTROPY | Card | Colorless | Full | cost 1, Power, target Self; keywords: Innate | Works |
 | EQUILIBRIUM | Card | Colorless | Full | cost 2, Skill, target Self; keywords: Retain | Works |
 | ETERNAL_ARMOR | Card | Colorless | Full | cost 3, Power, target Self | Works |
-| FASTEN | Card | Colorless | Unsupported | cost 1, Power, target Self; FASTEN: power 'FastenPower' is not modelled in duels and was ignored | NeedsRule |
+| FASTEN | Card | Colorless | Unsupported | cost 1, Power, target Self; FASTEN: power 'FastenPower' is not modelled in duels and was ignored | NotBuilt |
 | FINESSE | Card | Colorless | Full | cost 0, Skill, target Self | Works |
 | FISTICUFFS | Card | Colorless | Full | cost 1, Attack, target AnyEnemy; Damage 7, then gain block equal to the damage dealt including overkill (amount computed) | Works |
 | FLASH_OF_STEEL | Card | Colorless | Full | cost 0, Attack, target AnyEnemy | Works |
@@ -26,10 +26,10 @@
 | HIDDEN_GEM | Card | Colorless | Full | cost 1, Skill, target Self; keywords: Unplayable; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | HUDDLE_UP | Card | Colorless | Full | cost 1, Skill, target AllAllies; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | IMPATIENCE | Card | Colorless | Full | cost 0, Skill, target Self | Works |
-| INTERCEPT | Card | Colorless | Partial | cost 1, Skill, target AnyAlly; INTERCEPT: power 'CoveredPower' is not modelled in duels and was ignored | NeedsRule |
+| INTERCEPT | Card | Colorless | Partial | cost 1, Skill, target AnyAlly; INTERCEPT: power 'CoveredPower' is not modelled in duels and was ignored | NoDuelEffect |
 | JACK_OF_ALL_TRADES | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Exhaust | Works |
 | JACKPOT | Card | Colorless | Full | cost 3, Attack, target AnyEnemy | Works |
-| KNOCKDOWN | Card | Colorless | Partial | cost 3, Attack, target AnyEnemy; KNOCKDOWN: power 'KnockdownPower' is not modelled in duels and was ignored | NeedsRule |
+| KNOCKDOWN | Card | Colorless | Partial | cost 3, Attack, target AnyEnemy; KNOCKDOWN: power 'KnockdownPower' is not modelled in duels and was ignored | NoDuelEffect |
 | LIFT | Card | Colorless | Full | cost 1, Skill, target AnyAlly | Works |
 | MASTER_OF_STRATEGY | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Exhaust | Works |
 | MAYHEM | Card | Colorless | Full | cost 2, Power, target Self | Works |
@@ -37,9 +37,9 @@
 | MIND_BLAST | Card | Colorless | Full | cost 1, Attack, target AnyEnemy; keywords: Innate; formula: 0 + 1 per card in your draw pile | Works |
 | NOSTALGIA | Card | Colorless | Full | cost 1, Power, target Self | Works |
 | OMNISLICE | Card | Colorless | Full | cost 0, Attack, target AnyEnemy; Damage 8 to the target, then the same damage (including overkill) to the target's teammates as unpowered damage; in a 1v1 duel only the first part applies | Works |
-| PANACHE | Card | Colorless | Unsupported | cost 0, Power, target Self; PANACHE: power 'PanachePower' is not modelled in duels and was ignored | NeedsRule |
-| PANIC_BUTTON | Card | Colorless | Partial | cost 0, Skill, target Self; keywords: Exhaust; PANIC_BUTTON: power 'NoBlockPower' is not modelled in duels and was ignored | NeedsRule |
-| PREP_TIME | Card | Colorless | Unsupported | cost 1, Power, target Self; PREP_TIME: power 'PrepTimePower' is not modelled in duels and was ignored | NeedsRule |
+| PANACHE | Card | Colorless | Full | cost 0, Power, target Self | Works |
+| PANIC_BUTTON | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Exhaust | Works |
+| PREP_TIME | Card | Colorless | Full | cost 1, Power, target Self | Works |
 | PRODUCTION | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Exhaust | Works |
 | PROLONG | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Exhaust; Apply Block Next Turn equal to your current block; amount computed | Works |
 | PROWESS | Card | Colorless | Full | cost 1, Power, target Self | Works |
@@ -47,7 +47,7 @@
 | RALLY | Card | Colorless | Full | cost 2, Skill, target AllAllies | Works |
 | REND | Card | Colorless | Full | cost 1, Attack, target AnyEnemy; formula: 10 + 5 per power on the target that counts (debuff-type powers) | Works |
 | RESTLESSNESS | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Retain; some amounts are computed at play time and shown as 0 | Works |
-| ROLLING_BOULDER | Card | Colorless | Unsupported | cost 3, Power, target Self; ROLLING_BOULDER: power 'RollingBoulderPower' is not modelled in duels and was ignored | NeedsRule |
+| ROLLING_BOULDER | Card | Colorless | Full | cost 3, Power, target Self | Works |
 | SALVO | Card | Colorless | Full | cost 1, Attack, target AnyEnemy; keywords: Retain | Works |
 | SCRAWL | Card | Colorless | Full | cost 1, Skill, target Self; keywords: Exhaust, Retain; some amounts are computed at play time and shown as 0 | Works |
 | SECRET_TECHNIQUE | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
@@ -56,10 +56,10 @@
 | SHOCKWAVE | Card | Colorless | Full | cost 2, Skill, target AllEnemies; keywords: Exhaust | Works |
 | SPLASH | Card | Colorless | Full | cost 1, Skill, target Self | Works |
 | STRATAGEM | Card | Colorless | Full | cost 1, Power, target Self | Works |
-| TAG_TEAM | Card | Colorless | Partial | cost 2, Attack, target AnyEnemy; TAG_TEAM: power 'TagTeamPower' is not modelled in duels and was ignored | NeedsRule |
+| TAG_TEAM | Card | Colorless | Partial | cost 2, Attack, target AnyEnemy; TAG_TEAM: power 'TagTeamPower' is not modelled in duels and was ignored | NoDuelEffect |
 | THE_BALL | Card | Colorless | Full | cost 1, Attack, target AnyEnemy | Works |
-| THE_BOMB | Card | Colorless | Unsupported | cost 2, Skill, target Self; THE_BOMB: power 'TheBombPower' is not modelled in duels and was ignored | NeedsRule |
-| THE_GAMBIT | Card | Colorless | Partial | cost 0, Skill, target Self; THE_GAMBIT: power 'TheGambitPower' is not modelled in duels and was ignored | NeedsRule |
+| THE_BOMB | Card | Colorless | Full | cost 2, Skill, target Self | Works |
+| THE_GAMBIT | Card | Colorless | Full | cost 0, Skill, target Self | Works |
 | THINKING_AHEAD | Card | Colorless | Full | cost 0, Skill, target Self; keywords: Exhaust | Works |
 | THRUMMING_HATCHET | Card | Colorless | Full | cost 1, Attack, target AnyEnemy | Works |
 | ULTIMATE_DEFEND | Card | Colorless | Full | cost 1, Skill, target Self | Works |
@@ -101,8 +101,8 @@
 | COLD_SNAP | Card | Defect | Full | cost 1, Attack, target AnyEnemy | Works |
 | COMPACT | Card | Defect | Full | cost 1, Skill, target Self | Works |
 | COMPILE_DRIVER | Card | Defect | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 | Works |
-| CONSUMING_SHADOW | Card | Defect | Unsupported | cost 2, Power, target Self; CONSUMING_SHADOW: power 'ConsumingShadowPower' is not modelled in duels and was ignored | NeedsRule |
-| COOLANT | Card | Defect | Unsupported | cost 1, Power, target Self; COOLANT: power 'CoolantPower' is not modelled in duels and was ignored | NeedsRule |
+| CONSUMING_SHADOW | Card | Defect | Unsupported | cost 2, Power, target Self; CONSUMING_SHADOW: power 'ConsumingShadowPower' is not modelled in duels and was ignored | NotBuilt |
+| COOLANT | Card | Defect | Unsupported | cost 1, Power, target Self; COOLANT: power 'CoolantPower' is not modelled in duels and was ignored | NotBuilt |
 | COOLHEADED | Card | Defect | Full | cost 1, Skill, target Self | Works |
 | CREATIVE_AI | Card | Defect | Full | cost 3, Power, target Self | Works |
 | DARKNESS | Card | Defect | Full | cost 1, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
@@ -112,7 +112,7 @@
 | DUALCAST | Card | Defect | Full | cost 1, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | ECHO_FORM | Card | Defect | Full | cost 3, Power, target Self; keywords: Ethereal | Works |
 | ENERGY_SURGE | Card | Defect | Full | cost 1, Skill, target AllAllies; keywords: Exhaust | Works |
-| FERAL | Card | Defect | Unsupported | cost 2, Power, target Self; FERAL: power 'FeralPower' is not modelled in duels and was ignored | NeedsRule |
+| FERAL | Card | Defect | Full | cost 2, Power, target Self | Works |
 | FIGHT_THROUGH | Card | Defect | Full | cost 1, Skill, target Self | Works |
 | FLAK_CANNON | Card | Defect | Full | cost 2, Attack, target RandomEnemy; keywords: Exhaust; some amounts are computed at play time and shown as 0 | Works |
 | FOCUSED_STRIKE | Card | Defect | Full | cost 1, Attack, target AnyEnemy | Works |
@@ -123,26 +123,26 @@
 | GLASSWORK | Card | Defect | Full | cost 1, Skill, target Self | Works |
 | GO_FOR_THE_EYES | Card | Defect | Full | cost 0, Attack, target AnyEnemy | Works |
 | GUNK_UP | Card | Defect | Full | cost 1, Attack, target AnyEnemy | Works |
-| HAILSTORM | Card | Defect | Unsupported | cost 1, Power, target Self; HAILSTORM: power 'HailstormPower' is not modelled in duels and was ignored | NeedsRule |
+| HAILSTORM | Card | Defect | Unsupported | cost 1, Power, target Self; HAILSTORM: power 'HailstormPower' is not modelled in duels and was ignored | NotBuilt |
 | HELIX_DRILL | Card | Defect | Full | cost 0, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 | Works |
-| HIBERNATE | Card | Defect | Unsupported | cost 2, Skill, target Self; HIBERNATE: power 'HibernatePower' is not modelled in duels and was ignored | NeedsRule |
+| HIBERNATE | Card | Defect | Unsupported | cost 2, Skill, target Self; HIBERNATE: power 'HibernatePower' is not modelled in duels and was ignored | NoDuelEffect |
 | HOLOGRAM | Card | Defect | Full | cost 1, Skill, target Self; keywords: Exhaust | Works |
 | HOTFIX | Card | Defect | Full | cost 0, Skill, target Self; keywords: Exhaust | Works |
 | HYPERBEAM | Card | Defect | Full | cost 2, Attack, target AllEnemies | Works |
 | ICE_LANCE | Card | Defect | Full | cost 3, Attack, target AnyEnemy | Works |
 | IGNITION | Card | Defect | Full | cost 1, Skill, target AnyAlly; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
-| IMITATION_LEARNING | Card | Defect | Unsupported | cost 1, Skill, target AnyAlly; keywords: Exhaust; IMITATION_LEARNING: power 'ImitationLearningPower' is not modelled in duels and was ignored | NeedsRule |
+| IMITATION_LEARNING | Card | Defect | Unsupported | cost 1, Skill, target AnyAlly; keywords: Exhaust; IMITATION_LEARNING: power 'ImitationLearningPower' is not modelled in duels and was ignored | NoDuelEffect |
 | ITERATION | Card | Defect | Full | cost 1, Power, target Self | Works |
 | LEAP | Card | Defect | Full | cost 1, Skill, target Self | Works |
-| LIGHTNING_ROD | Card | Defect | Partial | cost 1, Skill, target Self; LIGHTNING_ROD: power 'LightningRodPower' is not modelled in duels and was ignored | NeedsRule |
-| LOOP | Card | Defect | Unsupported | cost 1, Power, target Self; LOOP: power 'LoopPower' is not modelled in duels and was ignored | NeedsRule |
+| LIGHTNING_ROD | Card | Defect | Partial | cost 1, Skill, target Self; LIGHTNING_ROD: power 'LightningRodPower' is not modelled in duels and was ignored | NotBuilt |
+| LOOP | Card | Defect | Unsupported | cost 1, Power, target Self; LOOP: power 'LoopPower' is not modelled in duels and was ignored | NotBuilt |
 | MACHINE_LEARNING | Card | Defect | Full | cost 1, Power, target Self; keywords: Innate | Works |
 | METEOR_STRIKE | Card | Defect | Full | cost 5, Attack, target AnyEnemy | Works |
 | MODDED | Card | Defect | Full | cost 0, Skill, target Self | Works |
 | MOMENTUM_STRIKE | Card | Defect | Full | cost 1, Attack, target AnyEnemy | Works |
 | MULTI_CAST | Card | Defect | Full | cost 0, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | NULL | Card | Defect | Full | cost 2, Attack, target AnyEnemy | Works |
-| ONE_FOR_ALL | Card | Defect | Unsupported | cost 1, Power, target AllAllies; ONE_FOR_ALL: power 'OneForAllPower' is not modelled in duels and was ignored | NeedsRule |
+| ONE_FOR_ALL | Card | Defect | Unsupported | cost 1, Power, target AllAllies; ONE_FOR_ALL: power 'OneForAllPower' is not modelled in duels and was ignored | NoDuelEffect |
 | OVERCLOCK | Card | Defect | Full | cost 0, Skill, target Self | Works |
 | QUADCAST | Card | Defect | Full | cost 1, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | RAINBOW | Card | Defect | Full | cost 2, Skill, target Self; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
@@ -155,20 +155,20 @@
 | SHATTER | Card | Defect | Full | cost 1, Attack, target AllEnemies; keywords: Exhaust | Works |
 | SIGNAL_BOOST | Card | Defect | Full | cost 1, Skill, target Self; keywords: Exhaust | Works |
 | SKIM | Card | Defect | Full | cost 1, Skill, target Self | Works |
-| SMOKESTACK | Card | Defect | Unsupported | cost 1, Power, target Self; SMOKESTACK: power 'SmokestackPower' is not modelled in duels and was ignored | NeedsRule |
-| SPINNER | Card | Defect | Unsupported | cost 1, Power, target Self; SPINNER: power 'SpinnerPower' is not modelled in duels and was ignored | NeedsRule |
-| STORM | Card | Defect | Unsupported | cost 1, Power, target Self; STORM: power 'StormPower' is not modelled in duels and was ignored | NeedsRule |
+| SMOKESTACK | Card | Defect | Full | cost 1, Power, target Self | Works |
+| SPINNER | Card | Defect | Unsupported | cost 1, Power, target Self; SPINNER: power 'SpinnerPower' is not modelled in duels and was ignored | NotBuilt |
+| STORM | Card | Defect | Unsupported | cost 1, Power, target Self; STORM: power 'StormPower' is not modelled in duels and was ignored | NotBuilt |
 | STRIKE_DEFECT | Card | Defect | Full | cost 1, Attack, target AnyEnemy | Works |
-| SUBROUTINE | Card | Defect | Unsupported | cost 1, Power, target Self; SUBROUTINE: power 'SubroutinePower' is not modelled in duels and was ignored | NeedsRule |
+| SUBROUTINE | Card | Defect | Full | cost 1, Power, target Self | Works |
 | SUNDER | Card | Defect | Full | cost 3, Attack, target AnyEnemy | Works |
 | SUPERCRITICAL | Card | Defect | Full | cost 0, Skill, target Self; keywords: Exhaust | Works |
 | SWEEPING_BEAM | Card | Defect | Full | cost 1, Attack, target AllEnemies | Works |
 | SYNCHRONIZE | Card | Defect | Full | cost 1, Skill, target Self; Applies Synchronize to you: formula 0 + 1 per distinct orb type in your orb queue (amount computed) | Works |
-| SYNTHESIS | Card | Defect | Partial | cost 2, Attack, target AnyEnemy; SYNTHESIS: power 'FreePowerPower' is not modelled in duels and was ignored | NeedsRule |
+| SYNTHESIS | Card | Defect | Full | cost 2, Attack, target AnyEnemy | Works |
 | TEMPEST | Card | Defect | Full | cost 0, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | TESLA_COIL | Card | Defect | Full | cost 0, Attack, target AnyEnemy | Works |
-| THUNDER | Card | Defect | Unsupported | cost 1, Power, target Self; THUNDER: power 'ThunderPower' is not modelled in duels and was ignored | NeedsRule |
-| TRASH_TO_TREASURE | Card | Defect | Unsupported | cost 1, Power, target Self; TRASH_TO_TREASURE: power 'TrashToTreasurePower' is not modelled in duels and was ignored | NeedsRule |
+| THUNDER | Card | Defect | Unsupported | cost 1, Power, target Self; THUNDER: power 'ThunderPower' is not modelled in duels and was ignored | NotBuilt |
+| TRASH_TO_TREASURE | Card | Defect | Unsupported | cost 1, Power, target Self; TRASH_TO_TREASURE: power 'TrashToTreasurePower' is not modelled in duels and was ignored | NotBuilt |
 | TURBO | Card | Defect | Full | cost 0, Skill, target Self | Works |
 | UPROAR | Card | Defect | Full | cost 2, Attack, target AnyEnemy; keywords: Unplayable | Works |
 | VOLTAIC | Card | Defect | Full | cost 3, Skill, target Self; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
@@ -200,7 +200,7 @@
 | RIP_AND_TEAR | Card | Event | Full | cost 1, Attack, target RandomEnemy | Works |
 | SQUASH | Card | Event | Full | cost 1, Attack, target AnyEnemy | Works |
 | STACK | Card | Event | Full | cost 1, Skill, target Self; formula: 0 + 1 per card in your discard pile, gained as block | Works |
-| TORIC_TOUGHNESS | Card | Event | Partial | cost 2, Skill, target Self; TORIC_TOUGHNESS: power 'ToricToughnessPower' is not modelled in duels and was ignored | NeedsRule |
+| TORIC_TOUGHNESS | Card | Event | Partial | cost 2, Skill, target Self; TORIC_TOUGHNESS: power 'ToricToughnessPower' is not modelled in duels and was ignored | NotBuilt |
 | WHISTLE | Card | Event | Full | cost 2, Attack, target AnyEnemy; keywords: Exhaust | Works |
 | WISH | Card | Event | Full | cost 0, Skill, target Self; keywords: Exhaust, Retain; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | AGGRESSION | Card | Ironclad | Full | cost 1, Power, target Self; keywords: Innate | Works |
@@ -222,11 +222,11 @@
 | BURNING_PACT | Card | Ironclad | Full | cost 1, Skill, target Self; keywords: Exhaust | Works |
 | CASCADE | Card | Ironclad | Full | cost -1, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | CINDER | Card | Ironclad | Full | cost 2, Attack, target AnyEnemy; keywords: Exhaust | Works |
-| COLOSSUS | Card | Ironclad | Partial | cost 1, Skill, target Self; COLOSSUS: power 'ColossusPower' is not modelled in duels and was ignored | NeedsRule |
+| COLOSSUS | Card | Ironclad | Full | cost 1, Skill, target Self | Works |
 | CONFLAGRATION | Card | Ironclad | Full | cost 1, Attack, target AllEnemies | Works |
 | CORRUPTION | Card | Ironclad | Full | cost 3, Power, target Self; keywords: Exhaust | Works |
-| CRIMSON_MANTLE | Card | Ironclad | Unsupported | cost 1, Power, target Self; CRIMSON_MANTLE: power 'CrimsonMantlePower' is not modelled in duels and was ignored | NeedsRule |
-| CRUELTY | Card | Ironclad | Unsupported | cost 1, Power, target Self; CRUELTY: power 'CrueltyPower' is not modelled in duels and was ignored | NeedsRule |
+| CRIMSON_MANTLE | Card | Ironclad | Full | cost 1, Power, target Self | Works |
+| CRUELTY | Card | Ironclad | Full | cost 1, Power, target Self | Works |
 | DARK_EMBRACE | Card | Ironclad | Full | cost 2, Power, target Self; keywords: Exhaust | Works |
 | DEFEND_IRONCLAD | Card | Ironclad | Full | cost 1, Skill, target Self | Works |
 | DEMON_FORM | Card | Ironclad | Full | cost 3, Power, target Self | Works |
@@ -237,7 +237,7 @@
 | EVIL_EYE | Card | Ironclad | Full | cost 1, Skill, target Self; keywords: Exhaust | Works |
 | EXPECT_A_FIGHT | Card | Ironclad | Full | cost 3, Skill, target Self; formula: 15 + 5 per point of Strength you have (never below 0) | Works |
 | FEED | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy; keywords: Exhaust | Works |
-| FEEL_NO_PAIN | Card | Ironclad | Unsupported | cost 1, Power, target Self; keywords: Exhaust; FEEL_NO_PAIN: power 'FeelNoPainPower' is not modelled in duels and was ignored | NeedsRule |
+| FEEL_NO_PAIN | Card | Ironclad | Full | cost 1, Power, target Self; keywords: Exhaust | Works |
 | FIEND_FIRE | Card | Ironclad | Full | cost 2, Attack, target AnyEnemy; keywords: Exhaust; some amounts are computed at play time and shown as 0 | Works |
 | FIGHT_ME | Card | Ironclad | Full | cost 2, Attack, target AnyEnemy | Works |
 | FLAME_BARRIER | Card | Ironclad | Full | cost 2, Skill, target Self | Works |
@@ -249,11 +249,11 @@
 | HOWL_FROM_BEYOND | Card | Ironclad | Full | cost 3, Attack, target AllEnemies; keywords: Exhaust | Works |
 | IMPERVIOUS | Card | Ironclad | Full | cost 2, Skill, target Self; keywords: Exhaust | Works |
 | INFERNAL_BLADE | Card | Ironclad | Full | cost 1, Skill, target Self; keywords: Exhaust | Works |
-| INFERNO | Card | Ironclad | Unsupported | cost 1, Power, target Self; INFERNO: power 'InfernoPower' is not modelled in duels and was ignored | NeedsRule |
+| INFERNO | Card | Ironclad | Full | cost 1, Power, target Self | Works |
 | INFLAME | Card | Ironclad | Full | cost 1, Power, target Self | Works |
 | IRON_WAVE | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy | Works |
-| JUGGERNAUT | Card | Ironclad | Unsupported | cost 2, Power, target Self; JUGGERNAUT: power 'JuggernautPower' is not modelled in duels and was ignored | NeedsRule |
-| JUGGLING | Card | Ironclad | Unsupported | cost 1, Power, target Self; keywords: Innate; JUGGLING: power 'JugglingPower' is not modelled in duels and was ignored | NeedsRule |
+| JUGGERNAUT | Card | Ironclad | Full | cost 2, Power, target Self | Works |
+| JUGGLING | Card | Ironclad | Full | cost 1, Power, target Self; keywords: Innate | Works |
 | MANGLE | Card | Ironclad | Full | cost 3, Attack, target AnyEnemy | Works |
 | MIDNIGHT | Card | Ironclad | Full | cost 12, Attack, target AnyEnemy | Works |
 | MOLTEN_FIST | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy; keywords: Exhaust; Damage 10, then adds Vulnerable equal to the target's current Vulnerable stacks (doubles it); amount computed | Works |
@@ -266,10 +266,10 @@
 | PILLAGE | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 | Works |
 | POMMEL_STRIKE | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy | Works |
 | PRIMAL_FORCE | Card | Ironclad | Full | cost 0, Skill, target Self | Works |
-| PYRE | Card | Ironclad | Unsupported | cost 2, Power, target Self; PYRE: power 'PyrePower' is not modelled in duels and was ignored | NeedsRule |
-| RAGE | Card | Ironclad | Unsupported | cost 0, Skill, target Self; RAGE: power 'RagePower' is not modelled in duels and was ignored | NeedsRule |
+| PYRE | Card | Ironclad | Full | cost 2, Power, target Self | Works |
+| RAGE | Card | Ironclad | Full | cost 0, Skill, target Self | Works |
 | RAMPAGE | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy | Works |
-| RUPTURE | Card | Ironclad | Unsupported | cost 1, Power, target Self; RUPTURE: power 'RupturePower' is not modelled in duels and was ignored | NeedsRule |
+| RUPTURE | Card | Ironclad | Full | cost 1, Power, target Self | Works |
 | SECOND_WIND | Card | Ironclad | Full | cost 1, Skill, target Self; keywords: Exhaust | Works |
 | SETUP_STRIKE | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy | Works |
 | SHRUG_IT_OFF | Card | Ironclad | Full | cost 1, Skill, target Self | Works |
@@ -280,7 +280,7 @@
 | STONE_ARMOR | Card | Ironclad | Full | cost 1, Power, target Self | Works |
 | STRIKE_IRONCLAD | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy | Works |
 | SWORD_BOOMERANG | Card | Ironclad | Full | cost 1, Attack, target RandomEnemy | Works |
-| TANK | Card | Ironclad | Unsupported | cost 1, Power, target Self; TANK: power 'TankPower' is not modelled in duels and was ignored | NeedsRule |
+| TANK | Card | Ironclad | Unsupported | cost 1, Power, target Self; TANK: power 'TankPower' is not modelled in duels and was ignored | NoDuelEffect |
 | TAUNT | Card | Ironclad | Full | cost 1, Skill, target AnyEnemy | Works |
 | TEAR_ASUNDER | Card | Ironclad | Full | cost 2, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 | Works |
 | THRASH | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy; keywords: Exhaust | Works |
@@ -288,35 +288,35 @@
 | TREMBLE | Card | Ironclad | Full | cost 1, Skill, target AnyEnemy; keywords: Exhaust | Works |
 | TRUE_GRIT | Card | Ironclad | Full | cost 1, Skill, target Self; keywords: Exhaust | Works |
 | TWIN_STRIKE | Card | Ironclad | Full | cost 1, Attack, target AnyEnemy | Works |
-| UNMOVABLE | Card | Ironclad | Unsupported | cost 2, Power, target Self; UNMOVABLE: power 'UnmovablePower' is not modelled in duels and was ignored | NeedsRule |
+| UNMOVABLE | Card | Ironclad | Unsupported | cost 2, Power, target Self; UNMOVABLE: power 'UnmovablePower' is not modelled in duels and was ignored | NotBuilt |
 | UNRELENTING | Card | Ironclad | Full | cost 2, Attack, target AnyEnemy | Works |
 | UPPERCUT | Card | Ironclad | Full | cost 2, Attack, target AnyEnemy | Works |
-| VICIOUS | Card | Ironclad | Unsupported | cost 1, Power, target Self; VICIOUS: power 'ViciousPower' is not modelled in duels and was ignored | NeedsRule |
+| VICIOUS | Card | Ironclad | Unsupported | cost 1, Power, target Self; VICIOUS: power 'ViciousPower' is not modelled in duels and was ignored | NotBuilt |
 | WHIRLWIND | Card | Ironclad | Full | cost 0, Attack, target AllEnemies; some amounts are computed at play time and shown as 0 | Works |
 | AFTERLIFE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Exhaust | Works |
 | BANSHEES_CRY | Card | Necrobinder | Full | cost 9, Attack, target AllEnemies; keywords: Ethereal | Works |
 | BLIGHT_STRIKE | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; Damage 8, then applies Doom equal to the damage actually dealt (amount computed) | Works |
 | BODYGUARD | Card | Necrobinder | Full | cost 1, Skill, target Self | Works |
 | BONE_SHARDS | Card | Necrobinder | Full | cost 1, Attack, target AllEnemies; damage dealt by Osty | Works |
-| BORROWED_TIME | Card | Necrobinder | Partial | cost 1, Skill, target Self; gain 4 energy, and your next card costs 1 more (Borrowed Time stacks 1); BORROWED_TIME: power 'BorrowedTimePower' is not modelled in duels and was ignored | NeedsRule |
+| BORROWED_TIME | Card | Necrobinder | Full | cost 1, Skill, target Self; gain 4 energy, and your next card costs 1 more (Borrowed Time stacks 1) | Works |
 | BURY | Card | Necrobinder | Full | cost 4, Attack, target AnyEnemy | Works |
-| CACOPHONY | Card | Necrobinder | Unsupported | cost 2, Power, target Self; CACOPHONY: power 'CacophonyPower' is not modelled in duels and was ignored | NeedsRule |
-| CALCIFY | Card | Necrobinder | Unsupported | cost 1, Power, target Self; CALCIFY: power 'CalcifyPower' is not modelled in duels and was ignored | NeedsRule |
+| CACOPHONY | Card | Necrobinder | Unsupported | cost 2, Power, target Self; CACOPHONY: power 'CacophonyPower' is not modelled in duels and was ignored | NoDuelEffect |
+| CALCIFY | Card | Necrobinder | Unsupported | cost 1, Power, target Self; CALCIFY: power 'CalcifyPower' is not modelled in duels and was ignored | NotBuilt |
 | CALL_OF_THE_VOID | Card | Necrobinder | Full | cost 1, Power, target Self; keywords: Ethereal, Innate | Works |
 | CAPTURE_SPIRIT | Card | Necrobinder | Full | cost 1, Skill, target AnyEnemy | Works |
 | CLEANSE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Exhaust; also exhausts one card of your choice from the draw pile | Works |
-| COUNTDOWN | Card | Necrobinder | Unsupported | cost 1, Power, target Self; COUNTDOWN: power 'CountdownPower' is not modelled in duels and was ignored | NeedsRule |
-| DANSE_MACABRE | Card | Necrobinder | Unsupported | cost 1, Power, target Self; DANSE_MACABRE: power 'DanseMacabrePower' is not modelled in duels and was ignored | NeedsRule |
+| COUNTDOWN | Card | Necrobinder | Full | cost 1, Power, target Self | Works |
+| DANSE_MACABRE | Card | Necrobinder | Full | cost 1, Power, target Self | Works |
 | DEATH_MARCH | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; formula: 8 + 4 per card drawn this turn outside the normal hand draw | Works |
 | DEATHBRINGER | Card | Necrobinder | Full | cost 2, Skill, target AllEnemies | Works |
 | DEATHS_DOOR | Card | Necrobinder | Full | cost 1, Skill, target Self | Works |
-| DEBILITATE | Card | Necrobinder | Partial | cost 1, Attack, target AnyEnemy; DEBILITATE: power 'DebilitatePower' is not modelled in duels and was ignored | NeedsRule |
+| DEBILITATE | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy | Works |
 | DEFEND_NECROBINDER | Card | Necrobinder | Full | cost 1, Skill, target Self | Works |
 | DEFILE | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; keywords: Ethereal | Works |
 | DEFY | Card | Necrobinder | Full | cost 1, Skill, target AnyEnemy; keywords: Ethereal | Works |
 | DELAY | Card | Necrobinder | Full | cost 2, Skill, target Self | Works |
 | DEMESNE | Card | Necrobinder | Full | cost 3, Power, target Self; keywords: Ethereal | Works |
-| DEVOUR_LIFE | Card | Necrobinder | Unsupported | cost 1, Power, target Self; DEVOUR_LIFE: power 'DevourLifePower' is not modelled in duels and was ignored | NeedsRule |
+| DEVOUR_LIFE | Card | Necrobinder | Full | cost 1, Power, target Self | Works |
 | DIRGE | Card | Necrobinder | Full | cost 0, Skill, target Self; keywords: Exhaust; X-cost: summons Osty with 3 HP once per energy spent (X times) and adds X Soul cards to the draw pile | Works |
 | DRAIN_POWER | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy | Works |
 | DREDGE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Exhaust, Retain | Works |
@@ -332,20 +332,20 @@
 | GLIMPSE_BEYOND | Card | Necrobinder | Full | cost 1, Skill, target AllAllies; keywords: Exhaust | Works |
 | GRAVE_WARDEN | Card | Necrobinder | Full | cost 1, Skill, target Self | Works |
 | GRAVEBLAST | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; keywords: Exhaust | Works |
-| HANG | Card | Necrobinder | Partial | cost 1, Attack, target AnyEnemy; Damage 10, then add Hang to the target: max(2, its current Hang stacks), i.e. doubles it; HANG: power 'HangPower' is not modelled in duels and was ignored | NeedsRule |
-| HAUNT | Card | Necrobinder | Unsupported | cost 1, Power, target Self; HAUNT: power 'HauntPower' is not modelled in duels and was ignored | NeedsRule |
+| HANG | Card | Necrobinder | Partial | cost 1, Attack, target AnyEnemy; Damage 10, then add Hang to the target: max(2, its current Hang stacks), i.e. doubles it; HANG: power 'HangPower' is not modelled in duels and was ignored | NotBuilt |
+| HAUNT | Card | Necrobinder | Full | cost 1, Power, target Self | Works |
 | HIGH_FIVE | Card | Necrobinder | Full | cost 2, Attack, target AllEnemies; damage dealt by Osty | Works |
 | INVOKE | Card | Necrobinder | Full | cost 1, Skill, target Self | Works |
 | LEGION_OF_BONE | Card | Necrobinder | Full | cost 2, Skill, target AllAllies; Summons Osty with 6 HP for every living player | Works |
-| LETHALITY | Card | Necrobinder | Unsupported | cost 1, Power, target Self; keywords: Ethereal; LETHALITY: power 'LethalityPower' is not modelled in duels and was ignored | NeedsRule |
+| LETHALITY | Card | Necrobinder | Full | cost 1, Power, target Self; keywords: Ethereal | Works |
 | MELANCHOLY | Card | Necrobinder | Full | cost 3, Skill, target Self | Works |
 | MISERY | Card | Necrobinder | Full | cost 0, Attack, target AnyEnemy; keywords: Retain | Works |
-| NECRO_MASTERY | Card | Necrobinder | Partial | cost 2, Power, target Self; NECRO_MASTERY: power 'NecroMasteryPower' is not modelled in duels and was ignored | NeedsRule |
+| NECRO_MASTERY | Card | Necrobinder | Partial | cost 2, Power, target Self; NECRO_MASTERY: power 'NecroMasteryPower' is not modelled in duels and was ignored | NotBuilt |
 | NEGATIVE_PULSE | Card | Necrobinder | Full | cost 1, Skill, target AllEnemies | Works |
-| NEUROSURGE | Card | Necrobinder | Partial | cost 0, Power, target Self; NEUROSURGE: power 'NeurosurgePower' is not modelled in duels and was ignored | NeedsRule |
+| NEUROSURGE | Card | Necrobinder | Full | cost 0, Power, target Self | Works |
 | NO_ESCAPE | Card | Necrobinder | Full | cost 1, Skill, target AnyEnemy; Applies Doom to the target: formula 10 + 5 per full 10 Doom the target already has | Works |
-| OBLIVION | Card | Necrobinder | Unsupported | cost 0, Skill, target AnyEnemy; OBLIVION: power 'OblivionPower' is not modelled in duels and was ignored | NeedsRule |
-| PAGESTORM | Card | Necrobinder | Unsupported | cost 1, Power, target Self; keywords: Ethereal; PAGESTORM: power 'PagestormPower' is not modelled in duels and was ignored | NeedsRule |
+| OBLIVION | Card | Necrobinder | Full | cost 0, Skill, target AnyEnemy | Works |
+| PAGESTORM | Card | Necrobinder | Full | cost 1, Power, target Self; keywords: Ethereal | Works |
 | PARSE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Ethereal | Works |
 | POKE | Card | Necrobinder | Full | cost 0, Attack, target AnyEnemy; damage dealt by Osty | Works |
 | PROTECTOR | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; damage dealt by Osty; Osty attacks: formula 10 + 1 per point of Osty's max HP (0 extra if Osty is dead; requires Osty) | Works |
@@ -355,24 +355,24 @@
 | RATTLE | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; damage dealt by Osty; some amounts are computed at play time and shown as 0 | Works |
 | REANIMATE | Card | Necrobinder | Full | cost 3, Skill, target Self; keywords: Exhaust | Works |
 | REAP | Card | Necrobinder | Full | cost 3, Attack, target AnyEnemy; keywords: Retain | Works |
-| REAPER_FORM | Card | Necrobinder | Unsupported | cost 3, Power, target Self; keywords: Retain; REAPER_FORM: power 'ReaperFormPower' is not modelled in duels and was ignored | NeedsRule |
+| REAPER_FORM | Card | Necrobinder | Full | cost 3, Power, target Self; keywords: Retain | Works |
 | REAVE | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy | Works |
 | RIGHT_HAND_HAND | Card | Necrobinder | Full | cost 0, Attack, target AnyEnemy; damage dealt by Osty | Works |
 | SACRIFICE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Retain; Kills Osty and gains block: formula 0 + 3 per point of Osty's max HP (requires Osty alive) | Works |
 | SCOURGE | Card | Necrobinder | Full | cost 1, Skill, target AnyEnemy | Works |
 | SCULPTING_STRIKE | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; keywords: Ethereal | Works |
 | SEANCE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Ethereal; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
-| SENTRY_MODE | Card | Necrobinder | Unsupported | cost 2, Power, target Self; SENTRY_MODE: power 'SentryModePower' is not modelled in duels and was ignored | NeedsRule |
+| SENTRY_MODE | Card | Necrobinder | Full | cost 2, Power, target Self | Works |
 | SEVERANCE | Card | Necrobinder | Full | cost 2, Attack, target AnyEnemy | Works |
 | SHARED_FATE | Card | Necrobinder | Full | cost 0, Skill, target AnyEnemy; keywords: Exhaust | Works |
-| SHROUD | Card | Necrobinder | Unsupported | cost 1, Power, target Self; SHROUD: power 'ShroudPower' is not modelled in duels and was ignored | NeedsRule |
-| SIC_EM | Card | Necrobinder | Partial | cost 1, Attack, target AnyEnemy; damage dealt by Osty; SIC_EM: power 'SicEmPower' is not modelled in duels and was ignored | NeedsRule |
-| SLEIGHT_OF_FLESH | Card | Necrobinder | Unsupported | cost 2, Power, target Self; SLEIGHT_OF_FLESH: power 'SleightOfFleshPower' is not modelled in duels and was ignored | NeedsRule |
+| SHROUD | Card | Necrobinder | Full | cost 1, Power, target Self | Works |
+| SIC_EM | Card | Necrobinder | Partial | cost 1, Attack, target AnyEnemy; damage dealt by Osty; SIC_EM: power 'SicEmPower' is not modelled in duels and was ignored | NotBuilt |
+| SLEIGHT_OF_FLESH | Card | Necrobinder | Full | cost 2, Power, target Self | Works |
 | SNAP | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; keywords: Retain; damage dealt by Osty | Works |
 | SOUL_STORM | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; formula: 9 + 4 per Soul card in your exhaust pile | Works |
-| SOULBOUND | Card | Necrobinder | Unsupported | cost 1, Power, target AnyAlly; keywords: Innate; SOULBOUND: power 'SoulboundPower' is not modelled in duels and was ignored | NeedsRule |
+| SOULBOUND | Card | Necrobinder | Unsupported | cost 1, Power, target AnyAlly; keywords: Innate; SOULBOUND: power 'SoulboundPower' is not modelled in duels and was ignored | NoDuelEffect |
 | SOW | Card | Necrobinder | Full | cost 1, Attack, target AllEnemies; keywords: Retain | Works |
-| SPIRIT_OF_ASH | Card | Necrobinder | Unsupported | cost 1, Power, target Self; keywords: Ethereal; SPIRIT_OF_ASH: power 'SpiritOfAshPower' is not modelled in duels and was ignored | NeedsRule |
+| SPIRIT_OF_ASH | Card | Necrobinder | Full | cost 1, Power, target Self; keywords: Ethereal | Works |
 | SPUR | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Retain; Summons Osty with 3 HP, then heals Osty 5 (the Heal is on Osty, not on you) | Works |
 | SQUEEZE | Card | Necrobinder | Full | cost 3, Attack, target AnyEnemy; damage dealt by Osty; Osty attacks: formula 25 + 5 per other Osty-attack card in your deck (requires Osty) | Works |
 | STRIKE_NECROBINDER | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy | Works |
@@ -380,7 +380,7 @@
 | TIMES_UP | Card | Necrobinder | Full | cost 2, Attack, target AnyEnemy; keywords: Retain; formula: 0 + 1 per Doom stack on the target | Works |
 | TRANSFIGURE | Card | Necrobinder | Full | cost 1, Skill, target Self; keywords: Exhaust; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | UNDEATH | Card | Necrobinder | Full | cost 0, Skill, target Self | Works |
-| UNDERWORLD | Card | Necrobinder | Unsupported | cost 2, Skill, target Self; keywords: Exhaust; UNDERWORLD: power 'UnderworldPower' is not modelled in duels and was ignored | NeedsRule |
+| UNDERWORLD | Card | Necrobinder | Unsupported | cost 2, Skill, target Self; keywords: Exhaust; UNDERWORLD: power 'UnderworldPower' is not modelled in duels and was ignored | NoDuelEffect |
 | UNLEASH | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; damage dealt by Osty; Osty attacks: formula 6 + 1 per point of Osty's current HP (requires Osty) | Works |
 | VEILPIERCER | Card | Necrobinder | Full | cost 1, Attack, target AnyEnemy; keywords: Ethereal | Works |
 | WISP | Card | Necrobinder | Full | cost 0, Skill, target Self; keywords: Exhaust, Retain | Works |
@@ -389,22 +389,22 @@
 | LANTERN_KEY | Card | Quest | Full | cost -1, Quest, target Self; keywords: Unplayable; no OnPlay; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | SPOILS_MAP | Card | Quest | Full | cost -1, Quest, target Self; keywords: Unplayable; no OnPlay; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | ALIGNMENT | Card | Regent | Full | cost 0, Skill, target Self | Works |
-| ARSENAL | Card | Regent | Unsupported | cost 1, Power, target Self; keywords: Innate; ARSENAL: power 'ArsenalPower' is not modelled in duels and was ignored | NeedsRule |
+| ARSENAL | Card | Regent | Full | cost 1, Power, target Self; keywords: Innate | Works |
 | ASTRAL_PULSE | Card | Regent | Full | cost 0, Attack, target AllEnemies | Works |
 | BEAT_INTO_SHAPE | Card | Regent | Full | cost 1, Attack, target AnyEnemy | Works |
 | BEGONE | Card | Regent | Full | cost 1, Skill, target Self | Works |
 | BIG_BANG | Card | Regent | Full | cost 0, Skill, target Self; keywords: Exhaust, Innate | Works |
-| BLACK_HOLE | Card | Regent | Unsupported | cost 1, Power, target Self; BLACK_HOLE: power 'BlackHolePower' is not modelled in duels and was ignored | NeedsRule |
+| BLACK_HOLE | Card | Regent | Full | cost 1, Power, target Self | Works |
 | BOMBARDMENT | Card | Regent | Full | cost 3, Attack, target AnyEnemy; keywords: Exhaust | Works |
 | BULWARK | Card | Regent | Full | cost 2, Skill, target Self | Works |
 | BUNDLE_OF_JOY | Card | Regent | Full | cost 1, Skill, target Self; keywords: Exhaust | Works |
 | CELESTIAL_MIGHT | Card | Regent | Full | cost 2, Attack, target AnyEnemy | Works |
 | CHARGE | Card | Regent | Full | cost 1, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
-| CHILD_OF_THE_STARS | Card | Regent | Unsupported | cost 1, Power, target Self; CHILD_OF_THE_STARS: power 'ChildOfTheStarsPower' is not modelled in duels and was ignored | NeedsRule |
+| CHILD_OF_THE_STARS | Card | Regent | Full | cost 1, Power, target Self | Works |
 | CLOAK_OF_STARS | Card | Regent | Full | cost 0, Skill, target Self | Works |
 | COLLISION_COURSE | Card | Regent | Full | cost 0, Attack, target AnyEnemy | Works |
 | COMET | Card | Regent | Full | cost 0, Attack, target AnyEnemy | Works |
-| CONQUEROR | Card | Regent | Unsupported | cost 1, Skill, target AnyEnemy; CONQUEROR: power 'ConquerorPower' is not modelled in duels and was ignored | NeedsRule |
+| CONQUEROR | Card | Regent | Unsupported | cost 1, Skill, target AnyEnemy; CONQUEROR: power 'ConquerorPower' is not modelled in duels and was ignored | NotBuilt |
 | CONSTELLATION | Card | Regent | Full | cost 0, Skill, target AnyAlly | Works |
 | CONVERGENCE | Card | Regent | Full | cost 1, Skill, target Self; keywords: Retain | Works |
 | COSMIC_INDIFFERENCE | Card | Regent | Full | cost 1, Skill, target Self | Works |
@@ -417,7 +417,7 @@
 | DYING_STAR | Card | Regent | Full | cost 1, Attack, target AllEnemies; keywords: Ethereal | Works |
 | FALLING_STAR | Card | Regent | Full | cost 0, Attack, target AnyEnemy | Works |
 | FOREGONE_CONCLUSION | Card | Regent | Full | cost 1, Skill, target Self | Works |
-| FURNACE | Card | Regent | Unsupported | cost 1, Power, target Self; FURNACE: power 'FurnacePower' is not modelled in duels and was ignored | NeedsRule |
+| FURNACE | Card | Regent | Full | cost 1, Power, target Self | Works |
 | GAMMA_BLAST | Card | Regent | Full | cost 0, Attack, target AnyEnemy | Works |
 | GATHER_LIGHT | Card | Regent | Full | cost 1, Skill, target Self | Works |
 | GENESIS | Card | Regent | Full | cost 2, Power, target Self | Works |
@@ -426,7 +426,7 @@
 | GLOW | Card | Regent | Full | cost 1, Skill, target Self | Works |
 | GUARDS | Card | Regent | Full | cost 2, Skill, target Self; keywords: Exhaust | Works |
 | GUIDING_STAR | Card | Regent | Full | cost 1, Attack, target AnyEnemy | Works |
-| HAMMER_TIME | Card | Regent | Unsupported | cost 2, Power, target Self; HAMMER_TIME: power 'HammerTimePower' is not modelled in duels and was ignored | NeedsRule |
+| HAMMER_TIME | Card | Regent | Unsupported | cost 2, Power, target Self; HAMMER_TIME: power 'HammerTimePower' is not modelled in duels and was ignored | NoDuelEffect |
 | HEAVENLY_DRILL | Card | Regent | Full | cost 0, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 | Works |
 | HEGEMONY | Card | Regent | Full | cost 2, Attack, target AnyEnemy | Works |
 | HEIRLOOM_HAMMER | Card | Regent | Full | cost 2, Attack, target AnyEnemy | Works |
@@ -441,26 +441,26 @@
 | MAKE_IT_SO | Card | Regent | Full | cost 0, Attack, target AnyEnemy | Works |
 | MANIFEST_AUTHORITY | Card | Regent | Full | cost 1, Skill, target Self | Works |
 | METEOR_SHOWER | Card | Regent | Full | cost 0, Attack, target AllEnemies | Works |
-| MONARCHS_GAZE | Card | Regent | Unsupported | cost 2, Power, target Self; MONARCHS_GAZE: power 'MonarchsGazePower' is not modelled in duels and was ignored | NeedsRule |
-| MONOLOGUE | Card | Regent | Unsupported | cost 0, Skill, target Self; keywords: Retain; MONOLOGUE: power 'MonologuePower' is not modelled in duels and was ignored | NeedsRule |
+| MONARCHS_GAZE | Card | Regent | Full | cost 2, Power, target Self | Works |
+| MONOLOGUE | Card | Regent | Unsupported | cost 0, Skill, target Self; keywords: Retain; MONOLOGUE: power 'MonologuePower' is not modelled in duels and was ignored | NotBuilt |
 | NEUTRON_AEGIS | Card | Regent | Full | cost 1, Power, target Self | Works |
 | ORBIT | Card | Regent | Full | cost 2, Power, target Self | Works |
-| PALE_BLUE_DOT | Card | Regent | Unsupported | cost 1, Power, target Self; PALE_BLUE_DOT: power 'PaleBlueDotPower' is not modelled in duels and was ignored | NeedsRule |
-| PARRY | Card | Regent | Unsupported | cost 1, Power, target Self; PARRY: power 'ParryPower' is not modelled in duels and was ignored | NeedsRule |
+| PALE_BLUE_DOT | Card | Regent | Unsupported | cost 1, Power, target Self; PALE_BLUE_DOT: power 'PaleBlueDotPower' is not modelled in duels and was ignored | NotBuilt |
+| PARRY | Card | Regent | Unsupported | cost 1, Power, target Self; PARRY: power 'ParryPower' is not modelled in duels and was ignored | NotBuilt |
 | PARTICLE_WALL | Card | Regent | Full | cost 0, Skill, target Self | Works |
 | PATTER | Card | Regent | Full | cost 1, Skill, target Self | Works |
 | PHOTON_CUT | Card | Regent | Full | cost 1, Attack, target AnyEnemy | Works |
-| PILLAR_OF_CREATION | Card | Regent | Unsupported | cost 1, Power, target Self; PILLAR_OF_CREATION: power 'PillarOfCreationPower' is not modelled in duels and was ignored | NeedsRule |
+| PILLAR_OF_CREATION | Card | Regent | Full | cost 1, Power, target Self | Works |
 | PLOT | Card | Regent | Unsupported | cost 1, Skill, target AllAllies; PLOT: power 'DrawCardsNextTurnPower' is not modelled in duels and was ignored | Works |
 | PROPHESIZE | Card | Regent | Full | cost 2, Skill, target Self | Works |
 | QUASAR | Card | Regent | Full | cost 0, Skill, target Self | Works |
 | RADIATE | Card | Regent | Full | cost 0, Attack, target AllEnemies; some amounts are computed at play time and shown as 0 | Works |
 | REFINE_BLADE | Card | Regent | Full | cost 1, Skill, target Self | Works |
-| REFLECT | Card | Regent | Partial | cost 1, Skill, target Self; REFLECT: power 'ReflectPower' is not modelled in duels and was ignored | NeedsRule |
+| REFLECT | Card | Regent | Full | cost 1, Skill, target Self | Works |
 | RESONANCE | Card | Regent | Full | cost 1, Skill, target AllEnemies | Works |
 | ROYAL_GAMBLE | Card | Regent | Full | cost 0, Skill, target Self; keywords: Exhaust, Retain; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | ROYALTIES | Card | Regent | Unsupported | cost 1, Power, target Self; ROYALTIES: power 'RoyaltiesPower' is not modelled in duels and was ignored | Works |
-| SEEKING_EDGE | Card | Regent | Unsupported | cost 1, Power, target Self; SEEKING_EDGE: power 'SeekingEdgePower' is not modelled in duels and was ignored | NeedsRule |
+| SEEKING_EDGE | Card | Regent | Full | cost 1, Power, target Self | Works |
 | SEVEN_STARS | Card | Regent | Full | cost 2, Attack, target AllEnemies | Works |
 | SHINING_STRIKE | Card | Regent | Full | cost 1, Attack, target AnyEnemy | Works |
 | SOLAR_STRIKE | Card | Regent | Full | cost 1, Attack, target AnyEnemy | Works |
@@ -470,9 +470,9 @@
 | STRIKE_REGENT | Card | Regent | Full | cost 1, Attack, target AnyEnemy | Works |
 | SUMMON_FORTH | Card | Regent | Full | cost 1, Skill, target Self; keywords: Retain; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | SUPERMASSIVE | Card | Regent | Full | cost 1, Attack, target AnyEnemy; formula: 5 + 3 per card you generated this combat | Works |
-| SWORD_SAGE | Card | Regent | Unsupported | cost 2, Power, target Self; SWORD_SAGE: power 'SwordSagePower' is not modelled in duels and was ignored | NeedsRule |
+| SWORD_SAGE | Card | Regent | Full | cost 2, Power, target Self | Works |
 | TERRAFORMING | Card | Regent | Full | cost 1, Skill, target Self | Works |
-| THE_SEALED_THRONE | Card | Regent | Unsupported | cost 1, Power, target Self; THE_SEALED_THRONE: power 'TheSealedThronePower' is not modelled in duels and was ignored | NeedsRule |
+| THE_SEALED_THRONE | Card | Regent | Full | cost 1, Power, target Self | Works |
 | THE_SMITH | Card | Regent | Full | cost 1, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | TUTOR | Card | Regent | Full | cost 1, Skill, target AnyAlly; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | TYRANNY | Card | Regent | Full | cost 1, Power, target Self; keywords: Exhaust, Innate | Works |
@@ -484,7 +484,7 @@
 | ACCURACY | Card | Silent | Full | cost 1, Power, target Self | Works |
 | ACROBATICS | Card | Silent | Full | cost 1, Skill, target Self | Works |
 | ADRENALINE | Card | Silent | Full | cost 0, Skill, target Self; keywords: Exhaust | Works |
-| AFTERIMAGE | Card | Silent | Unsupported | cost 1, Power, target Self; keywords: Innate; AFTERIMAGE: power 'AfterimagePower' is not modelled in duels and was ignored | NeedsRule |
+| AFTERIMAGE | Card | Silent | Full | cost 1, Power, target Self; keywords: Innate | Works |
 | ANTICIPATE | Card | Silent | Full | cost 0, Skill, target Self | Works |
 | ASSASSINATE | Card | Silent | Full | cost 0, Attack, target AnyEnemy; keywords: Innate, Exhaust | Works |
 | BACKFLIP | Card | Silent | Full | cost 1, Skill, target Self | Works |
@@ -499,8 +499,8 @@
 | BURST | Card | Silent | Full | cost 1, Skill, target Self | Works |
 | CALCULATED_GAMBLE | Card | Silent | Full | cost 0, Skill, target Self; keywords: Exhaust, Retain | Works |
 | CLOAK_AND_DAGGER | Card | Silent | Full | cost 1, Skill, target Self | Works |
-| CONCOCT | Card | Silent | Unsupported | cost 0, Skill, target AnyAlly; CONCOCT: power 'ConcoctPower' is not modelled in duels and was ignored | NeedsRule |
-| CORROSIVE_WAVE | Card | Silent | Unsupported | cost 1, Skill, target Self; CORROSIVE_WAVE: power 'CorrosiveWavePower' is not modelled in duels and was ignored | NeedsRule |
+| CONCOCT | Card | Silent | Unsupported | cost 0, Skill, target AnyAlly; CONCOCT: power 'ConcoctPower' is not modelled in duels and was ignored | NoDuelEffect |
+| CORROSIVE_WAVE | Card | Silent | Unsupported | cost 1, Skill, target Self; CORROSIVE_WAVE: power 'CorrosiveWavePower' is not modelled in duels and was ignored | NotBuilt |
 | DAGGER_SPRAY | Card | Silent | Full | cost 1, Attack, target AllEnemies | Works |
 | DAGGER_THROW | Card | Silent | Full | cost 1, Attack, target AnyEnemy | Works |
 | DASH | Card | Silent | Full | cost 2, Attack, target AnyEnemy | Works |
@@ -513,10 +513,10 @@
 | ESCAPE_PLAN | Card | Silent | Full | cost 0, Skill, target Self | Works |
 | EXPERTISE | Card | Silent | Full | cost 1, Skill, target Self | Works |
 | EXPOSE | Card | Silent | Full | cost 0, Skill, target AnyEnemy; keywords: Exhaust | Works |
-| FADE | Card | Silent | Unsupported | cost 0, Skill, target AnyAlly; keywords: Retain; FADE: power 'FadePower' is not modelled in duels and was ignored | NeedsRule |
-| FAN_OF_KNIVES | Card | Silent | Unsupported | cost 2, Power, target Self; FAN_OF_KNIVES: power 'FanOfKnivesPower' is not modelled in duels and was ignored | NeedsRule |
+| FADE | Card | Silent | Unsupported | cost 0, Skill, target AnyAlly; keywords: Retain; FADE: power 'FadePower' is not modelled in duels and was ignored | NoDuelEffect |
+| FAN_OF_KNIVES | Card | Silent | Full | cost 2, Power, target Self | Works |
 | FINISHER | Card | Silent | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 | Works |
-| FLANKING | Card | Silent | Unsupported | cost 2, Skill, target AnyEnemy; FLANKING: power 'FlankingPower' is not modelled in duels and was ignored | NeedsRule |
+| FLANKING | Card | Silent | Unsupported | cost 2, Skill, target AnyEnemy; FLANKING: power 'FlankingPower' is not modelled in duels and was ignored | NoDuelEffect |
 | FLECHETTES | Card | Silent | Full | cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 | Works |
 | FLICK_FLACK | Card | Silent | Full | cost 1, Attack, target AllEnemies; keywords: Sly | Works |
 | FOOTWORK | Card | Silent | Full | cost 1, Power, target Self | Works |
@@ -537,7 +537,7 @@
 | NIGHTMARE | Card | Silent | Full | cost 3, Skill, target Self; keywords: Exhaust | Works |
 | NOXIOUS_FUMES | Card | Silent | Full | cost 1, Power, target Self | Works |
 | OUTBREAK | Card | Silent | Full | cost 3, Skill, target AllEnemies | Works |
-| PHANTOM_BLADES | Card | Silent | Unsupported | cost 1, Power, target Self; keywords: Retain; PHANTOM_BLADES: power 'PhantomBladesPower' is not modelled in duels and was ignored | NeedsRule |
+| PHANTOM_BLADES | Card | Silent | Unsupported | cost 1, Power, target Self; keywords: Retain; PHANTOM_BLADES: power 'PhantomBladesPower' is not modelled in duels and was ignored | NotBuilt |
 | PIERCING_WAIL | Card | Silent | Full | cost 1, Skill, target AllEnemies; keywords: Exhaust | Works |
 | PINPOINT | Card | Silent | Full | cost 3, Attack, target AnyEnemy | Works |
 | POISONED_STAB | Card | Silent | Full | cost 1, Attack, target AnyEnemy | Works |
@@ -547,17 +547,17 @@
 | PREPARED | Card | Silent | Full | cost 0, Skill, target Self | Works |
 | REFLEX | Card | Silent | Full | cost 3, Skill, target Self; keywords: Sly | Works |
 | RICOCHET | Card | Silent | Full | cost 2, Attack, target RandomEnemy; keywords: Sly | Works |
-| SERPENT_FORM | Card | Silent | Unsupported | cost 3, Power, target Self; SERPENT_FORM: power 'SerpentFormPower' is not modelled in duels and was ignored | NeedsRule |
-| SHADOW_STEP | Card | Silent | Partial | cost 1, Skill, target Self; SHADOW_STEP: power 'ShadowStepPower' is not modelled in duels and was ignored | NeedsRule |
-| SHADOWMELD | Card | Silent | Unsupported | cost 1, Skill, target Self; SHADOWMELD: power 'ShadowmeldPower' is not modelled in duels and was ignored | NeedsRule |
+| SERPENT_FORM | Card | Silent | Full | cost 3, Power, target Self | Works |
+| SHADOW_STEP | Card | Silent | Full | cost 1, Skill, target Self | Works |
+| SHADOWMELD | Card | Silent | Full | cost 1, Skill, target Self | Works |
 | SIDESTEP | Card | Silent | Full | cost 0, Skill, target Self | Works |
 | SKEWER | Card | Silent | Full | cost 0, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0 | Works |
 | SLICE | Card | Silent | Full | cost 0, Attack, target AnyEnemy | Works |
 | SNAKEBITE | Card | Silent | Full | cost 2, Skill, target AnyEnemy; keywords: Retain | Works |
-| SNEAKY | Card | Silent | Unsupported | cost 2, Power, target Self; keywords: Sly; SNEAKY: power 'SneakyPower' is not modelled in duels and was ignored | NeedsRule |
-| SPEEDSTER | Card | Silent | Unsupported | cost 2, Power, target Self; keywords: Innate; SPEEDSTER: power 'SpeedsterPower' is not modelled in duels and was ignored | NeedsRule |
+| SNEAKY | Card | Silent | Unsupported | cost 2, Power, target Self; keywords: Sly; SNEAKY: power 'SneakyPower' is not modelled in duels and was ignored | NoDuelEffect |
+| SPEEDSTER | Card | Silent | Full | cost 2, Power, target Self; keywords: Innate | Works |
 | STORM_OF_STEEL | Card | Silent | Full | cost 1, Skill, target Self | Works |
-| STRANGLE | Card | Silent | Partial | cost 1, Attack, target AnyEnemy; STRANGLE: power 'StranglePower' is not modelled in duels and was ignored | NeedsRule |
+| STRANGLE | Card | Silent | Full | cost 1, Attack, target AnyEnemy | Works |
 | STRIKE_SILENT | Card | Silent | Full | cost 1, Attack, target AnyEnemy | Works |
 | SUCKER_PUNCH | Card | Silent | Full | cost 1, Attack, target AnyEnemy | Works |
 | SUPPRESS | Card | Silent | Full | cost 0, Attack, target AnyEnemy; keywords: Innate | Works |
@@ -565,7 +565,7 @@
 | TACTICIAN | Card | Silent | Full | cost 3, Skill, target Self; keywords: Sly | Works |
 | THE_HUNT | Card | Silent | Partial | cost 1, Attack, target AnyEnemy; keywords: Exhaust; THE_HUNT: power 'TheHuntPower' is not modelled in duels and was ignored | Works |
 | TOOLS_OF_THE_TRADE | Card | Silent | Full | cost 1, Power, target Self | Works |
-| TRACKING | Card | Silent | Unsupported | cost 2, Power, target Self; TRACKING: power 'TrackingPower' is not modelled in duels and was ignored | NeedsRule |
+| TRACKING | Card | Silent | Full | cost 2, Power, target Self | Works |
 | UNTOUCHABLE | Card | Silent | Full | cost 2, Skill, target Self; keywords: Sly | Works |
 | UP_MY_SLEEVE | Card | Silent | Full | cost 2, Skill, target Self; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | WELL_LAID_PLANS | Card | Silent | Full | cost 2, Power, target Self | Works |
@@ -599,10 +599,10 @@
 | ACCELERANT_POWER | Power |  | Full | Buff, stacking Counter; no hooks (data or passive) | Works |
 | ACCURACY_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies damage additive | Works |
 | ADAPTABLE_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after death, decides whether allow hitting, decides whether stop combat from ending, decides whether creature be removed from combat after death, decides whether power be removed after owner death; no duel model yet | NoDuelEffect |
-| AFTERIMAGE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before card played, after card played; no duel model yet | NeedsRule |
+| AFTERIMAGE_POWER | Power |  | Full | Buff, stacking Counter; triggers: before card played, after card played | Works |
 | AGGRESSION_POWER | Power |  | Full | Buff, stacking Counter; triggers: before side turn start | Works |
-| AMBERGRIS_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: decides whether take extra turn, after taking extra turn; no duel model yet | NeedsRule |
-| ARSENAL_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card generated for combat; no duel model yet | NeedsRule |
+| AMBERGRIS_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: decides whether take extra turn, after taking extra turn; no duel model yet | ProposedBan |
+| ARSENAL_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card generated for combat | Works |
 | ARTIFACT_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: try modify power amount received, after modifying power amount received, get scaled amount for multiplayer; no duel model yet | NoDuelEffect |
 | ASLEEP_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after damage received, before side turn end very early, after side turn end; no duel model yet | NoDuelEffect |
 | AUTOMATION_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card drawn; values: BaseCards=10 | Works |
@@ -610,47 +610,47 @@
 | BACK_ATTACK_RIGHT_POWER | Power |  | Unsupported | Buff, stacking Single; no hooks (data or passive); no duel model yet | NoDuelEffect |
 | BARRICADE_POWER | Power |  | Full | Buff, stacking Single; triggers: after applied, decides whether clear block | Works |
 | BATTLEWORN_DUMMY_TIME_LIMIT_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after side turn end; no duel model yet | NoDuelEffect |
-| BEACON_OF_HOPE_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after block gained; no duel model yet | NeedsRule |
+| BEACON_OF_HOPE_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after block gained; no duel model yet | NoDuelEffect |
 | BIASED_COGNITION_POWER | Power |  | Full | Debuff, stacking Counter; triggers: after side turn start | Works |
-| BLACK_HOLE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card played, after stars gained; no duel model yet | NeedsRule |
+| BLACK_HOLE_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card played, after stars gained | Works |
 | BLOCK_NEXT_TURN_POWER | Power |  | Full | Buff, stacking Counter; triggers: after block cleared | Works |
 | BLUR_POWER | Power |  | Full | Buff, stacking Counter; triggers: decides whether clear block, after preventing block clear, after side turn start | Works |
-| BORROWED_TIME_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: try modify energy cost in combat, after side turn end; no duel model yet | NeedsRule |
+| BORROWED_TIME_POWER | Power |  | Full | Debuff, stacking Counter; triggers: try modify energy cost in combat, after side turn end | Works |
 | BUFFER_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies hp lost after osty late, after modifying hp lost after osty, get scaled amount for multiplayer | Works |
 | BURROWED_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: decides whether clear block, after block broken, after removed; no duel model yet | NoDuelEffect |
 | BURST_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies card play count, after modifying card play count, after side turn end | Works |
-| CACOPHONY_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card drawn; values: Cards=33; no duel model yet | NeedsRule |
-| CALAMITY_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before card played, after card played; no duel model yet | NeedsRule |
-| CALCIFY_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies damage additive; no duel model yet | NeedsRule |
+| CACOPHONY_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card drawn; values: Cards=33; no duel model yet | NoDuelEffect |
+| CALAMITY_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before card played, after card played; no duel model yet | NotBuilt |
+| CALCIFY_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies damage additive; no duel model yet | NotBuilt |
 | CALL_OF_THE_VOID_POWER | Power |  | Full | Buff, stacking Counter; triggers: before hand draw | Works |
 | CHAINS_OF_BINDING_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after card drawn, before card played, decides whether play, before side turn end; no duel model yet | NoDuelEffect |
-| CHILD_OF_THE_STARS_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after stars spent; no duel model yet | NeedsRule |
+| CHILD_OF_THE_STARS_POWER | Power |  | Full | Buff, stacking Counter; triggers: after stars spent | Works |
 | CLARITY_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies hand draw, after side turn start | Works |
-| COLOSSUS_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies damage multiplicative, after side turn end; values: DamageDecrease=0.5; no duel model yet | NeedsRule |
-| CONCOCT_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after damage given, after side turn end; no duel model yet | NeedsRule |
+| COLOSSUS_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies damage multiplicative, after side turn end; values: DamageDecrease=0.5 | Works |
+| CONCOCT_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after damage given, after side turn end; no duel model yet | NoDuelEffect |
 | CONFUSED_POWER | Power |  | Full | Debuff, stacking Single; triggers: after card drawn | Works |
-| CONQUEROR_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: modifies damage multiplicative, after side turn end; no duel model yet | NeedsRule |
+| CONQUEROR_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: modifies damage multiplicative, after side turn end; no duel model yet | NotBuilt |
 | CONSTRICT_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after side turn end, after death; no duel model yet | NoDuelEffect |
-| CONSUMING_SHADOW_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after side turn end; no duel model yet | NeedsRule |
-| COOLANT_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after side turn start; no duel model yet | NeedsRule |
-| CORROSIVE_WAVE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card drawn, after side turn end; no duel model yet | NeedsRule |
+| CONSUMING_SHADOW_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after side turn end; no duel model yet | NotBuilt |
+| COOLANT_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after side turn start; no duel model yet | NotBuilt |
+| CORROSIVE_WAVE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card drawn, after side turn end; no duel model yet | NotBuilt |
 | CORRUPTION_POWER | Power |  | Full | Buff, stacking Single; triggers: try modify energy cost in combat late, modifies card play result location, after modifying card play result location | Works |
-| COUNTDOWN_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after side turn start; no duel model yet | NeedsRule |
-| COVERED_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after applied, after death, modifies damage multiplicative, after side turn end; no duel model yet | NeedsRule |
+| COUNTDOWN_POWER | Power |  | Full | Buff, stacking Counter; triggers: after side turn start | Works |
+| COVERED_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after applied, after death, modifies damage multiplicative, after side turn end; no duel model yet | NotBuilt |
 | CRAB_RAGE_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after death; values: Strength=6, Block=99; no duel model yet | NoDuelEffect |
 | CREATIVE_AI_POWER | Power |  | Full | Buff, stacking Counter; triggers: before hand draw | Works |
-| CRIMSON_MANTLE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after player turn start; no duel model yet | NeedsRule |
-| CRUELTY_POWER | Power |  | Unsupported | Buff, stacking Counter; no hooks (data or passive); no duel model yet | NeedsRule |
+| CRIMSON_MANTLE_POWER | Power |  | Full | Buff, stacking Counter; triggers: after player turn start | Works |
+| CRUELTY_POWER | Power |  | Full | Buff, stacking Counter; no hooks (data or passive) | Works |
 | CURIOUS_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: try modify energy cost in combat; no duel model yet | NoDuelEffect |
 | CURL_UP_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after damage received, after card played; no duel model yet | NoDuelEffect |
 | DAMPEN_POWER | Power |  | Unsupported | Debuff, stacking None; triggers: after applied, after death, after removed; no duel model yet | NoDuelEffect |
-| DANSE_MACABRE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before card played; values: Energy=2; no duel model yet | NeedsRule |
+| DANSE_MACABRE_POWER | Power |  | Full | Buff, stacking Counter; triggers: before card played; values: Energy=2 | Works |
 | DARK_EMBRACE_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card exhausted, after side turn end | Works |
-| DEBILITATE_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after side turn end; no duel model yet | NeedsRule |
+| DEBILITATE_POWER | Power |  | Full | Debuff, stacking Counter; triggers: after side turn end | Works |
 | DEMESNE_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies hand draw, modifies max energy | Works |
-| DEMISE_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after side turn end; no duel model yet | NeedsRule |
+| DEMISE_POWER | Power |  | Full | Debuff, stacking Counter; triggers: after side turn end | Works |
 | DEMON_FORM_POWER | Power |  | Full | Buff, stacking Counter; triggers: after applied, after removed, after side turn start | Works |
-| DEVOUR_LIFE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card played; no duel model yet | NeedsRule |
+| DEVOUR_LIFE_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card played | Works |
 | DEXTERITY_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies block additive | Works |
 | DIE_FOR_YOU_POWER | Power |  | Full | Buff, stacking Single; triggers: modifies unblocked damage target, decides whether allow hitting, decides whether creature be removed from combat after death, decides whether power be removed after owner death | Works |
 | DISINTEGRATION_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after side turn end late; no duel model yet | NoDuelEffect |
@@ -664,176 +664,176 @@
 | ENTROPY_POWER | Power |  | Full | Buff, stacking Counter; triggers: after player turn start | Works |
 | ENVENOM_POWER | Power |  | Full | Buff, stacking Counter; triggers: after damage given | Works |
 | ESCAPE_ARTIST_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after side turn end; no duel model yet | NoDuelEffect |
-| FAN_OF_KNIVES_POWER | Power |  | Unsupported | Buff, stacking Single; no hooks (data or passive); no duel model yet | NeedsRule |
-| FASTEN_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies block additive, after modifying block amount; no duel model yet | NeedsRule |
-| FEEL_NO_PAIN_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card exhausted; no duel model yet | NeedsRule |
-| FERAL_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after applied, modifies card play result location, after modifying card play result location, after side turn start; no duel model yet | NeedsRule |
+| FAN_OF_KNIVES_POWER | Power |  | Full | Buff, stacking Single; no hooks (data or passive) | Works |
+| FASTEN_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies block additive, after modifying block amount; no duel model yet | NotBuilt |
+| FEEL_NO_PAIN_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card exhausted | Works |
+| FERAL_POWER | Power |  | Full | Buff, stacking Counter; triggers: after applied, modifies card play result location, after modifying card play result location, after side turn start | Works |
 | FLAME_BARRIER_POWER | Power |  | Full | Buff, stacking Counter; triggers: after damage received, after side turn end | Works |
-| FLANKING_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after applied, modifies damage multiplicative, after side turn end; no duel model yet | NeedsRule |
+| FLANKING_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after applied, modifies damage multiplicative, after side turn end; no duel model yet | NoDuelEffect |
 | FLUTTER_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies damage multiplicative, after damage received; values: DamageDecrease=50; no duel model yet | NoDuelEffect |
 | FOCUS_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies orb value | Works |
 | FORBIDDEN_GRIMOIRE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after combat end; no duel model yet | Works |
 | FOREGONE_CONCLUSION_POWER | Power |  | Full | Buff, stacking Counter; triggers: before hand draw | Works |
 | FRAIL_POWER | Power |  | Full | Debuff, stacking Counter; triggers: modifies block multiplicative, after side turn end | Works |
 | FREE_ATTACK_POWER | Power |  | Full | Buff, stacking Counter; triggers: try modify energy cost in combat late, before card played | Works |
-| FREE_POWER_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: try modify energy cost in combat late, before card played; no duel model yet | NeedsRule |
+| FREE_POWER_POWER | Power |  | Full | Buff, stacking Counter; triggers: try modify energy cost in combat late, before card played | Works |
 | FREE_SKILL_POWER | Power |  | Full | Buff, stacking Counter; triggers: try modify energy cost in combat late, before card played | Works |
 | FRIENDSHIP_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies max energy | Works |
-| FURNACE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after side turn start; no duel model yet | NeedsRule |
+| FURNACE_POWER | Power |  | Full | Buff, stacking Counter; triggers: after side turn start | Works |
 | GALVANIC_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before combat start, after card entered combat, after card played; no duel model yet | NoDuelEffect |
 | GENESIS_POWER | Power |  | Full | Buff, stacking Counter; triggers: after energy reset | Works |
-| GIGANTIFICATION_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before attack, modifies damage multiplicative, after attack; no duel model yet | NeedsRule |
+| GIGANTIFICATION_POWER | Power |  | Full | Buff, stacking Counter; triggers: before attack, modifies damage multiplicative, after attack | Works |
 | GRAVITY_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before card played, after card played, after side turn end; no duel model yet | NoDuelEffect |
 | GUARDED_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after applied, after death, modifies damage multiplicative; values: DamageDecrease=0.5; no duel model yet | NoDuelEffect |
-| HAILSTORM_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before side turn end; values: FrostOrbs=1; no duel model yet | NeedsRule |
-| HAMMER_TIME_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after forge; no duel model yet | NeedsRule |
-| HANG_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: modifies damage multiplicative; no duel model yet | NeedsRule |
+| HAILSTORM_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before side turn end; values: FrostOrbs=1; no duel model yet | NotBuilt |
+| HAMMER_TIME_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after forge; no duel model yet | NoDuelEffect |
+| HANG_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: modifies damage multiplicative; no duel model yet | NotBuilt |
 | HARD_TO_KILL_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies damage cap, after modifying damage amount; no duel model yet | NoDuelEffect |
 | HARDENED_SHELL_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies hp lost before osty late, after modifying hp lost before osty, after damage received, before side turn start; no duel model yet | NoDuelEffect |
 | HATCH_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after side turn end; no duel model yet | NoDuelEffect |
-| HAUNT_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card played; no duel model yet | NeedsRule |
+| HAUNT_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card played | Works |
 | HEIST_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before death; no duel model yet | NoDuelEffect |
 | HELLO_WORLD_POWER | Power |  | Full | Buff, stacking Counter; triggers: before hand draw | Works |
 | HELLRAISER_POWER | Power |  | Full | Buff, stacking Single; triggers: after card drawn early, after side turn end, before attack | Works |
 | HEX_POWER | Power |  | Unsupported | Debuff, stacking Single; triggers: try modify keywords in combat, after applied, after card entered combat, after death, after removed; no duel model yet | NoDuelEffect |
-| HIBERNATE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after player turn start; no duel model yet | NeedsRule |
+| HIBERNATE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after player turn start; no duel model yet | NoDuelEffect |
 | HIGH_VOLTAGE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after side turn end; no duel model yet | NoDuelEffect |
 | ILLUSION_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: decides whether power be removed on death, after applied, after death, decides whether allow hitting, decides whether creature be removed from combat after death, after combat end; no duel model yet | NoDuelEffect |
 | IMBALANCED_POWER | Power |  | Unsupported | Debuff, stacking Single; triggers: after damage given; no duel model yet | NoDuelEffect |
-| IMITATION_LEARNING_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before card played, after card played; no duel model yet | NeedsRule |
+| IMITATION_LEARNING_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before card played, after card played; no duel model yet | NoDuelEffect |
 | IMPROVEMENT_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after combat end; no duel model yet | NoDuelEffect |
-| INFERNO_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after player turn start, after damage received; no duel model yet | NeedsRule |
+| INFERNO_POWER | Power |  | Full | Buff, stacking Counter; triggers: after player turn start, after damage received | Works |
 | INFESTED_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after death, decides whether stop combat from ending; no duel model yet | NoDuelEffect |
 | INFINITE_BLADES_POWER | Power |  | Full | Buff, stacking Counter; triggers: before hand draw | Works |
 | INTANGIBLE_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies hp lost after osty, after modifying hp lost after osty, modifies damage cap, after modifying damage amount, after side turn end | Works |
 | INTERCEPT_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: modifies damage multiplicative, after side turn end; no duel model yet | NoDuelEffect |
 | ITERATION_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card drawn | Works |
-| JUGGERNAUT_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after block gained; no duel model yet | NeedsRule |
-| JUGGLING_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after applied, before card played, after side turn end; no duel model yet | NeedsRule |
-| KNOCKDOWN_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after applied, modifies damage multiplicative, after side turn end; no duel model yet | NeedsRule |
+| JUGGERNAUT_POWER | Power |  | Full | Buff, stacking Counter; triggers: after block gained | Works |
+| JUGGLING_POWER | Power |  | Full | Buff, stacking Counter; triggers: after applied, before card played, after side turn end | Works |
+| KNOCKDOWN_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after applied, modifies damage multiplicative, after side turn end; no duel model yet | NoDuelEffect |
 | LEADERSHIP_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies damage additive; no duel model yet | NoDuelEffect |
-| LETHALITY_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies damage multiplicative; no duel model yet | NeedsRule |
-| LIGHTNING_ROD_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after energy reset; no duel model yet | NeedsRule |
-| LOOP_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after player turn start; no duel model yet | NeedsRule |
+| LETHALITY_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies damage multiplicative | Works |
+| LIGHTNING_ROD_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after energy reset; no duel model yet | NotBuilt |
+| LOOP_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after player turn start; no duel model yet | NotBuilt |
 | MACHINE_LEARNING_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies hand draw | Works |
 | MAGIC_BOMB_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after side turn end, after death; no duel model yet | NoDuelEffect |
 | MASTER_PLANNER_POWER | Power |  | Full | Buff, stacking Single; triggers: after card played | Works |
 | MAYHEM_POWER | Power |  | Full | Buff, stacking Counter; triggers: after auto pre play phase entered | Works |
 | MIND_ROT_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: modifies hand draw, after modifying hand draw; no duel model yet | NoDuelEffect |
 | MINION_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: decides whether power be removed after owner death, decides whether owner death trigger fatal; no duel model yet | NoDuelEffect |
-| MONARCHS_GAZE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after damage given; no duel model yet | NeedsRule |
-| MONOLOGUE_POWER | Power |  | Unsupported | Buff, stacking ?; triggers: before card played, after card played, after side turn end; values: Strength=1, StrengthApplied=0; no duel model yet | NeedsRule |
-| NECRO_MASTERY_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after current hp changed; no duel model yet | NeedsRule |
+| MONARCHS_GAZE_POWER | Power |  | Full | Buff, stacking Counter; triggers: after damage given | Works |
+| MONOLOGUE_POWER | Power |  | Unsupported | Buff, stacking ?; triggers: before card played, after card played, after side turn end; values: Strength=1, StrengthApplied=0; no duel model yet | NotBuilt |
+| NECRO_MASTERY_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after current hp changed; no duel model yet | NotBuilt |
 | NEMESIS_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after side turn end; no duel model yet | NoDuelEffect |
-| NEUROSURGE_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after side turn start; no duel model yet | NeedsRule |
+| NEUROSURGE_POWER | Power |  | Full | Debuff, stacking Counter; triggers: after side turn start | Works |
 | NIGHTMARE_POWER | Power |  | Full | Buff, stacking Counter; triggers: before hand draw | Works |
-| NO_BLOCK_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after side turn end, modifies block multiplicative; no duel model yet | NeedsRule |
+| NO_BLOCK_POWER | Power |  | Full | Debuff, stacking Counter; triggers: after side turn end, modifies block multiplicative | Works |
 | NO_DRAW_POWER | Power |  | Full | Debuff, stacking Single; triggers: decides whether draw, after side turn end | Works |
 | NO_ENERGY_GAIN_POWER | Power |  | Unsupported | Debuff, stacking Single; triggers: modifies energy gain, after modifying energy gain, after side turn end; no duel model yet | NoDuelEffect |
 | NOSTALGIA_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies card play result location, after modifying card play result location | Works |
 | NOXIOUS_FUMES_POWER | Power |  | Full | Buff, stacking Counter; triggers: after side turn start | Works |
-| OBLIVION_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: before card played, after card played, after side turn end; no duel model yet | NeedsRule |
-| ONE_FOR_ALL_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies damage additive; no duel model yet | NeedsRule |
+| OBLIVION_POWER | Power |  | Full | Debuff, stacking Counter; triggers: before card played, after card played, after side turn end | Works |
+| ONE_FOR_ALL_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies damage additive; no duel model yet | NoDuelEffect |
 | ONE_TWO_PUNCH_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies card play count, after modifying card play count, after side turn end | Works |
 | ORBIT_POWER | Power |  | Full | Buff, stacking Counter; triggers: after energy spent; values: Energy=4 | Works |
-| PAGESTORM_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card drawn; no duel model yet | NeedsRule |
+| PAGESTORM_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card drawn | Works |
 | PAINFUL_STABS_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: decides whether power be removed after owner death, decides whether creature be removed from combat after death, after attack; no duel model yet | NoDuelEffect |
-| PALE_BLUE_DOT_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card played, after side turn end; values: CardPlay=5; no duel model yet | NeedsRule |
-| PANACHE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card played, after side turn end; values: CardsLeft=5; no duel model yet | NeedsRule |
+| PALE_BLUE_DOT_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card played, after side turn end; values: CardPlay=5; no duel model yet | NotBuilt |
+| PANACHE_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card played, after side turn end; values: CardsLeft=5 | Works |
 | PAPER_CUTS_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after damage given; no duel model yet | NoDuelEffect |
-| PARRY_POWER | Power |  | Unsupported | Buff, stacking Counter; no hooks (data or passive); no duel model yet | NeedsRule |
+| PARRY_POWER | Power |  | Unsupported | Buff, stacking Counter; no hooks (data or passive); no duel model yet | NotBuilt |
 | PERSONAL_HIVE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after damage received; no duel model yet | NoDuelEffect |
-| PHANTOM_BLADES_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card entered combat, after applied, modifies damage additive; no duel model yet | NeedsRule |
-| PILLAR_OF_CREATION_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card generated for combat; no duel model yet | NeedsRule |
+| PHANTOM_BLADES_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card entered combat, after applied, modifies damage additive; no duel model yet | NotBuilt |
+| PILLAR_OF_CREATION_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card generated for combat | Works |
 | PLATING_POWER | Power |  | Full | Buff, stacking Counter; triggers: after applied, before side turn start, before side turn end early, after side turn start, get scaled amount for multiplayer; values: Decrement=1 | Works |
 | PLOW_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after damage received; no duel model yet | NoDuelEffect |
 | POISON_POWER | Power |  | Full | Debuff, stacking Counter; triggers: after side turn start | Works |
 | POSSESS_SPEED_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after power amount changed, after death; no duel model yet | NoDuelEffect |
 | POSSESS_STRENGTH_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after power amount changed, after death; no duel model yet | NoDuelEffect |
-| PREP_TIME_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after side turn start; no duel model yet | NeedsRule |
-| PYRE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies max energy; no duel model yet | NeedsRule |
+| PREP_TIME_POWER | Power |  | Full | Buff, stacking Counter; triggers: after side turn start | Works |
+| PYRE_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies max energy | Works |
 | RADIANCE_POWER | Power |  | Full | Buff, stacking Counter; triggers: after energy reset; values: Energy=1 | Works |
-| RAGE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card played, after side turn end; no duel model yet | NeedsRule |
+| RAGE_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card played, after side turn end | Works |
 | RAMPART_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after side turn start; no duel model yet | NoDuelEffect |
 | RAVENOUS_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after death; no duel model yet | NoDuelEffect |
-| REAPER_FORM_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after applied, after removed, after damage given; no duel model yet | NeedsRule |
+| REAPER_FORM_POWER | Power |  | Full | Buff, stacking Counter; triggers: after applied, after removed, after damage given | Works |
 | REATTACH_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after death, decides whether allow hitting, decides whether creature be removed from combat after death, decides whether power be removed after owner death, decides whether owner death trigger fatal; no duel model yet | NoDuelEffect |
 | REBOUND_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies card play result location, after modifying card play result location, after side turn end | Works |
-| REFLECT_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after damage received, after side turn start; no duel model yet | NeedsRule |
+| REFLECT_POWER | Power |  | Full | Buff, stacking Counter; triggers: after damage received, after side turn start | Works |
 | REGEN_POWER | Power |  | Full | Buff, stacking Counter; triggers: before side turn end early | Works |
 | RETAIN_HAND_POWER | Power |  | Full | Buff, stacking Counter; triggers: decides whether flush, after side turn end | Works |
 | RINGING_POWER | Power |  | Unsupported | Debuff, stacking Single; triggers: after applied, after card entered combat, after side turn end, after removed, decides whether play; no duel model yet | NoDuelEffect |
 | RITUAL_POWER | Power |  | Full | Buff, stacking Counter; triggers: after applied, after side turn end | Works |
-| ROLLING_BOULDER_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after player turn start; values: Damage=5; no duel model yet | NeedsRule |
+| ROLLING_BOULDER_POWER | Power |  | Full | Buff, stacking Counter; triggers: after player turn start; values: Damage=5 | Works |
 | ROYALTIES_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after combat end; no duel model yet | Works |
-| RUPTURE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before card played, after damage received, after card played; no duel model yet | NeedsRule |
+| RUPTURE_POWER | Power |  | Full | Buff, stacking Counter; triggers: before card played, after damage received, after card played | Works |
 | SANDPIT_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after applied, after side turn start late, after power amount changed, after removed, after creature added to combat, after osty revived (+1 more); no duel model yet | NoDuelEffect |
-| SEEKING_EDGE_POWER | Power |  | Unsupported | Buff, stacking Single; no hooks (data or passive); no duel model yet | NeedsRule |
-| SELF_FORMING_CLAY_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after block cleared; no duel model yet | NeedsRule |
-| SENTRY_MODE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before hand draw; no duel model yet | NeedsRule |
-| SERPENT_FORM_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after applied, after removed, before card played, after card played; no duel model yet | NeedsRule |
-| SHADOW_STEP_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after side turn start; no duel model yet | NeedsRule |
-| SHADOWMELD_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies block multiplicative, after side turn end; no duel model yet | NeedsRule |
+| SEEKING_EDGE_POWER | Power |  | Full | Buff, stacking Single; no hooks (data or passive) | Works |
+| SELF_FORMING_CLAY_POWER | Power |  | Full | Buff, stacking Counter; triggers: after block cleared | Works |
+| SENTRY_MODE_POWER | Power |  | Full | Buff, stacking Counter; triggers: before hand draw | Works |
+| SERPENT_FORM_POWER | Power |  | Full | Buff, stacking Counter; triggers: after applied, after removed, before card played, after card played | Works |
+| SHADOW_STEP_POWER | Power |  | Full | Buff, stacking Counter; triggers: after side turn start | Works |
+| SHADOWMELD_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies block multiplicative, after side turn end | Works |
 | SHRIEK_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after damage received; no duel model yet | NoDuelEffect |
-| SHRINK_POWER | Power |  | Unsupported | Debuff, stacking ?; triggers: after applied, after removed, after side turn end, after death, modifies damage multiplicative; values: DamageDecrease=30; no duel model yet | NeedsRule |
-| SHROUD_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after power amount changed; no duel model yet | NeedsRule |
-| SIC_EM_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after damage given, after side turn end; no duel model yet | NeedsRule |
+| SHRINK_POWER | Power |  | Full | Debuff, stacking ?; triggers: after applied, after removed, after side turn end, after death, modifies damage multiplicative; values: DamageDecrease=30 | Works |
+| SHROUD_POWER | Power |  | Full | Buff, stacking Counter; triggers: after power amount changed | Works |
+| SIC_EM_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after damage given, after side turn end; no duel model yet | NotBuilt |
 | SIGNAL_BOOST_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies card play count, after modifying card play count | Works |
 | SKITTISH_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after attack, after side turn end, get scaled amount for multiplayer; no duel model yet | NoDuelEffect |
-| SLEIGHT_OF_FLESH_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after power amount changed; no duel model yet | NeedsRule |
+| SLEIGHT_OF_FLESH_POWER | Power |  | Full | Buff, stacking Counter; triggers: after power amount changed | Works |
 | SLIPPERY_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies hp lost after osty, after damage received, get scaled amount for multiplayer; no duel model yet | NoDuelEffect |
 | SLOTH_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: decides whether play, before card played, before side turn start; no duel model yet | NoDuelEffect |
 | SLOW_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after card played, modifies damage multiplicative, after modifying damage amount, after side turn start; values: SlowAmount=0, DisplayAmount=0; no duel model yet | NoDuelEffect |
 | SLUMBER_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after damage received, after removed, after side turn end; no duel model yet | NoDuelEffect |
 | SMOGGY_POWER | Power |  | Unsupported | Debuff, stacking Single; triggers: after card played, after card entered combat, after side turn end, decides whether play; no duel model yet | NoDuelEffect |
-| SMOKESTACK_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card generated for combat; no duel model yet | NeedsRule |
-| SNEAKY_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card played; no duel model yet | NeedsRule |
+| SMOKESTACK_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card generated for combat | Works |
+| SNEAKY_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card played; no duel model yet | NoDuelEffect |
 | SOAR_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: modifies damage multiplicative; values: DamageDecrease=50; no duel model yet | NoDuelEffect |
-| SOULBOUND_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card generated for combat; no duel model yet | NeedsRule |
+| SOULBOUND_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card generated for combat; no duel model yet | NoDuelEffect |
 | SPECTRUM_SHIFT_POWER | Power |  | Full | Buff, stacking Counter; triggers: before hand draw | Works |
-| SPEEDSTER_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card drawn; no duel model yet | NeedsRule |
-| SPINNER_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after energy reset; no duel model yet | NeedsRule |
-| SPIRIT_OF_ASH_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before card played; no duel model yet | NeedsRule |
+| SPEEDSTER_POWER | Power |  | Full | Buff, stacking Counter; triggers: after card drawn | Works |
+| SPINNER_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after energy reset; no duel model yet | NotBuilt |
+| SPIRIT_OF_ASH_POWER | Power |  | Full | Buff, stacking Counter; triggers: before card played | Works |
 | STAMPEDE_POWER | Power |  | Full | Buff, stacking Counter; triggers: after auto post play phase entered | Works |
 | STAR_NEXT_TURN_POWER | Power |  | Full | Buff, stacking Counter; triggers: after energy reset | Works |
 | STEAM_ERUPTION_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after death, decides whether stop combat from ending, decides whether creature be removed from combat after death, decides whether power be removed after owner death; no duel model yet | NoDuelEffect |
 | STOCK_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after death, decides whether stop combat from ending; no duel model yet | NoDuelEffect |
-| STORM_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before card played, after card played; no duel model yet | NeedsRule |
-| STRANGLE_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: before card played, after card played, after side turn end; no duel model yet | NeedsRule |
+| STORM_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before card played, after card played; no duel model yet | NotBuilt |
+| STRANGLE_POWER | Power |  | Full | Debuff, stacking Counter; triggers: before card played, after card played, after side turn end | Works |
 | STRATAGEM_POWER | Power |  | Full | Buff, stacking Counter; triggers: after shuffle | Works |
 | STRENGTH_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies damage additive | Works |
-| SUBROUTINE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before card played, after card played; no duel model yet | NeedsRule |
+| SUBROUTINE_POWER | Power |  | Full | Buff, stacking Counter; triggers: before card played, after card played | Works |
 | SUCK_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after attack; no duel model yet | NoDuelEffect |
 | SUMMON_NEXT_TURN_POWER | Power |  | Full | Buff, stacking Counter; triggers: after player turn start | Works |
 | SURPRISE_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after death, decides whether stop combat from ending; no duel model yet | NoDuelEffect |
 | SURROUNDED_POWER | Power |  | Unsupported | Debuff, stacking Single; triggers: modifies damage multiplicative, before card played, before potion used, after death; no duel model yet | NoDuelEffect |
 | SWIPE_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: before death; no duel model yet | NoDuelEffect |
-| SWORD_SAGE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after power amount changed, after card entered combat, after removed; no duel model yet | NeedsRule |
-| TAG_TEAM_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: modifies card play count, after modifying card play count; no duel model yet | NeedsRule |
+| SWORD_SAGE_POWER | Power |  | Full | Buff, stacking Counter; triggers: after power amount changed, after card entered combat, after removed | Works |
+| TAG_TEAM_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: modifies card play count, after modifying card play count; no duel model yet | NoDuelEffect |
 | TAINTED_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: modifies damage additive, after side turn end; no duel model yet | NoDuelEffect |
 | TANGLED_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after applied, after card entered combat, after side turn end, after removed, try modify energy cost in combat; values: Energy=1; no duel model yet | NoDuelEffect |
-| TANK_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after applied, modifies damage multiplicative; values: DamageIncrease=1.5, DamageDecrease=0.5; no duel model yet | NeedsRule |
+| TANK_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after applied, modifies damage multiplicative; values: DamageIncrease=1.5, DamageDecrease=0.5; no duel model yet | NoDuelEffect |
 | TEMPORARY_DEXTERITY_POWER | Power |  | Unsupported | ?, stacking Counter; triggers: before applied, after power amount changed, after side turn end; no duel model yet | NoDuelEffect |
 | TEMPORARY_FOCUS_POWER | Power |  | Unsupported | ?, stacking Counter; triggers: before applied, after power amount changed, after side turn end; no duel model yet | NoDuelEffect |
 | TEMPORARY_STRENGTH_POWER | Power |  | Unsupported | ?, stacking Counter; triggers: before applied, after power amount changed, after side turn end; no duel model yet | NoDuelEffect |
 | TENDER_POWER | Power |  | Unsupported | Debuff, stacking Counter; triggers: after card played, after side turn end; no duel model yet | NoDuelEffect |
 | TERRITORIAL_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after side turn end; no duel model yet | NoDuelEffect |
-| THE_BOMB_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before side turn end; values: Damage=40; no duel model yet | NeedsRule |
-| THE_GAMBIT_POWER | Power |  | Unsupported | Debuff, stacking Single; triggers: after damage received; no duel model yet | NeedsRule |
+| THE_BOMB_POWER | Power |  | Full | Buff, stacking Counter; triggers: before side turn end; values: Damage=40 | Works |
+| THE_GAMBIT_POWER | Power |  | Full | Debuff, stacking Single; triggers: after damage received | Works |
 | THE_HUNT_POWER | Power |  | Unsupported | Buff, stacking Counter; no hooks (data or passive); no duel model yet | Works |
-| THE_SEALED_THRONE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before card played; no duel model yet | NeedsRule |
+| THE_SEALED_THRONE_POWER | Power |  | Full | Buff, stacking Counter; triggers: before card played | Works |
 | THIEVERY_POWER | Power |  | Unsupported | Buff, stacking Counter; no hooks (data or passive); values: Gold=0; no duel model yet | NoDuelEffect |
 | THORNS_POWER | Power |  | Full | Buff, stacking Counter; triggers: before damage received | Works |
-| THUNDER_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after orb evoked; no duel model yet | NeedsRule |
+| THUNDER_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after orb evoked; no duel model yet | NotBuilt |
 | TOOLS_OF_THE_TRADE_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies hand draw, after player turn start | Works |
-| TORIC_TOUGHNESS_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after block cleared; values: Block=0; no duel model yet | NeedsRule |
-| TRACKING_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies damage multiplicative; no duel model yet | NeedsRule |
-| TRASH_TO_TREASURE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card generated for combat; no duel model yet | NeedsRule |
+| TORIC_TOUGHNESS_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after block cleared; values: Block=0; no duel model yet | NotBuilt |
+| TRACKING_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies damage multiplicative | Works |
+| TRASH_TO_TREASURE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card generated for combat; no duel model yet | NotBuilt |
 | TYRANNY_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies hand draw, after player turn start | Works |
-| UNDERWORLD_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after damage given, after side turn end; no duel model yet | NeedsRule |
-| UNMOVABLE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies block multiplicative; no duel model yet | NeedsRule |
+| UNDERWORLD_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after damage given, after side turn end; no duel model yet | NoDuelEffect |
+| UNMOVABLE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: modifies block multiplicative; no duel model yet | NotBuilt |
 | VEILPIERCER_POWER | Power |  | Full | Buff, stacking Counter; triggers: try modify energy cost in combat late, before card played | Works |
-| VICIOUS_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after power amount changed; no duel model yet | NeedsRule |
+| VICIOUS_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after power amount changed; no duel model yet | NotBuilt |
 | VIGOR_POWER | Power |  | Full | Buff, stacking Counter; triggers: before attack, modifies damage additive, after attack | Works |
 | VITAL_SPARK_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before combat start, after card entered combat, after card played, after removed, after power amount changed; no duel model yet | NoDuelEffect |
 | VOID_FORM_POWER | Power |  | Full | Buff, stacking Counter; triggers: after applied, after removed, before power amount changed, before applied, try modify energy cost in combat late, try modify star cost (+2 more) | Works |
@@ -844,10 +844,10 @@
 | WITHERING_PRESENCE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: after card played; values: CardsLeft=6; no duel model yet | NoDuelEffect |
 | WRAITH_FORM_POWER | Power |  | Full | Debuff, stacking Counter; triggers: after side turn start | Works |
 | CRACKED_CORE | Relic | Defect | Unsupported | triggers: before side turn start; values: Lightning=1; no duel effect (out-of-combat or hook-only) | Works |
-| DATA_DISK | Relic | Defect | Partial | triggers: after room entered; values: Focus=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| EMOTION_CHIP | Relic | Defect | Unsupported | triggers: after damage received, after player turn start, after combat end; no duel effect (out-of-combat or hook-only) | NeedsRule |
+| DATA_DISK | Relic | Defect | Partial | triggers: after room entered; values: Focus=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
+| EMOTION_CHIP | Relic | Defect | Unsupported | triggers: after damage received, after player turn start, after combat end; no duel effect (out-of-combat or hook-only) | NotBuilt |
 | GOLD_PLATED_CABLES | Relic | Defect | Unsupported | triggers: modifies orb passive trigger counts, after modifying orb passive trigger count; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| METRONOME | Relic | Defect | Partial | triggers: after room entered, after orb channeled, after combat end; values: Damage=30, OrbCount=7; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| METRONOME | Relic | Defect | Partial | triggers: after room entered, after orb channeled, after combat end; values: Damage=30, OrbCount=7; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NotBuilt |
 | POWER_CELL | Relic | Defect | Unsupported | triggers: before side turn start; values: Cards=2; no duel effect (out-of-combat or hook-only) | Works |
 | RUNIC_CAPACITOR | Relic | Defect | Unsupported | triggers: after side turn start; values: Repeat=3; no duel effect (out-of-combat or hook-only) | Works |
 | SYMBIOTIC_VIRUS | Relic | Defect | Unsupported | triggers: after side turn start; values: Dark=1; no duel effect (out-of-combat or hook-only) | Works |
@@ -860,7 +860,7 @@
 | BIG_MUSHROOM | Relic | Event | Unsupported | triggers: after obtained, after room entered, modifies hand draw; values: MaxHp=20, Cards=2; no duel effect (out-of-combat or hook-only) | Works |
 | BIIIG_HUG | Relic | Event | Partial | triggers: after obtained, after shuffle; values: Cards=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | BING_BONG | Relic | Event | Unsupported | triggers: after card changed piles; no duel effect (out-of-combat or hook-only) | Works |
-| BLACK_BLOOD | Relic | Event | Partial | triggers: after combat victory; values: Heal=12; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| BLACK_BLOOD | Relic | Event | Partial | triggers: after combat victory; values: Heal=12; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | BLACK_STAR | Relic | Event | Unsupported | triggers: try modify rewards; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | BLESSED_ANTLER | Relic | Event | Partial | triggers: modifies max energy, before hand draw; values: Energy=1, Cards=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | BLOOD_SOAKED_ROSE | Relic | Event | Unsupported | triggers: after obtained, modifies max energy; values: Energy=1; no duel effect (out-of-combat or hook-only) | Works |
@@ -875,9 +875,9 @@
 | CROSSBOW | Relic | Event | Partial | triggers: after side turn start; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | CURSED_PEARL | Relic | Event | Unsupported | triggers: after obtained; values: Gold=333; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | DARKSTONE_PERIAPT | Relic | Event | Unsupported | triggers: after card changed piles; values: MaxHp=6; no duel effect (out-of-combat or hook-only) | Works |
-| DAUGHTER_OF_THE_WIND | Relic | Event | Partial | triggers: after card played; values: Block=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| DAUGHTER_OF_THE_WIND | Relic | Event | Partial | triggers: after card played; values: Block=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | DELICATE_FROND | Relic | Event | Unsupported | triggers: before combat start; no duel effect (out-of-combat or hook-only) | Works |
-| DIAMOND_DIADEM | Relic | Event | Partial | triggers: after side turn start; values: Block=20; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| DIAMOND_DIADEM | Relic | Event | Full | triggers: after side turn start; values: Block=20 | Works |
 | DISTINGUISHED_CAPE | Relic | Event | Partial | triggers: after obtained; values: Cards=3, Curses=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | DIVINE_DESTINY | Relic | Event | Unsupported | triggers: after side turn start; values: Stars=7; no duel effect (out-of-combat or hook-only) | Works |
 | DOWSING_ROD | Relic | Event | Partial | triggers: after obtained; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
@@ -886,31 +886,31 @@
 | DUSTY_TOME | Relic | Event | Partial | triggers: after obtained; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | ECTOPLASM | Relic | Event | Unsupported | triggers: modifies gold gained, after modifying gold gained, modifies max energy; values: Energy=1; no duel effect (out-of-combat or hook-only) | Works |
 | ELECTRIC_SHRYMP | Relic | Event | Unsupported | triggers: after obtained; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| EMBER_TEA | Relic | Event | Partial | triggers: after room entered; values: Strength=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| EMBER_TEA | Relic | Event | Partial | triggers: after room entered; values: Strength=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NotBuilt |
 | EMPTY_CAGE | Relic | Event | Unsupported | triggers: after obtained; values: Cards=2; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| FAKE_ANCHOR | Relic | Event | Partial | triggers: before combat start; values: Block=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| FAKE_BLOOD_VIAL | Relic | Event | Partial | triggers: after player turn start late; values: Heal=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| FAKE_ANCHOR | Relic | Event | Full | triggers: before combat start; values: Block=4 | Works |
+| FAKE_BLOOD_VIAL | Relic | Event | Full | triggers: after player turn start late; values: Heal=1 | Works |
 | FAKE_HAPPY_FLOWER | Relic | Event | Partial | triggers: after side turn start, after combat end; values: Energy=1, Turns=5; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
-| FAKE_LEES_WAFFLE | Relic | Event | Partial | triggers: after obtained; values: Heal=10; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| FAKE_LEES_WAFFLE | Relic | Event | Partial | triggers: after obtained; values: Heal=10; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | FAKE_MANGO | Relic | Event | Unsupported | triggers: after obtained; values: MaxHp=3; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | FAKE_MERCHANTS_RUG | Relic | Event | Unsupported | no hooks (data or passive); no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| FAKE_ORICHALCUM | Relic | Event | Partial | triggers: before side turn end very early, before side turn end, before side turn start; values: Block=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| FAKE_SNECKO_EYE | Relic | Event | Partial | triggers: after obtained, before combat start; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| FAKE_STRIKE_DUMMY | Relic | Event | Unsupported | triggers: modifies damage additive; values: ExtraDamage=1; no duel effect (out-of-combat or hook-only) | NeedsRule |
+| FAKE_ORICHALCUM | Relic | Event | Full | triggers: before side turn end very early, before side turn end, before side turn start; values: Block=3 | Works |
+| FAKE_SNECKO_EYE | Relic | Event | Partial | triggers: after obtained, before combat start; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
+| FAKE_STRIKE_DUMMY | Relic | Event | Unsupported | triggers: modifies damage additive; values: ExtraDamage=1; no duel effect (out-of-combat or hook-only) | NotBuilt |
 | FAKE_VENERABLE_TEA_SET | Relic | Event | Partial | triggers: after room entered, after energy reset; values: Energy=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | FIDDLE | Relic | Event | Unsupported | triggers: modifies hand draw, decides whether draw, after preventing draw; values: Cards=2; no duel effect (out-of-combat or hook-only) | Works |
 | FISHING_ROD | Relic | Event | Unsupported | triggers: after combat end; values: Combats=3; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| FORGOTTEN_SOUL | Relic | Event | Partial | triggers: after card exhausted; values: Damage=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| FRAGRANT_MUSHROOM | Relic | Event | Partial | triggers: after obtained; values: HpLoss=15, Cards=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| FORGOTTEN_SOUL | Relic | Event | Partial | triggers: after card exhausted; values: Damage=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
+| FRAGRANT_MUSHROOM | Relic | Event | Partial | triggers: after obtained; values: HpLoss=15, Cards=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | FUR_COAT | Relic | Event | Unsupported | triggers: after obtained, modifies generated map late, before combat start, after creature added to combat; values: Combats=8; no duel effect (out-of-combat or hook-only) | Works |
 | GLASS_EYE | Relic | Event | Unsupported | triggers: after obtained; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | GLITTER | Relic | Event | Unsupported | triggers: try modify card reward options late; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | GOLDEN_COMPASS | Relic | Event | Unsupported | triggers: after obtained, modifies generated map, modifies unknown map point room types; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | GOLDEN_PEARL | Relic | Event | Unsupported | triggers: after obtained; values: Gold=150; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| HAND_DRILL | Relic | Event | Partial | triggers: after block broken; values: Vulnerable=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| HAND_DRILL | Relic | Event | Full | triggers: after block broken; values: Vulnerable=2 | Works |
 | HEFTY_TABLET | Relic | Event | Partial | triggers: after obtained; values: Cards=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | HISTORY_COURSE | Relic | Event | Unsupported | triggers: after auto pre play phase entered; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| INFUSED_CORE | Relic | Event | Unsupported | triggers: after side turn start, modifies orb value; values: Lightning=3, ExtraDamage=1; no duel effect (out-of-combat or hook-only) | NeedsRule |
+| INFUSED_CORE | Relic | Event | Unsupported | triggers: after side turn start, modifies orb value; values: Lightning=3, ExtraDamage=1; no duel effect (out-of-combat or hook-only) | NotBuilt |
 | IRON_CLUB | Relic | Event | Partial | triggers: after card played; values: Cards=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | JEWELED_MASK | Relic | Event | Unsupported | triggers: before hand draw; no duel effect (out-of-combat or hook-only) | Works |
 | JEWELRY_BOX | Relic | Event | Partial | triggers: after obtained; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
@@ -922,11 +922,11 @@
 | LEAFY_POULTICE | Relic | Event | Unsupported | triggers: after obtained; values: MaxHp=12; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | LORDS_PARASOL | Relic | Event | Unsupported | triggers: after room entered; no duel effect (out-of-combat or hook-only) | Works |
 | LOST_COFFER | Relic | Event | Unsupported | triggers: after obtained; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| LOST_WISP | Relic | Event | Partial | triggers: after card played; values: Damage=8; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| LOST_WISP | Relic | Event | Partial | triggers: after card played; values: Damage=8; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | MASSIVE_SCROLL | Relic | Event | Unsupported | triggers: is allowed, after obtained; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | MAW_BANK | Relic | Event | Unsupported | triggers: after room entered, after item purchased; values: Gold=12; no duel effect (out-of-combat or hook-only) | Works |
 | MEAT_CLEAVER | Relic | Event | Unsupported | triggers: try modify rest site options; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| MR_STRUGGLES | Relic | Event | Partial | triggers: after player turn start; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| MR_STRUGGLES | Relic | Event | Full | triggers: after player turn start | Works |
 | MUSIC_BOX | Relic | Event | Partial | triggers: before card played, after card played, before side turn start, after combat end; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | NEOWS_BONES | Relic | Event | Partial | triggers: after obtained; values: Relics=2, Curses=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | NEOWS_SACRIFICE | Relic | Event | Partial | triggers: after obtained; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
@@ -941,17 +941,17 @@
 | PAELS_FLESH | Relic | Event | Unsupported | triggers: modifies max energy, before combat start, before side turn start, after side turn start, after combat end; values: Energy=1; no duel effect (out-of-combat or hook-only) | Works |
 | PAELS_GROWTH | Relic | Event | Unsupported | triggers: after obtained, try modify rest site options; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | PAELS_HORN | Relic | Event | Partial | triggers: after obtained; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
-| PAELS_LEGION | Relic | Event | Unsupported | triggers: after obtained, before combat start, modifies block multiplicative, after modifying block amount, after card played, after side turn start (+1 more); values: Turns=2; no duel effect (out-of-combat or hook-only) | NeedsRule |
+| PAELS_LEGION | Relic | Event | Unsupported | triggers: after obtained, before combat start, modifies block multiplicative, after modifying block amount, after card played, after side turn start (+1 more); values: Turns=2; no duel effect (out-of-combat or hook-only) | ProposedBan |
 | PAELS_TEARS | Relic | Event | Partial | triggers: before side turn end, after side turn start, after combat end; values: Energy=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | PAELS_TOOTH | Relic | Event | Unsupported | triggers: after obtained, after combat end; values: Cards=5; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | PAELS_WING | Relic | Event | Unsupported | triggers: try modify card reward alternatives; values: Sacrifices=2; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | PANDORAS_BOX | Relic | Event | Unsupported | triggers: after obtained; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | PHIAL_HOLSTER | Relic | Event | Unsupported | triggers: after obtained; values: PotionSlots=1, Potions=2; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| PHILOSOPHERS_STONE | Relic | Event | Partial | triggers: modifies max energy, after creature added to combat, after room entered; values: Strength=1, Energy=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| PHYLACTERY_UNBOUND | Relic | Event | Partial | triggers: before combat start, after side turn start; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| PHILOSOPHERS_STONE | Relic | Event | Full | triggers: modifies max energy, after creature added to combat, after room entered; values: Strength=1, Energy=1 | Works |
+| PHYLACTERY_UNBOUND | Relic | Event | Full | triggers: before combat start, after side turn start | Works |
 | POLLINOUS_CORE | Relic | Event | Unsupported | triggers: before hand draw, after combat end, modifies hand draw, after modifying hand draw; values: Cards=2, Turns=4; no duel effect (out-of-combat or hook-only) | Works |
 | POMANDER | Relic | Event | Unsupported | triggers: after obtained; values: Cards=1; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| PRECARIOUS_SHEARS | Relic | Event | Partial | triggers: after obtained; values: Cards=2, Damage=16; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| PRECARIOUS_SHEARS | Relic | Event | Partial | triggers: after obtained; values: Cards=2, Damage=16; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | PRECISE_SCISSORS | Relic | Event | Unsupported | triggers: after obtained; values: Cards=1; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | PRESERVED_FOG | Relic | Event | Unsupported | triggers: after obtained; values: Cards=3; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | PRISMATIC_GEM | Relic | Event | Unsupported | triggers: modifies max energy, modifies card reward creation options; values: Energy=1; no duel effect (out-of-combat or hook-only) | Works |
@@ -959,9 +959,9 @@
 | RADIANT_PEARL | Relic | Event | Partial | triggers: before hand draw; values: Cards=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | RAZOR_TOOTH | Relic | Event | Unsupported | triggers: after card played; no duel effect (out-of-combat or hook-only) | Works |
 | RING_OF_THE_DRAKE | Relic | Event | Unsupported | triggers: modifies hand draw; values: Cards=2, Turns=3; no duel effect (out-of-combat or hook-only) | Works |
-| ROYAL_POISON | Relic | Event | Partial | triggers: after player turn start; values: Damage=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| ROYAL_POISON | Relic | Event | Full | triggers: after player turn start; values: Damage=4 | Works |
 | RUNIC_PYRAMID | Relic | Event | Unsupported | triggers: decides whether flush; no duel effect (out-of-combat or hook-only) | Works |
-| SAI | Relic | Event | Partial | triggers: after side turn start; values: Block=7; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| SAI | Relic | Event | Full | triggers: after side turn start; values: Block=7 | Works |
 | SAND_CASTLE | Relic | Event | Unsupported | triggers: after obtained; values: Cards=6; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | SCROLL_BOXES | Relic | Event | Partial | triggers: is allowed at neow, after obtained; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | SEA_GLASS | Relic | Event | Unsupported | triggers: after obtained; values: Cards=15; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
@@ -971,19 +971,19 @@
 | SILKEN_TRESS | Relic | Event | Unsupported | triggers: after obtained, try modify card reward options late, after modifying card reward options; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | SILVER_CRUCIBLE | Relic | Event | Unsupported | triggers: is allowed, try modify card reward options late, after modifying card reward options, after room entered, decides whether generate treasure; values: Cards=3; no duel effect (out-of-combat or hook-only) | Works |
 | SMALL_CAPSULE | Relic | Event | Unsupported | triggers: after obtained; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| SNECKO_EYE | Relic | Event | Partial | triggers: after obtained, before combat start, modifies hand draw; values: Cards=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| SNECKO_EYE | Relic | Event | Partial | triggers: after obtained, before combat start, modifies hand draw; values: Cards=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | SOZU | Relic | Event | Unsupported | triggers: decides whether procure potion, modifies max energy; values: Energy=1; no duel effect (out-of-combat or hook-only) | Works |
-| SPARKLING_ROUGE | Relic | Event | Partial | triggers: after block cleared; values: Strength=1, Dexterity=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| SPARKLING_ROUGE | Relic | Event | Full | triggers: after block cleared; values: Strength=1, Dexterity=1 | Works |
 | SPIKED_GAUNTLETS | Relic | Event | Unsupported | triggers: modifies max energy, try modify energy cost in combat; values: Energy=1; no duel effect (out-of-combat or hook-only) | Works |
 | STONE_HUMIDIFIER | Relic | Event | Unsupported | triggers: after rest site heal, modifies extra rest site heal text; values: MaxHp=5; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | STORYBOOK | Relic | Event | Partial | triggers: after obtained; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
-| SWORD_OF_JADE | Relic | Event | Partial | triggers: after room entered; values: Strength=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| SWORD_OF_JADE | Relic | Event | Full | triggers: after room entered; values: Strength=3 | Works |
 | SWORD_OF_STONE | Relic | Event | Unsupported | triggers: after combat victory; values: Elites=5; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | TANXS_WHISTLE | Relic | Event | Partial | triggers: after obtained; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | TEA_OF_DISCOURTESY | Relic | Event | Unsupported | triggers: before combat start; values: Heal=1, DazedCount=2; no duel effect (out-of-combat or hook-only) | Works |
 | THE_BOOT | Relic | Event | Unsupported | triggers: modifies hp lost after osty late, after modifying hp lost after osty; values: DamageMinimum=5, DamageThreshold=4; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | THROWING_AXE | Relic | Event | Unsupported | triggers: after room entered, modifies card play count, after modifying card play count, after combat end; no duel effect (out-of-combat or hook-only) | Works |
-| TOASTY_MITTENS | Relic | Event | Partial | triggers: after player turn start; values: Strength=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| TOASTY_MITTENS | Relic | Event | Partial | triggers: after player turn start; values: Strength=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NotBuilt |
 | TOUCH_OF_OROBAS | Relic | Event | Unsupported | triggers: after obtained; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | TOY_BOX | Relic | Event | Unsupported | triggers: after obtained, after combat end; values: Relics=5, Combats=3; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | TRI_BOOMERANG | Relic | Event | Unsupported | triggers: after obtained; values: Cards=3; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
@@ -995,41 +995,41 @@
 | WONGOS_MYSTERY_TICKET | Relic | Event | Unsupported | triggers: after combat end, try modify rewards, after modifying rewards; values: Repeat=3, RemainingCombats=5; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | YUMMY_COOKIE | Relic | Event | Unsupported | triggers: after obtained; values: Cards=4; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | CIRCLET | Relic | Fallback | Unsupported | no hooks (data or passive); no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| BRIMSTONE | Relic | Ironclad | Partial | triggers: after side turn start; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| BURNING_BLOOD | Relic | Ironclad | Partial | triggers: after combat victory; values: Heal=6; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| CHARONS_ASHES | Relic | Ironclad | Partial | triggers: after card exhausted; values: Damage=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| DEMON_TONGUE | Relic | Ironclad | Partial | triggers: after damage received, before side turn start; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| BRIMSTONE | Relic | Ironclad | Full | triggers: after side turn start | Works |
+| BURNING_BLOOD | Relic | Ironclad | Partial | triggers: after combat victory; values: Heal=6; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
+| CHARONS_ASHES | Relic | Ironclad | Partial | triggers: after card exhausted; values: Damage=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
+| DEMON_TONGUE | Relic | Ironclad | Partial | triggers: after damage received, before side turn start; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NotBuilt |
 | PAPER_PHROG | Relic | Ironclad | Unsupported | no hooks (data or passive); no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| RED_SKULL | Relic | Ironclad | Partial | triggers: after room entered, after combat end, after current hp changed; values: Strength=3, HpThreshold=50; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| RED_SKULL | Relic | Ironclad | Full | triggers: after room entered, after combat end, after current hp changed; values: Strength=3, HpThreshold=50 | Works |
 | RUINED_HELMET | Relic | Ironclad | Unsupported | triggers: try modify power amount received, after modifying power amount received, after combat end; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| SELF_FORMING_CLAY | Relic | Ironclad | Partial | triggers: after damage received; values: BlockNextTurn=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| SELF_FORMING_CLAY | Relic | Ironclad | Full | triggers: after damage received; values: BlockNextTurn=3 | Works |
 | BIG_HAT | Relic | Necrobinder | Partial | triggers: after side turn start; values: Cards=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
-| BONE_FLUTE | Relic | Necrobinder | Partial | triggers: after attack; values: Block=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| BOOK_REPAIR_KNIFE | Relic | Necrobinder | Partial | triggers: after died to doom; values: Heal=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| BONE_FLUTE | Relic | Necrobinder | Partial | triggers: after attack; values: Block=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
+| BOOK_REPAIR_KNIFE | Relic | Necrobinder | Partial | triggers: after died to doom; values: Heal=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | BOOKMARK | Relic | Necrobinder | Unsupported | triggers: after flush; no duel effect (out-of-combat or hook-only) | Works |
-| BOUND_PHYLACTERY | Relic | Necrobinder | Partial | triggers: before combat start, after energy reset late; values: Summon=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| BOUND_PHYLACTERY | Relic | Necrobinder | Full | triggers: before combat start, after energy reset late; values: Summon=1 | Works |
 | FUNERARY_MASK | Relic | Necrobinder | Partial | triggers: before hand draw; values: Cards=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | IVORY_TILE | Relic | Necrobinder | Partial | triggers: after card played; values: Energy=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
-| UNDYING_SIGIL | Relic | Necrobinder | Unsupported | triggers: modifies damage multiplicative; values: DamageDecrease=0.5; no duel effect (out-of-combat or hook-only) | NeedsRule |
+| UNDYING_SIGIL | Relic | Necrobinder | Unsupported | triggers: modifies damage multiplicative; values: DamageDecrease=0.5; no duel effect (out-of-combat or hook-only) | ProposedBan |
 | DIVINE_RIGHT | Relic | Regent | Unsupported | triggers: after room entered; values: Stars=3; no duel effect (out-of-combat or hook-only) | Works |
 | FENCING_MANUAL | Relic | Regent | Unsupported | triggers: after side turn start; values: Forge=10; no duel effect (out-of-combat or hook-only) | Works |
-| GALACTIC_DUST | Relic | Regent | Partial | triggers: after stars spent; values: Stars=10, Block=10; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| GALACTIC_DUST | Relic | Regent | Partial | triggers: after stars spent; values: Stars=10, Block=10; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | LUNAR_PASTRY | Relic | Regent | Unsupported | triggers: after side turn end; values: Stars=1; no duel effect (out-of-combat or hook-only) | Works |
-| MINI_REGENT | Relic | Regent | Partial | triggers: after stars spent, before side turn start, after combat end; values: Strength=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| MINI_REGENT | Relic | Regent | Partial | triggers: after stars spent, before side turn start, after combat end; values: Strength=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | ORANGE_DOUGH | Relic | Regent | Partial | triggers: after side turn start; values: Cards=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
-| REGALITE | Relic | Regent | Partial | triggers: after card generated for combat, before side turn start, after combat end; values: Block=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| VITRUVIAN_MINION | Relic | Regent | Unsupported | triggers: modifies damage multiplicative, modifies block multiplicative; no duel effect (out-of-combat or hook-only) | NeedsRule |
+| REGALITE | Relic | Regent | Partial | triggers: after card generated for combat, before side turn start, after combat end; values: Block=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
+| VITRUVIAN_MINION | Relic | Regent | Unsupported | triggers: modifies damage multiplicative, modifies block multiplicative; no duel effect (out-of-combat or hook-only) | NotBuilt |
 | AKABEKO | Relic | Shared | Full | triggers: after side turn start; values: Vigor=8 | Works |
 | AMETHYST_AUBERGINE | Relic | Shared | Unsupported | triggers: is allowed, try modify rewards, after modifying rewards; values: Gold=15; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | ANCHOR | Relic | Shared | Full | triggers: before combat start; values: Block=10 | Works |
 | ART_OF_WAR | Relic | Shared | Partial | triggers: after card played, after side turn end, after energy reset, after combat end; values: Energy=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | BAG_OF_MARBLES | Relic | Shared | Full | triggers: before side turn start; values: Vulnerable=1 | Works |
 | BAG_OF_PREPARATION | Relic | Shared | Unsupported | triggers: modifies hand draw; values: Cards=2; no duel effect (out-of-combat or hook-only) | Works |
-| BEATING_REMNANT | Relic | Shared | Unsupported | triggers: modifies hp lost after osty, after modifying hp lost after osty, after damage received, before side turn start; values: MaxHpLoss=20; no duel effect (out-of-combat or hook-only) | NeedsRule |
+| BEATING_REMNANT | Relic | Shared | Unsupported | triggers: modifies hp lost after osty, after modifying hp lost after osty, after damage received, before side turn start; values: MaxHpLoss=20; no duel effect (out-of-combat or hook-only) | ProposedBan |
 | BELLOWS | Relic | Shared | Unsupported | triggers: after player turn start; no duel effect (out-of-combat or hook-only) | Works |
-| BELT_BUCKLE | Relic | Shared | Partial | triggers: after obtained, before combat start, after combat end, after potion procured, after potion discarded, after potion used (+1 more); values: Dexterity=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| BELT_BUCKLE | Relic | Shared | Partial | triggers: after obtained, before combat start, after combat end, after potion procured, after potion discarded, after potion used (+1 more); values: Dexterity=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NotBuilt |
 | BLOOD_VIAL | Relic | Shared | Full | triggers: after player turn start late; values: Heal=2 | Works |
-| BOOK_OF_FIVE_RINGS | Relic | Shared | Partial | triggers: is allowed, after card changed piles; values: Cards=5, Heal=20; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| BOOK_OF_FIVE_RINGS | Relic | Shared | Partial | triggers: is allowed, after card changed piles; values: Cards=5, Heal=20; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | BOWLER_HAT | Relic | Shared | Unsupported | triggers: is allowed, modifies gold gained, after modifying gold gained; values: GoldIncrease=1.25; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | BREAD | Relic | Shared | Unsupported | triggers: modifies max energy, after side turn start; no duel effect (out-of-combat or hook-only) | Works |
 | BRONZE_SCALES | Relic | Shared | Full | triggers: after room entered; values: Thorns=3 | Works |
@@ -1040,92 +1040,92 @@
 | CENTENNIAL_PUZZLE | Relic | Shared | Partial | triggers: after damage received, after combat end; values: Cards=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | CHANDELIER | Relic | Shared | Partial | triggers: after side turn start; values: Energy=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | CHEMICAL_X | Relic | Shared | Unsupported | triggers: before card played, modifies xvalue; values: Increase=2; no duel effect (out-of-combat or hook-only) | Works |
-| CLOAK_CLASP | Relic | Shared | Partial | triggers: before side turn end; values: Block=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| CLOAK_CLASP | Relic | Shared | Partial | triggers: before side turn end; values: Block=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NotBuilt |
 | DINGY_RUG | Relic | Shared | Unsupported | triggers: modifies card reward creation options; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | DOLLYS_MIRROR | Relic | Shared | Unsupported | triggers: after obtained; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | DRAGON_FRUIT | Relic | Shared | Unsupported | triggers: is allowed, after gold gained; values: MaxHp=1; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| ETERNAL_FEATHER | Relic | Shared | Partial | triggers: after room entered; values: Cards=5, Heal=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| FESTIVE_POPPER | Relic | Shared | Partial | triggers: after player turn start; values: Damage=9; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| ETERNAL_FEATHER | Relic | Shared | Partial | triggers: after room entered; values: Cards=5, Heal=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
+| FESTIVE_POPPER | Relic | Shared | Full | triggers: after player turn start; values: Damage=9 | Works |
 | FRESNEL_LENS | Relic | Shared | Unsupported | triggers: try modify card reward options late, modifies merchant card creation results, try modify card being added to deck; values: NimbleAmount=2; no duel effect (out-of-combat or hook-only) | Works |
 | FROZEN_EGG | Relic | Shared | Unsupported | triggers: is allowed, try modify card reward options late, modifies merchant card creation results, try modify card being added to deck; no duel effect (out-of-combat or hook-only) | Works |
 | GAMBLING_CHIP | Relic | Shared | Partial | triggers: after player turn start; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | GAME_PIECE | Relic | Shared | Partial | triggers: after card played; values: Cards=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | GHOST_SEED | Relic | Shared | Unsupported | triggers: after card entered combat, after room entered; no duel effect (out-of-combat or hook-only) | Works |
-| GIRYA | Relic | Shared | Partial | triggers: is allowed, after room entered, try modify rest site options; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| GIRYA | Relic | Shared | Partial | triggers: is allowed, after room entered, try modify rest site options; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NotBuilt |
 | GNARLED_HAMMER | Relic | Shared | Unsupported | triggers: after obtained; values: Cards=3, SharpAmount=3; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| GORGET | Relic | Shared | Partial | triggers: after room entered; values: Plating=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| GORGET | Relic | Shared | Full | triggers: after room entered; values: Plating=4 | Works |
 | GREMLIN_HORN | Relic | Shared | Partial | triggers: after death; values: Energy=1, Cards=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | HAPPY_FLOWER | Relic | Shared | Partial | triggers: after side turn start, after combat end; values: Energy=1, Turns=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | HORN_CLEAT | Relic | Shared | Full | triggers: after block cleared; values: Block=14 | Works |
 | ICE_CREAM | Relic | Shared | Unsupported | triggers: decides whether player reset energy; no duel effect (out-of-combat or hook-only) | Works |
-| INTIMIDATING_HELMET | Relic | Shared | Partial | triggers: before card played; values: Block=4, Energy=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| INTIMIDATING_HELMET | Relic | Shared | Partial | triggers: before card played; values: Block=4, Energy=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | JOSS_PAPER | Relic | Shared | Partial | triggers: after card exhausted, after side turn end, after combat end; values: Cards=1, ExhaustAmount=5; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | JUZU_BRACELET | Relic | Shared | Unsupported | triggers: is allowed, modifies unknown map point room types; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | KIFUDA | Relic | Shared | Unsupported | triggers: after obtained; values: Cards=3; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| KUNAI | Relic | Shared | Partial | triggers: before side turn start, after card played, after combat end; values: Cards=3, Dexterity=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| KUSARIGAMA | Relic | Shared | Partial | triggers: before combat start, after side turn end, after card played, after combat end; values: Cards=3, Damage=6; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| KUNAI | Relic | Shared | Partial | triggers: before side turn start, after card played, after combat end; values: Cards=3, Dexterity=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
+| KUSARIGAMA | Relic | Shared | Partial | triggers: before combat start, after side turn end, after card played, after combat end; values: Cards=3, Damage=6; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | LANTERN | Relic | Shared | Partial | triggers: after side turn start; values: Energy=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
-| LAVA_LAMP | Relic | Shared | Unsupported | triggers: after room entered, after damage received, try modify card reward options late; no duel effect (out-of-combat or hook-only) | NeedsRule |
-| LEES_WAFFLE | Relic | Shared | Partial | triggers: after obtained; values: MaxHp=7; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| LETTER_OPENER | Relic | Shared | Partial | triggers: before combat start, after side turn start, after card played, after combat end; values: Cards=3, Damage=5; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| LIZARD_TAIL | Relic | Shared | Partial | triggers: decides whether die late, after preventing death; values: Heal=50; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| LAVA_LAMP | Relic | Shared | Unsupported | triggers: after room entered, after damage received, try modify card reward options late; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
+| LEES_WAFFLE | Relic | Shared | Partial | triggers: after obtained; values: MaxHp=7; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
+| LETTER_OPENER | Relic | Shared | Partial | triggers: before combat start, after side turn start, after card played, after combat end; values: Cards=3, Damage=5; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
+| LIZARD_TAIL | Relic | Shared | Partial | triggers: decides whether die late, after preventing death; values: Heal=50; combat effect; needs duel-start/turn-start relic hook (not wired yet) | ProposedBan |
 | LOOMING_FRUIT | Relic | Shared | Unsupported | triggers: after obtained; values: MaxHp=31; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | LUCKY_FYSH | Relic | Shared | Unsupported | triggers: is allowed, after card changed piles; values: Gold=15; no duel effect (out-of-combat or hook-only) | Works |
 | MANGO | Relic | Shared | Unsupported | triggers: after obtained; values: MaxHp=14; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| MEAL_TICKET | Relic | Shared | Partial | triggers: is allowed, after room entered; values: Heal=15; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| MEAT_ON_THE_BONE | Relic | Shared | Partial | triggers: before combat start, after current hp changed, after combat victory early; values: Heal=12, HpThreshold=50; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| MEAL_TICKET | Relic | Shared | Partial | triggers: is allowed, after room entered; values: Heal=15; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
+| MEAT_ON_THE_BONE | Relic | Shared | Partial | triggers: before combat start, after current hp changed, after combat victory early; values: Heal=12, HpThreshold=50; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | MEMBERSHIP_CARD | Relic | Shared | Unsupported | triggers: modifies merchant price; values: Discount=50; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | MERCURY_HOURGLASS | Relic | Shared | Full | triggers: after player turn start; values: Damage=3 | Works |
-| MINIATURE_CANNON | Relic | Shared | Unsupported | triggers: modifies damage additive; values: ExtraDamage=3; no duel effect (out-of-combat or hook-only) | NeedsRule |
+| MINIATURE_CANNON | Relic | Shared | Unsupported | triggers: modifies damage additive; values: ExtraDamage=3; no duel effect (out-of-combat or hook-only) | NotBuilt |
 | MINIATURE_TENT | Relic | Shared | Unsupported | triggers: decides whether disable remaining rest site options; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | MOLTEN_EGG | Relic | Shared | Unsupported | triggers: is allowed, try modify card reward options late, modifies merchant card creation results, try modify card being added to deck; no duel effect (out-of-combat or hook-only) | Works |
 | MUMMIFIED_HAND | Relic | Shared | Unsupported | triggers: after card played; no duel effect (out-of-combat or hook-only) | Works |
-| MYSTIC_LIGHTER | Relic | Shared | Unsupported | triggers: modifies damage additive; values: Damage=9; no duel effect (out-of-combat or hook-only) | NeedsRule |
+| MYSTIC_LIGHTER | Relic | Shared | Unsupported | triggers: modifies damage additive; values: Damage=9; no duel effect (out-of-combat or hook-only) | NotBuilt |
 | NUNCHAKU | Relic | Shared | Partial | triggers: after card played; values: Cards=10, Energy=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | ODDLY_SMOOTH_STONE | Relic | Shared | Full | triggers: after room entered; values: Dexterity=1 | Works |
 | OLD_COIN | Relic | Shared | Unsupported | triggers: is allowed, after obtained; values: Gold=300; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| ORICHALCUM | Relic | Shared | Partial | triggers: before side turn end very early, before side turn end, before side turn start; values: Block=6; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| ORNAMENTAL_FAN | Relic | Shared | Partial | triggers: before side turn start, after card played, after combat end; values: Cards=3, Block=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| ORICHALCUM | Relic | Shared | Full | triggers: before side turn end very early, before side turn end, before side turn start; values: Block=6 | Works |
+| ORNAMENTAL_FAN | Relic | Shared | Partial | triggers: before side turn start, after card played, after combat end; values: Cards=3, Block=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | ORRERY | Relic | Shared | Unsupported | triggers: after obtained; values: Cards=5; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| PANTOGRAPH | Relic | Shared | Partial | triggers: after room entered, before combat start; values: Heal=25; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| PARRYING_SHIELD | Relic | Shared | Partial | triggers: after side turn end; values: Block=10, Damage=6; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| PANTOGRAPH | Relic | Shared | Partial | triggers: after room entered, before combat start; values: Heal=25; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
+| PARRYING_SHIELD | Relic | Shared | Full | triggers: after side turn end; values: Block=10, Damage=6 | Works |
 | PEAR | Relic | Shared | Unsupported | triggers: after obtained; values: MaxHp=10; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| PEN_NIB | Relic | Shared | Unsupported | triggers: modifies damage multiplicative, before card played, after card played; no duel effect (out-of-combat or hook-only) | NeedsRule |
+| PEN_NIB | Relic | Shared | Unsupported | triggers: modifies damage multiplicative, before card played, after card played; no duel effect (out-of-combat or hook-only) | NotBuilt |
 | PENDULUM | Relic | Shared | Unsupported | triggers: before hand draw, modifies hand draw, after combat end; values: Cards=1, Turns=3; no duel effect (out-of-combat or hook-only) | Works |
-| PERMAFROST | Relic | Shared | Partial | triggers: after room entered, after card played; values: Block=7; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| PERMAFROST | Relic | Shared | Partial | triggers: after room entered, after card played; values: Block=7; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | PETRIFIED_TOAD | Relic | Shared | Unsupported | triggers: before combat start late; no duel effect (out-of-combat or hook-only) | Works |
-| PLANISPHERE | Relic | Shared | Partial | triggers: is allowed, after room entered; values: Heal=5; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| PLANISPHERE | Relic | Shared | Partial | triggers: is allowed, after room entered; values: Heal=5; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
 | POCKETWATCH | Relic | Shared | Unsupported | triggers: after card played, modifies hand draw, after modifying hand draw, before side turn start, after side turn start, after combat end; values: Cards=3, CardThreshold=3; no duel effect (out-of-combat or hook-only) | Works |
 | POTION_BELT | Relic | Shared | Unsupported | triggers: after obtained; values: PotionSlots=2; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | PRAYER_WHEEL | Relic | Shared | Unsupported | triggers: try modify rewards; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | PUNCH_DAGGER | Relic | Shared | Unsupported | triggers: after obtained; values: Momentum=5; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| RAINBOW_RING | Relic | Shared | Partial | triggers: before side turn start, after card played, after combat end; values: Strength=1, Dexterity=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| RAINBOW_RING | Relic | Shared | Partial | triggers: before side turn start, after card played, after combat end; values: Strength=1, Dexterity=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | RED_MASK | Relic | Shared | Full | triggers: before side turn start; values: Weak=1 | Works |
-| REGAL_PILLOW | Relic | Shared | Unsupported | triggers: modifies rest site heal amount, after rest site heal, modifies extra rest site heal text, after room entered; values: Heal=15; no duel effect (out-of-combat or hook-only) | NeedsRule |
-| REPTILE_TRINKET | Relic | Shared | Partial | triggers: after potion used; values: Strength=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| REGAL_PILLOW | Relic | Shared | Unsupported | triggers: modifies rest site heal amount, after rest site heal, modifies extra rest site heal text, after room entered; values: Heal=15; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
+| REPTILE_TRINKET | Relic | Shared | Partial | triggers: after potion used; values: Strength=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NotBuilt |
 | RINGING_TRIANGLE | Relic | Shared | Unsupported | triggers: decides whether flush; no duel effect (out-of-combat or hook-only) | Works |
-| RIPPLE_BASIN | Relic | Shared | Partial | triggers: before side turn end, after card played, before side turn start, after combat end; values: Block=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| RIPPLE_BASIN | Relic | Shared | Partial | triggers: before side turn end, after card played, before side turn start, after combat end; values: Block=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NotBuilt |
 | ROYAL_STAMP | Relic | Shared | Unsupported | triggers: after obtained; values: Cards=1; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| SCREAMING_FLAGON | Relic | Shared | Partial | triggers: before side turn end; values: Damage=20; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| SCREAMING_FLAGON | Relic | Shared | Partial | triggers: before side turn end; values: Damage=20; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NotBuilt |
 | SHOVEL | Relic | Shared | Unsupported | triggers: is allowed, try modify rest site options; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| SHURIKEN | Relic | Shared | Partial | triggers: before side turn start, after card played, after combat end; values: Cards=3, Strength=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| SLING_OF_COURAGE | Relic | Shared | Partial | triggers: after room entered; values: Strength=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| STONE_CALENDAR | Relic | Shared | Partial | triggers: after side turn start, before side turn end, after combat end, after room entered; values: Damage=52, DamageTurn=7; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| SHURIKEN | Relic | Shared | Partial | triggers: before side turn start, after card played, after combat end; values: Cards=3, Strength=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
+| SLING_OF_COURAGE | Relic | Shared | Partial | triggers: after room entered; values: Strength=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
+| STONE_CALENDAR | Relic | Shared | Full | triggers: after side turn start, before side turn end, after combat end, after room entered; values: Damage=52, DamageTurn=7 | Works |
 | STONE_CRACKER | Relic | Shared | Unsupported | triggers: after room entered; values: Cards=2; no duel effect (out-of-combat or hook-only) | Works |
 | STRAWBERRY | Relic | Shared | Unsupported | triggers: after obtained; values: MaxHp=7; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| STRIKE_DUMMY | Relic | Shared | Unsupported | triggers: modifies damage additive; values: ExtraDamage=3; no duel effect (out-of-combat or hook-only) | NeedsRule |
+| STRIKE_DUMMY | Relic | Shared | Unsupported | triggers: modifies damage additive; values: ExtraDamage=3; no duel effect (out-of-combat or hook-only) | NotBuilt |
 | STURDY_CLAMP | Relic | Shared | Unsupported | triggers: decides whether clear block, after preventing block clear; values: Block=10; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| THE_ABACUS | Relic | Shared | Partial | triggers: after shuffle; values: Block=6; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| THE_ABACUS | Relic | Shared | Partial | triggers: after shuffle; values: Block=6; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | THE_COURIER | Relic | Shared | Unsupported | triggers: modifies merchant price, decides whether refill merchant entry; values: Discount=20; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | TINY_MAILBOX | Relic | Shared | Unsupported | triggers: try modify rest site heal rewards, modifies extra rest site heal text; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | TOOLBOX | Relic | Shared | Partial | triggers: before hand draw; values: Cards=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | TOXIC_EGG | Relic | Shared | Unsupported | triggers: is allowed, try modify card reward options late, modifies merchant card creation results, try modify card being added to deck; no duel effect (out-of-combat or hook-only) | Works |
 | TUNGSTEN_ROD | Relic | Shared | Unsupported | triggers: modifies hp lost after osty, after modifying hp lost after osty; values: HpLossReduction=1; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| TUNING_FORK | Relic | Shared | Partial | triggers: after card played; values: Cards=10, Block=7; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| TUNING_FORK | Relic | Shared | Partial | triggers: after card played; values: Cards=10, Block=7; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | UNCEASING_TOP | Relic | Shared | Partial | triggers: after hand emptied; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
-| UNSETTLING_LAMP | Relic | Shared | Unsupported | triggers: before combat start, before power amount changed, modifies power amount given multiplicative, after card played, after combat end; no duel effect (out-of-combat or hook-only) | NeedsRule |
+| UNSETTLING_LAMP | Relic | Shared | Unsupported | triggers: before combat start, before power amount changed, modifies power amount given multiplicative, after card played, after combat end; no duel effect (out-of-combat or hook-only) | NotBuilt |
 | VAJRA | Relic | Shared | Full | triggers: after room entered; values: Strength=1 | Works |
-| VAMBRACE | Relic | Shared | Unsupported | triggers: before combat start, modifies block multiplicative, after modifying block amount, after card played, after combat end; no duel effect (out-of-combat or hook-only) | NeedsRule |
+| VAMBRACE | Relic | Shared | Unsupported | triggers: before combat start, modifies block multiplicative, after modifying block amount, after card played, after combat end; no duel effect (out-of-combat or hook-only) | NotBuilt |
 | VENERABLE_TEA_SET | Relic | Shared | Partial | triggers: after room entered, after energy reset; values: Energy=2; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | VERY_HOT_COCOA | Relic | Shared | Partial | triggers: after side turn start; values: Energy=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
 | VEXING_PUZZLEBOX | Relic | Shared | Partial | triggers: after player turn start; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
@@ -1134,14 +1134,14 @@
 | WHITE_BEAST_STATUE | Relic | Shared | Unsupported | triggers: is allowed, decides whether force potion reward; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | WHITE_STAR | Relic | Shared | Unsupported | triggers: is allowed, try modify rewards; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | WING_CHARM | Relic | Shared | Unsupported | triggers: try modify card reward options late; values: SwiftAmount=1; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| HELICAL_DART | Relic | Silent | Partial | triggers: after card played; values: Dexterity=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| HELICAL_DART | Relic | Silent | Partial | triggers: after card played; values: Dexterity=1; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NotBuilt |
 | NINJA_SCROLL | Relic | Silent | Unsupported | triggers: before hand draw; values: Shivs=3; no duel effect (out-of-combat or hook-only) | Works |
 | PAPER_KRANE | Relic | Silent | Unsupported | no hooks (data or passive); no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | RING_OF_THE_SNAKE | Relic | Silent | Unsupported | triggers: modifies hand draw; values: Cards=2; no duel effect (out-of-combat or hook-only) | Works |
 | SNECKO_SKULL | Relic | Silent | Unsupported | triggers: modifies power amount given additive, after modifying power amount given; values: Poison=1; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| TINGSHA | Relic | Silent | Partial | triggers: after card discarded; values: Damage=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| TOUGH_BANDAGES | Relic | Silent | Partial | triggers: after card discarded; values: Block=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
-| TWISTED_FUNNEL | Relic | Silent | Partial | triggers: before side turn start; values: Poison=4; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NeedsRule |
+| TINGSHA | Relic | Silent | Partial | triggers: after card discarded; values: Damage=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
+| TOUGH_BANDAGES | Relic | Silent | Partial | triggers: after card discarded; values: Block=3; combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
+| TWISTED_FUNNEL | Relic | Silent | Full | triggers: before side turn start; values: Poison=4 | Works |
 | ASHWATER | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
 | BLOOD_POTION | Potion |  | Full | usage AnyTime, target AnyPlayer; costs no energy | Works |
 | BONE_BREW | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
@@ -1158,11 +1158,11 @@
 | SOLDIERS_STEW | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | STAR_POTION | Potion |  | Full | usage CombatOnly, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | DEPRECATED_POTION | Potion | Deprecated | Full | usage CombatOnly, target AnyEnemy; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
-| AMBERGRIS | Potion | Event | Partial | usage AnyTime, target AnyPlayer; costs no energy; AMBERGRIS: power 'AmbergrisPower' is not modelled in duels and was ignored | NeedsRule |
+| AMBERGRIS | Potion | Event | Partial | usage AnyTime, target AnyPlayer; costs no energy; AMBERGRIS: power 'AmbergrisPower' is not modelled in duels and was ignored | ProposedBan |
 | FOUL_POTION | Potion | Event | Full | usage AnyTime, target None; costs no energy | Works |
 | GLOWWATER_POTION | Potion | Event | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
 | ATTACK_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
-| BEETLE_JUICE | Potion | Shared | Unsupported | usage CombatOnly, target AnyEnemy; costs no energy; BEETLE_JUICE: power 'ShrinkPower' is not modelled in duels and was ignored | NeedsRule |
+| BEETLE_JUICE | Potion | Shared | Full | usage CombatOnly, target AnyEnemy; costs no energy | Works |
 | BLESSING_OF_THE_FORGE | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | BLOCK_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
 | BOTTLED_POTENTIAL | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
@@ -1183,7 +1183,7 @@
 | FRUIT_JUICE | Potion | Shared | Full | usage AnyTime, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
 | FYSH_OIL | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
 | GAMBLERS_BREW | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
-| GIGANTIFICATION_POTION | Potion | Shared | Unsupported | usage CombatOnly, target AnyPlayer; costs no energy; GIGANTIFICATION_POTION: power 'GigantificationPower' is not modelled in duels and was ignored | NeedsRule |
+| GIGANTIFICATION_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
 | HEART_OF_IRON | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
 | LIQUID_BRONZE | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
 | LIQUID_MEMORIES | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
@@ -1191,7 +1191,7 @@
 | MAZALETHS_GIFT | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
 | OROBIC_ACID | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
 | POTION_OF_BINDING | Potion | Shared | Full | usage CombatOnly, target AllEnemies; costs no energy | Works |
-| POWDERED_DEMISE | Potion | Shared | Unsupported | usage CombatOnly, target AnyEnemy; costs no energy; POWDERED_DEMISE: power 'DemisePower' is not modelled in duels and was ignored | NeedsRule |
+| POWDERED_DEMISE | Potion | Shared | Full | usage CombatOnly, target AnyEnemy; costs no energy | Works |
 | POWER_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
 | RADIANT_TINCTURE | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |
 | REGEN_POTION | Potion | Shared | Full | usage CombatOnly, target AnyPlayer; costs no energy | Works |

@@ -34,7 +34,7 @@ public class DuelScenarioTests
         var d = NewDuel(60, 60);
         d.A().OstyHp = 15; d.A().Set(Powers.DieForYou, 1);
 
-        Turn(d, L(Doom(30)), L(Strike, Strike, Strike));      // Osty takes 15 -> dead; the other 3 hit Alice
+        Turn(d, L(Doom(30)), L(Strike, Strike, Strike));      // Osty takes 15 of 18 -> dead; Alice takes the other 3
         Assert.False(d.A().OstyAlive); Assert.Equal(57, d.A().Hp);
         Assert.Equal(30, d.B().Doom);
 

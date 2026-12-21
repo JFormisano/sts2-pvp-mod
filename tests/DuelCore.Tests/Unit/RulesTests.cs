@@ -133,7 +133,7 @@ public class OstyTests
     }
 
     [Fact]
-    public void Owners_block_is_spent_first_on_direct_hits_at_Osty()
+    public void Direct_hits_on_Osty_spend_the_owners_block_first()
     {
         var d = WithOsty(); Resolve(d, L(Defend, Defend), L(new Play("Hit Osty", new Damage(6, Target: DamageTarget.OpponentOsty))));
         Assert.Equal(20, d.A().OstyHp); Assert.Equal(4, d.A().Block);
@@ -195,7 +195,7 @@ public class OstyTests
     }
 
     [Fact]
-    public void Excess_from_a_redirected_attack_hits_the_owner()
+    public void Redirected_overkill_on_Osty_reaches_the_owner()
     {
         var d = WithOsty(4); Resolve(d, None, L(Strike));
         Assert.False(d.A().OstyAlive); Assert.Equal(78, d.A().Hp);

@@ -42,7 +42,7 @@ public class CommandMapperTests
     [Fact]
     public void Unmodelled_power_warns_and_is_dropped()
     {
-        var r = _m.Map(new CardInfo("X", "X", new[] { new GameCommand(CommandKind.ApplyPower, 1, PowerId: "PanachePower", Target: CommandTarget.Self) }));
+        var r = _m.Map(new CardInfo("X", "X", new[] { new GameCommand(CommandKind.ApplyPower, 1, PowerId: "LoopPower", Target: CommandTarget.Self) }));
         Assert.Empty(r.Play.Effects);
         Assert.Single(r.Warnings);
     }

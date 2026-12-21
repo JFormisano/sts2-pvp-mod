@@ -414,14 +414,14 @@ namespace DuelCore.Tests.Features
             await this.ScenarioCleanupAsync();
         }
         
-        [Xunit.SkippableFactAttribute(DisplayName="Osty dies and later damage reaches Alice (excess past Osty hits Alice)")]
+        [Xunit.SkippableFactAttribute(DisplayName="Osty dies and later damage reaches Alice (overflow past Osty carries through)")]
         [Xunit.TraitAttribute("FeatureTitle", "Osty")]
-        [Xunit.TraitAttribute("Description", "Osty dies and later damage reaches Alice (excess past Osty hits Alice)")]
-        public async global::System.Threading.Tasks.Task OstyDiesAndLaterDamageReachesAliceExcessPastOstyHitsAlice()
+        [Xunit.TraitAttribute("Description", "Osty dies and later damage reaches Alice (overflow past Osty carries through)")]
+        public async global::System.Threading.Tasks.Task OstyDiesAndLaterDamageReachesAliceOverflowPastOstyCarriesThrough()
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Osty dies and later damage reaches Alice (excess past Osty hits Alice)", null, tagsOfScenario, argumentsOfScenario, featureTags);
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Osty dies and later damage reaches Alice (overflow past Osty carries through)", null, tagsOfScenario, argumentsOfScenario, featureTags);
 #line 56
   this.ScenarioInitialize(scenarioInfo);
 #line hidden

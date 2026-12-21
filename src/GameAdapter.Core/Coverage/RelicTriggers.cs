@@ -8,25 +8,54 @@ namespace Sts2Pvp.GameAdapter.Coverage;
 /// </summary>
 public static class RelicTriggers
 {
-    private sealed record Trigger(Func<int, bool> OnTurn, Effect Effect);
+    private sealed record Trigger(Func<int, bool> OnTurn, Func<int, Effect[]> Effects, bool AtTurnEnd = false);
 
     private static bool Turn1(int t) => t == 1;
+    private static bool Every(int t) => true;
     private static Effect Self(string power, int n) => new ApplyPower(PowerTarget.Self, power, n);
     private static Effect Foe(string power, int n) => new ApplyPower(PowerTarget.Opponent, power, n);
+    private static Effect Block(int n) => new GainBlock(n, Unpowered: true);
+    private static Effect Hit(int n) => new Damage(n, Unpowered: true);
+    private static Trigger Once(params Effect[] e) => new(Turn1, _ => e);
+    private static Trigger Each(params Effect[] e) => new(Every, _ => e);
+    private static Trigger OnTurnN(int turn, params Effect[] e) => new(t => t == turn, _ => e);
+    private static Trigger End(params Effect[] e) => new(Every, _ => e, AtTurnEnd: true);
 
     private static readonly Dictionary<string, Trigger> ById = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["ANCHOR"] = new(Turn1, new GainBlock(10, Unpowered: true)),
-        ["BAG_OF_MARBLES"] = new(Turn1, Foe(Powers.Vulnerable, 1)),
-        ["RED_MASK"] = new(Turn1, Foe(Powers.Weak, 1)),
-        ["AKABEKO"] = new(Turn1, Self(Powers.Vigor, 8)),
-        ["VAJRA"] = new(Turn1, Self(Powers.Strength, 1)),
-        ["ODDLY_SMOOTH_STONE"] = new(Turn1, Self(Powers.Dexterity, 1)),
-        ["BRONZE_SCALES"] = new(Turn1, Self(Powers.Thorns, 3)),
-        ["BLOOD_VIAL"] = new(Turn1, new Heal(2)),
-        ["HORN_CLEAT"] = new(t => t == 2, new GainBlock(14, Unpowered: true)),
-        ["CAPTAINS_WHEEL"] = new(t => t == 3, new GainBlock(18, Unpowered: true)),
-        ["MERCURY_HOURGLASS"] = new(_ => true, new Damage(3, Unpowered: true)),
+        ["ANCHOR"] = Once(Block(10)),
+        ["FAKE_ANCHOR"] = Once(Block(4)),
+        ["BAG_OF_MARBLES"] = Once(Foe(Powers.Vulnerable, 1)),
+        ["RED_MASK"] = Once(Foe(Powers.Weak, 1)),
+        ["AKABEKO"] = Once(Self(Powers.Vigor, 8)),
+        ["VAJRA"] = Once(Self(Powers.Strength, 1)),
+        ["SWORD_OF_JADE"] = Once(Self(Powers.Strength, 3)),
+        ["ODDLY_SMOOTH_STONE"] = Once(Self(Powers.Dexterity, 1)),
+        ["BRONZE_SCALES"] = Once(Self(Powers.Thorns, 3)),
+        ["GORGET"] = Once(Self(Powers.Plating, 4)),
+        ["BLOOD_VIAL"] = Once(new Heal(2)),
+        ["FAKE_BLOOD_VIAL"] = Once(new Heal(1)),
+        ["ROYAL_POISON"] = Once(new LoseHp(4)),
+        ["TWISTED_FUNNEL"] = Once(Foe(Powers.Poison, 4)),
+        ["FESTIVE_POPPER"] = Once(Hit(9)),
+        ["DIAMOND_DIADEM"] = Once(Block(20), Self(Powers.Blur, 1)),
+        ["PHILOSOPHERS_STONE"] = Once(Self(Powers.Strength, 1), Foe(Powers.Strength, 1)),
+        ["HAND_DRILL"] = Once(Self(Powers.HandDrill, 1)),
+        ["SELF_FORMING_CLAY"] = Once(Self(Powers.SelfFormingClay, 1)),
+        ["RED_SKULL"] = Once(Self(Powers.RedSkull, 1)),
+        ["HORN_CLEAT"] = OnTurnN(2, Block(14)),
+        ["CAPTAINS_WHEEL"] = OnTurnN(3, Block(18)),
+        ["SPARKLING_ROUGE"] = OnTurnN(3, Self(Powers.Strength, 1), Self(Powers.Dexterity, 1)),
+        ["MERCURY_HOURGLASS"] = Each(Hit(3)),
+        ["SAI"] = Each(Block(7)),
+        ["BRIMSTONE"] = Each(Self(Powers.Strength, 2), Foe(Powers.Strength, 1)),
+        ["BOUND_PHYLACTERY"] = Each(new SummonOsty(1)),
+        ["PHYLACTERY_UNBOUND"] = new(Every, t => new Effect[] { new SummonOsty(t == 1 ? 5 : 2) }),
+        ["MR_STRUGGLES"] = new(Every, t => new[] { Hit(t) }),
+        ["STONE_CALENDAR"] = new(t => t == 7, _ => new[] { Hit(52) }, AtTurnEnd: true),
+        ["ORICHALCUM"] = End(new BlockIfNone(6)),
+        ["FAKE_ORICHALCUM"] = End(new BlockIfNone(3)),
+        ["PARRYING_SHIELD"] = End(new DamageIfBlock(10, 6)),
     };
 
     public static bool Covers(string relicId) => ById.ContainsKey(relicId);
@@ -34,6 +63,6 @@ public static class RelicTriggers
     /// <summary>The plays these relics add on the given turn (1-based), in the order the relics are held.</summary>
     public static IReadOnlyList<Play> For(IEnumerable<string> relicIds, int turn) => relicIds
         .Where(id => ById.TryGetValue(id, out var t) && t.OnTurn(turn))
-        .Select(id => new Play(id.ToUpperInvariant(), ById[id].Effect) { TurnStart = true })
+        .Select(id => new Play(id.ToUpperInvariant(), ById[id].Effects(turn)) { TurnStart = !ById[id].AtTurnEnd, TurnEnd = ById[id].AtTurnEnd })
         .ToList();
 }

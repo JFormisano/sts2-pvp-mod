@@ -13,4 +13,4 @@ var missing = rows.SelectMany(r => r.Commands ?? Array.Empty<Sts2Pvp.GameAdapter
 Console.WriteLine("Unmapped powers: " + string.Join(", ", missing.Select(g => $"{g.Key}x{g.Count()}")));
 foreach (var g in rows.GroupBy(r => r.Kind))
     Console.WriteLine($"disposition {g.Key}: " + string.Join(", ", g.GroupBy(r => r.Disposition).OrderBy(x => x.Key).Select(x => $"{x.Key} {x.Count()}")));
-File.WriteAllLines("docs/needs-rule.txt", rows.Where(r => r.Disposition == Disposition.NeedsRule).Select(r => $"{r.Kind} {r.Id}"));
+File.WriteAllLines("docs/not-built.txt", rows.Where(r => r.Disposition == Disposition.NotBuilt).Select(r => $"{r.Kind} {r.Id}"));
