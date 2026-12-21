@@ -17,4 +17,4 @@ Log lines: `[autoplay] turn N plan: ...`, `[duel] RESOLVED turn=N hp0=.. hp1=.. 
 
 Run all: `powershell -File tests\autoplay\run-autoplay.ps1` (add `-Net` for two instances). The script copies each run's log to `tests\autoplay\out\`.
 
-Status: unit-tested rules and compiles; **never run in the real game yet** (the playtest session owns the game). Expect first-run fixes (e.g. potion slot, `TryManualPlay` target rules, the Bowlbugs encounter entry).
+Status: all scenarios pass in the real game (see the thread). While autoplay is armed, two patches skip `ProgressSaveManager.SaveProgress` and `CombatReplayWriter.WriteReplay`, so a run leaves the save folders byte-identical (verified by hashing every file before and after).
