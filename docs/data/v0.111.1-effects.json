@@ -1154,7 +1154,7 @@
      "powerId": null,
      "unblockable": false,
      "nowKind": null,
-     "source": "Fixed",
+     "source": "OwnBlock",
      "strengthMultiplier": 1
     }
    ]

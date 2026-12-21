@@ -51,8 +51,11 @@ public sealed class CommandMapper : ICommandMapper
     {
         var effects = new List<Effect>();
         var warnings = new List<string>();
-        foreach (var c in card.Commands)
+        bool bodySlam = Normalize(card.Id).Equals("BodySlam", StringComparison.OrdinalIgnoreCase);
+        foreach (var command in card.Commands)
         {
+            // Body Slam's damage is your Block when the chains resolve, not whatever Block you had when you played it.
+            var c = bodySlam && command.Kind == CommandKind.Damage ? command with { Amount = 0, Source = DamageSource.OwnBlock } : command;
             switch (c.Kind)
             {
                 case CommandKind.Damage:
