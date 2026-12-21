@@ -20,13 +20,12 @@ public sealed class ReferenceMapper : ICommandMapper
 
     public MapResult Map(string cardName, IReadOnlyList<GameCommand> commands)
     {
-        var effects = new List<Eff>();
+        var effects = new List<Eff>(); var warnings = new List<string>();
         foreach (var c in commands)
         {
             switch (c)
             {
-                case DamageCmd { Target: CmdTarget.Self, Unblockable: true } d: effects.Add(new LoseHp(d.Amount)); break;
-                case DamageCmd { Target: CmdTarget.Self }: return new MapResult.Rejected("self damage that is not unblockable HP loss");
+                case DamageCmd { Target: CmdTarget.Self } d: effects.Add(new LoseHp(d.Amount)); break;
                 case DamageCmd d:
                     effects.Add(new Damage(d.AmountIsOwnBlock ? 0 : d.Amount, d.Hits,
                         d.Target switch { CmdTarget.OpponentOsty => DamageTarget.OpponentOsty, CmdTarget.OpponentAndOsty => DamageTarget.Both, _ => DamageTarget.Opponent },
@@ -34,17 +33,15 @@ public sealed class ReferenceMapper : ICommandMapper
                     break;
                 case BlockCmd b: effects.Add(new GainBlock(b.Amount)); break;
                 case PowerCmd p:
-                    if (!PowerNames.TryGetValue(p.PowerType, out var name)) return new MapResult.Rejected($"unknown power {p.PowerType}");
-                    if (p.Target is CmdTarget.OpponentOsty or CmdTarget.OpponentAndOsty) return new MapResult.Rejected("power on Osty");
+                    if (!PowerNames.TryGetValue(p.PowerType, out var name)) { warnings.Add($"{cardName}: power {p.PowerType} not modelled"); break; }
                     effects.Add(new ApplyPower(p.Target == CmdTarget.Self ? PowerTarget.Self : PowerTarget.Opponent, name, p.Amount)); break;
                 case SummonOstyCmd s: effects.Add(new SummonOsty(s.Hp)); break;
                 case DrawCmd d: effects.Add(new NowEffect(NowKind.Draw, d.Count)); break;
                 case EnergyCmd e: effects.Add(new NowEffect(NowKind.GainEnergy, e.Amount)); break;
                 case DiscardCmd d: effects.Add(new NowEffect(NowKind.Discard, d.Count)); break;
-                default: return new MapResult.Rejected($"unsupported command {c.GetType().Name}");
             }
         }
-        return new MapResult.Mapped(new Play(cardName, effects));
+        return new MapResult(new Play(cardName, effects), warnings);
     }
 }
 
@@ -67,11 +64,13 @@ public sealed class ReferenceAdapter : IAdapterSession
         new CardDef("Deadly Poison", 1, new GameCommand[] { new PowerCmd(CmdTarget.Opponent, "PoisonPower", 5) }),
         new CardDef("Doom 30", 1, new GameCommand[] { new PowerCmd(CmdTarget.Opponent, "DoomPower", 30) }),
         new CardDef("Quake", 1, new GameCommand[] { new DamageCmd(CmdTarget.OpponentAndOsty, 5) }),
-        new CardDef("Mystery", 1, new GameCommand[] { new DamageCmd(CmdTarget.Opponent, 5), new UnknownCmd("TeleportCmd") }),
+        new CardDef("Mystery", 1, new GameCommand[] { new DamageCmd(CmdTarget.Opponent, 5), new PowerCmd(CmdTarget.Opponent, "ThornsPower", 3) }),
         new CardDef("Fire Potion", 0, new GameCommand[] { new DamageCmd(CmdTarget.Opponent, 20) }),
         new CardDef("Vulnerable Potion", 0, new GameCommand[] { new PowerCmd(CmdTarget.Opponent, "VulnerablePower", 3) }),
     }.ToDictionary(c => c.Name);
 
+    public static IEnumerable<string> StarterDeckFor(PlayerClass c) => StarterDeck(c);
+    public static Dictionary<string, (string Name, int Cost, GameCommand[] Commands)> RawCatalog() => Catalog.ToDictionary(k => k.Key, k => (k.Value.Name, k.Value.Cost, k.Value.Commands));
     static IEnumerable<string> StarterDeck(PlayerClass c) => c switch
     {
         PlayerClass.Ironclad => Rep("Strike", 5).Concat(Rep("Defend", 4)).Append("Bash"),
@@ -128,7 +127,8 @@ public sealed class ReferenceAdapter : IAdapterSession
             st.Preview = new OpponentPreview(duel.State, Array.IndexOf(seats, st));
         }
         if (duel.State.Outcome != DuelOutcome.Ongoing) { screen = Screen.Over; active = -1; return; }
-        screen = Screen.Handoff; active = 0; timeLeft = DuelRules.TurnTimerSeconds;
+        active = 0; timeLeft = DuelRules.TurnTimerSeconds;
+        screen = first ? Screen.Planning : Screen.Handoff;   // turn 1 opens on seat 0 planning; later turns need the keyboard handed back
     }
 
     void DrawCards(Seat st, int n)
@@ -166,8 +166,7 @@ public sealed class ReferenceAdapter : IAdapterSession
             if (!st.Hand.Contains(name)) return new(false, "not in hand");
             if (def.Cost > st.Energy) return new(false, "not enough energy");
         }
-        var r = mapper.Map(def.Name, def.Commands);
-        if (r is not MapResult.Mapped m) return new(false, ((MapResult.Rejected)r).Reason);
+        var m = mapper.Map(def.Name, def.Commands);
         if (!potion) { st.Hand.Remove(name); st.Discard.Add(name); st.Energy -= def.Cost; }
         // "now" effects apply immediately to hand / energy; the board waits for resolution.
         foreach (var e in m.Play.Effects.OfType<NowEffect>())
@@ -225,9 +224,10 @@ public sealed class ReferenceAdapter : IAdapterSession
     void Refresh() { for (int i = 0; i < 2; i++) seats[i].Preview = new OpponentPreview(duel.State, i); }
 }
 
-/// <summary>Chooses the implementation under test. Set STS2PVP_ADAPTER=real once the builder's game-free core is bound.</summary>
+/// <summary>Chooses the implementation under test. Default is the REAL GameAdapter.Core; set STS2PVP_ADAPTER=reference to run the suite against the stand-in.</summary>
 public static class AdapterBinding
 {
-    public static IAdapterSession Create() => new ReferenceAdapter();
-    public static ICommandMapper CreateMapper() => new ReferenceMapper();
+    static bool Reference => string.Equals(Environment.GetEnvironmentVariable("STS2PVP_ADAPTER"), "reference", StringComparison.OrdinalIgnoreCase);
+    public static IAdapterSession Create() => Reference ? new ReferenceAdapter() : new RealAdapter();
+    public static ICommandMapper CreateMapper() => Reference ? new ReferenceMapper() : new RealMapper();
 }

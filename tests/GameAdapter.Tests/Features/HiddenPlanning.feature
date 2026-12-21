@@ -5,12 +5,9 @@ Feature: Hidden planning on one screen
   Background:
     Given a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 max HP
 
-  Scenario: The duel opens with a handoff cover and then Alice's hand
-    Then the screen is Handoff
-    And the keyboard is with Alice
-    And Alice sees no hand and no queued plays
-    When Alice takes the keyboard
+  Scenario: The duel opens on Alice's planning screen
     Then the screen is Planning
+    And the keyboard is with Alice
     And Alice has 5 cards in hand
     And Alice has 3 energy
 
@@ -42,6 +39,13 @@ Feature: Hidden planning on one screen
     And Alice ends her turn
     When Alice tries to play Strike
     Then the play is refused
+
+  Scenario: The keyboard cover comes back before Alice plans the next turn
+    When the turn is played out: Alice plays Strike and Bob plays Defend
+    Then the screen is Handoff
+    And the keyboard is with Alice
+    And Alice sees no hand and no queued plays
+    And Bob sees no hand and no queued plays
 
   Scenario: Nothing resolves until both players have ended their turn
     Given Alice holds Strike

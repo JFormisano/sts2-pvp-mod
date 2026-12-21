@@ -13,10 +13,10 @@ Feature: Preview opponent
     And Alice ends her turn
     And Bob takes the keyboard
     When Bob plays Strike, Defend
-    Then Alice's preview shows the opponent at 74 HP
-    And Bob's preview shows the opponent at 74 HP
+    Then Bob's preview shows the opponent at 74 HP
     And Bob's preview shows 5 block on herself
-    And Alice sees none of the other player's plays
+    And Bob's preview shows himself at 80 HP
+    And Bob sees none of the other player's plays
 
   Scenario: The opponent always counts as intending to attack
     Given Alice takes the keyboard

@@ -27,13 +27,9 @@ public sealed record SummonOstyCmd(int Hp) : GameCommand;
 public sealed record DrawCmd(int Count) : GameCommand;        // "now" effects
 public sealed record EnergyCmd(int Amount) : GameCommand;
 public sealed record DiscardCmd(int Count) : GameCommand;
-public sealed record UnknownCmd(string Name) : GameCommand;   // anything the adapter does not understand
 
-public abstract record MapResult
-{
-    public sealed record Mapped(Play Play) : MapResult;
-    public sealed record Rejected(string Reason) : MapResult;
-}
+/// <summary>Mapping never fails: effects the duel does not model are dropped and reported as warnings; the rest of the card stays intact.</summary>
+public sealed record MapResult(Play Play, IReadOnlyList<string> Warnings);
 
 public interface ICommandMapper
 {

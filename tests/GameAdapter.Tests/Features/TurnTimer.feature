@@ -6,9 +6,12 @@ Feature: Turn timer
     Given a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 max HP
 
   Scenario: The clock does not run while the keyboard is being handed over
+    Given Alice takes the keyboard
+    And Alice ends her turn
     When 500 seconds pass
+    Then the screen is Handoff
+    When Bob takes the keyboard
     Then 120 seconds are left on the clock
-    And the screen is Handoff
 
   Scenario: Almost out of time changes nothing
     Given Alice takes the keyboard

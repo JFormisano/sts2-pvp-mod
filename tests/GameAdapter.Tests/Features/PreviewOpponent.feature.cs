@@ -146,16 +146,16 @@ namespace GameAdapter.Tests.Features
     await testRunner.WhenAsync("Bob plays Strike, Defend", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
 #line 16
-    await testRunner.ThenAsync("Alice\'s preview shows the opponent at 74 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+    await testRunner.ThenAsync("Bob\'s preview shows the opponent at 74 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
 #line 17
-    await testRunner.AndAsync("Bob\'s preview shows the opponent at 74 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
-#line hidden
-#line 18
     await testRunner.AndAsync("Bob\'s preview shows 5 block on herself", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
+#line 18
+    await testRunner.AndAsync("Bob\'s preview shows himself at 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
 #line 19
-    await testRunner.AndAsync("Alice sees none of the other player\'s plays", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+    await testRunner.AndAsync("Bob sees none of the other player\'s plays", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();

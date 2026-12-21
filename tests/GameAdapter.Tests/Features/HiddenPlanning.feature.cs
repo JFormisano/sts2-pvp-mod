@@ -104,14 +104,14 @@ namespace GameAdapter.Tests.Features
             await this.TestTearDownAsync();
         }
         
-        [Xunit.SkippableFactAttribute(DisplayName="The duel opens with a handoff cover and then Alice\'s hand")]
+        [Xunit.SkippableFactAttribute(DisplayName="The duel opens on Alice\'s planning screen")]
         [Xunit.TraitAttribute("FeatureTitle", "Hidden planning on one screen")]
-        [Xunit.TraitAttribute("Description", "The duel opens with a handoff cover and then Alice\'s hand")]
-        public async System.Threading.Tasks.Task TheDuelOpensWithAHandoffCoverAndThenAlicesHand()
+        [Xunit.TraitAttribute("Description", "The duel opens on Alice\'s planning screen")]
+        public async System.Threading.Tasks.Task TheDuelOpensOnAlicesPlanningScreen()
         {
             string[] tagsOfScenario = ((string[])(null));
             System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("The duel opens with a handoff cover and then Alice\'s hand", null, tagsOfScenario, argumentsOfScenario, featureTags);
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("The duel opens on Alice\'s planning screen", null, tagsOfScenario, argumentsOfScenario, featureTags);
 #line 8
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
@@ -126,24 +126,15 @@ namespace GameAdapter.Tests.Features
   await this.FeatureBackgroundAsync();
 #line hidden
 #line 9
-    await testRunner.ThenAsync("the screen is Handoff", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+    await testRunner.ThenAsync("the screen is Planning", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
 #line 10
     await testRunner.AndAsync("the keyboard is with Alice", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
 #line 11
-    await testRunner.AndAsync("Alice sees no hand and no queued plays", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
-#line hidden
-#line 12
-    await testRunner.WhenAsync("Alice takes the keyboard", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
-#line hidden
-#line 13
-    await testRunner.ThenAsync("the screen is Planning", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
-#line hidden
-#line 14
     await testRunner.AndAsync("Alice has 5 cards in hand", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 15
+#line 12
     await testRunner.AndAsync("Alice has 3 energy", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
@@ -158,7 +149,7 @@ namespace GameAdapter.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Bob sees nothing of what Alice planned", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 17
+#line 14
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -171,43 +162,43 @@ namespace GameAdapter.Tests.Features
 #line 5
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 18
+#line 15
     await testRunner.GivenAsync("Alice holds Strike, Bash", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 19
+#line 16
     await testRunner.AndAsync("Alice takes the keyboard", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 20
+#line 17
     await testRunner.AndAsync("Alice plays Strike, Bash", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 21
+#line 18
     await testRunner.WhenAsync("Alice ends her turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 22
+#line 19
     await testRunner.ThenAsync("the screen is Handoff", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
-#line 23
+#line 20
     await testRunner.AndAsync("the keyboard is with Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 24
+#line 21
     await testRunner.AndAsync("Alice sees no hand and no queued plays", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 25
+#line 22
     await testRunner.AndAsync("Bob sees no hand and no queued plays", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 26
+#line 23
     await testRunner.WhenAsync("Bob takes the keyboard", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 27
+#line 24
     await testRunner.ThenAsync("Bob sees none of the other player\'s plays", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
-#line 28
+#line 25
     await testRunner.AndAsync("Bob has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 29
+#line 26
     await testRunner.AndAsync("Bob has no Vulnerable", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 30
+#line 27
     await testRunner.AndAsync("Bob\'s preview shows himself at 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
@@ -222,7 +213,7 @@ namespace GameAdapter.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Bob cannot play while Alice is planning", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 32
+#line 29
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -235,16 +226,16 @@ namespace GameAdapter.Tests.Features
 #line 5
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 33
+#line 30
     await testRunner.GivenAsync("Bob holds Strike", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 34
+#line 31
     await testRunner.AndAsync("Alice takes the keyboard", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 35
+#line 32
     await testRunner.WhenAsync("Bob tries to play Strike", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 36
+#line 33
     await testRunner.ThenAsync("the play is refused", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
@@ -259,7 +250,7 @@ namespace GameAdapter.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Alice cannot play after she ended her turn", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 38
+#line 35
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -272,23 +263,63 @@ namespace GameAdapter.Tests.Features
 #line 5
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 39
+#line 36
     await testRunner.GivenAsync("Alice holds Strike, Strike", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 40
+#line 37
     await testRunner.AndAsync("Alice takes the keyboard", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 41
+#line 38
     await testRunner.AndAsync("Alice plays Strike", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 42
+#line 39
     await testRunner.AndAsync("Alice ends her turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 43
+#line 40
     await testRunner.WhenAsync("Alice tries to play Strike", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 44
+#line 41
     await testRunner.ThenAsync("the play is refused", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [Xunit.SkippableFactAttribute(DisplayName="The keyboard cover comes back before Alice plans the next turn")]
+        [Xunit.TraitAttribute("FeatureTitle", "Hidden planning on one screen")]
+        [Xunit.TraitAttribute("Description", "The keyboard cover comes back before Alice plans the next turn")]
+        public async System.Threading.Tasks.Task TheKeyboardCoverComesBackBeforeAlicePlansTheNextTurn()
+        {
+            string[] tagsOfScenario = ((string[])(null));
+            System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new System.Collections.Specialized.OrderedDictionary();
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("The keyboard cover comes back before Alice plans the next turn", null, tagsOfScenario, argumentsOfScenario, featureTags);
+#line 43
+  this.ScenarioInitialize(scenarioInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                testRunner.SkipScenario();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 5
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 44
+    await testRunner.WhenAsync("the turn is played out: Alice plays Strike and Bob plays Defend", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 45
+    await testRunner.ThenAsync("the screen is Handoff", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 46
+    await testRunner.AndAsync("the keyboard is with Alice", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 47
+    await testRunner.AndAsync("Alice sees no hand and no queued plays", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 48
+    await testRunner.AndAsync("Bob sees no hand and no queued plays", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();
@@ -302,7 +333,7 @@ namespace GameAdapter.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Nothing resolves until both players have ended their turn", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 46
+#line 50
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -315,22 +346,22 @@ namespace GameAdapter.Tests.Features
 #line 5
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 47
+#line 51
     await testRunner.GivenAsync("Alice holds Strike", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 48
+#line 52
     await testRunner.AndAsync("Alice takes the keyboard", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 49
+#line 53
     await testRunner.AndAsync("Alice plays Strike", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 50
+#line 54
     await testRunner.WhenAsync("Alice ends her turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 51
+#line 55
     await testRunner.ThenAsync("Bob has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
-#line 52
+#line 56
     await testRunner.AndAsync("it is turn 1", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }

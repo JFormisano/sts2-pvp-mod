@@ -10,8 +10,7 @@ public class CommandMappingTests
 
     Play Mapped(string name, params GameCommand[] cmds)
     {
-        var r = map.Map(name, cmds);
-        return Assert.IsType<MapResult.Mapped>(r).Play;
+        return map.Map(name, cmds).Play;
     }
 
     [Fact]
@@ -134,18 +133,22 @@ public class CommandMappingTests
     }
 
     [Fact]
-    public void A_card_with_an_unsupported_command_is_rejected_whole_not_half_applied()
+    public void An_unmodelled_power_is_dropped_with_a_warning_and_the_rest_of_the_card_is_kept()
     {
-        var r = map.Map("Mystery", new GameCommand[] { new DamageCmd(CmdTarget.Opponent, 5), new UnknownCmd("TeleportCmd") });
-        var rej = Assert.IsType<MapResult.Rejected>(r);
-        Assert.False(string.IsNullOrWhiteSpace(rej.Reason));
+        var r = map.Map("Mystery", new GameCommand[] { new DamageCmd(CmdTarget.Opponent, 5), new PowerCmd(CmdTarget.Opponent, "ThornsPower", 3) });
+        Assert.IsType<Damage>(Assert.Single(r.Play.Effects));
+        Assert.NotEmpty(r.Warnings);
     }
+
+    [Fact]
+    public void A_fully_modelled_card_has_no_warnings()
+        => Assert.Empty(map.Map("Bash", new GameCommand[] { new DamageCmd(CmdTarget.Opponent, 8), new PowerCmd(CmdTarget.Opponent, "VulnerablePower", 2) }).Warnings);
 
     [Fact]
     public void Mapping_is_pure_same_input_same_output()
     {
         var cmds = new GameCommand[] { new DamageCmd(CmdTarget.Opponent, 8), new PowerCmd(CmdTarget.Opponent, "VulnerablePower", 2) };
-        var a = ((MapResult.Mapped)map.Map("Bash", cmds)).Play; var b = ((MapResult.Mapped)map.Map("Bash", cmds)).Play;
+        var a = map.Map("Bash", cmds).Play; var b = map.Map("Bash", cmds).Play;
         Assert.Equal(a.Effects, b.Effects);
     }
 }

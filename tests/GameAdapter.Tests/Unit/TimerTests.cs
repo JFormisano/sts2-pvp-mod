@@ -9,11 +9,13 @@ public class TimerTests
     public void Window_is_120_seconds_and_starts_when_the_keyboard_is_taken()
     {
         var a = Fx.Started();
-        a.AdvanceClock(300);                                   // handoff screen up: nobody is planning, the clock must not run
-        Assert.Equal(120, a.TimeLeft);
-        a.ConfirmHandoff();
         Assert.Equal(120, a.TimeLeft);
         a.AdvanceClock(30); Assert.Equal(90, a.TimeLeft, 3);
+        a.EndTurn(0);
+        a.AdvanceClock(300);                                   // handoff screen up: nobody is planning, the clock must not run
+        Assert.Equal(Screen.Handoff, a.Screen);
+        a.ConfirmHandoff();
+        Assert.Equal(120, a.TimeLeft);
     }
 
     [Fact]
@@ -51,7 +53,7 @@ public class TimerTests
     [Fact]
     public void Clock_resets_to_120_for_each_new_window()
     {
-        var a = Fx.Started(); a.ConfirmHandoff(); a.AdvanceClock(100); a.EndTurn(0);
+        var a = Fx.Started(); a.AdvanceClock(100); a.EndTurn(0);
         a.ConfirmHandoff(); Assert.Equal(120, a.TimeLeft);
     }
 

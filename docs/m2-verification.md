@@ -1,65 +1,50 @@
 # M2 in-game verification checklist (same-screen duel)
 
-For Jacob's PC, STABLE branch v0.111.1. Automated rule tests live in `tests/GameAdapter.Tests`; this list covers what only the real game can show.
-Log file: `%APPDATA%\SlayTheSpire2\logs\godot.log`.
+For Jacob's PC, STABLE v0.111.1. Automated rule tests are in `tests/GameAdapter.Tests` and `tests/GameAdapter.Core.Tests`; this list covers what only the real game can show.
+Log: `%APPDATA%\SlayTheSpire2\logs\godot.log`. Each resolved turn logs one line: `[duel] RESOLVED turn=<n> hp0=<..> hp1=<..> hash=<16 hex> outcome=<..>`.
 
-## Ask of the adapter (so the checks can be done from the log)
-Every resolution should log one line: `[Sts2Pvp] duel resolved turn=<n> hp0=<..> hp1=<..> block0=<..> block1=<..> hash=<16 hex>`, and a final `duel over result=<Seat0Wins|Seat1Wins|Draw> turn=<n>`.
+Known gaps (do not fail the run for these, but note what you see): no handoff cover UI, potions/heal/Osty-summon are not intercepted, the opponent proxy is named "Big Dummy" with placeholder visuals, the game's own start-of-turn Poison/Doom/block-clear run before the sync overwrites them.
 
-## A. One instance (hot-seat)
-Launch Steam normally, mod enabled, start the duel from the debug button. Tick each box.
+## A. One instance, bot duel (`STS2PVP_DUEL=1`)
+Set the variable, start the game with the mod, start a normal run and enter any combat. Optional: `STS2PVP_HP=40` for shorter duels (default 80).
 
-**Start**
-- [ ] Debug button starts a duel without a crash; log shows `Sts2Pvp loaded` then a duel start.
-- [ ] Both players start at full max HP (not the run's current HP).
-- [ ] A "pass the keyboard" cover shows before each player's planning; neither hand is visible on it.
-- [ ] Each player draws 5 cards and has 3 energy. Ironclad hand uses only Strike, Defend, Bash. Silent hand uses only Strike, Defend, Neutralize, Survivor.
+Start
+- [ ] Log shows `Sts2Pvp loaded`, then the duel starting. No exception in the log.
+- [ ] The encounter's own enemies are gone and one opponent proxy stands on the enemy side.
+- [ ] You and the proxy both show the same max HP (80, or the `STS2PVP_HP` value). The proxy's intent is hidden.
+- [ ] Your normal hand, 3 energy and deck work as in a normal combat.
 
-**Hidden planning**
-- [ ] While seat 1 plans, seat 0's played cards are not shown anywhere (hand, discard count, queue, log, tooltips).
-- [ ] Seat 0 cannot act while seat 1 is planning, and cannot act after ending turn.
-- [ ] Playing a card does not change the real opponent's HP or block on screen before resolution.
+Planning (now vs later)
+- [ ] Play Strike: the proxy's HP bar shows 6 less as a preview. Your own HP is unchanged.
+- [ ] Play Defend: your block shows as a preview (5). Play Bash: the proxy shows 8 less and Vulnerable 2.
+- [ ] Cards that draw or give energy change hand and energy immediately.
+- [ ] A card you play is not shown to the opponent in any way (there is nothing to show for a bot, so check the log only has your own plays).
 
-**Preview opponent**
-- [ ] After you play Strike, the opponent preview shows 6 less HP. After Bash it shows Vulnerable 2.
-- [ ] The preview never shows what the other player played.
-- [ ] A card that reads "enemy intends to attack" behaves as if the opponent is attacking.
+Resolution
+- [ ] End turn: the proxy's move runs, then both HP bars and block settle on the numbers in the `[duel] RESOLVED` line. The numbers on screen equal the log line.
+- [ ] The bot plays Strike and Defend every turn: check your HP drops by 6 minus any block you held.
+- [ ] Order checks, each in one turn: Defend after Strike still blocks; Bash then Strike hits the second for 9 (Strike then Bash: 6 then 8); Inflame before or after an attack boosts it.
+- [ ] Block is cleared at the start of your next turn. Vulnerable and Weak count down by 1 per turn.
+- [ ] Next turn starts normally with a fresh hand and 3 energy; the turn number in the log goes up by 1.
 
-**Now vs later**
-- [ ] Cards that draw or give energy (Offering if available) change hand and energy at once. HP loss waits for resolution.
-- [ ] Defend shows block only after resolution.
+Timer
+- [ ] Do nothing for 120 seconds: your turn ends by itself, any cards already played still count.
 
-**Resolution (play each with real cards, note HP before and after)**
-- [ ] Both chains hit in the same resolution. Defend played after Strike still blocks.
-- [ ] Bash then Strike hits the second for 9. Strike then Bash hits for 6 then 8.
-- [ ] Inflame gives Strength before the attacks resolve, even when played after the Strike.
-- [ ] Body Slam uses block gained this turn.
-- [ ] Weak put on a player this turn does not shrink their attack until next turn.
-- [ ] Resolution animation plays and the screen returns to the keyboard cover for the next turn. No double resolution.
+Ending (Jacob's "done when": a win, a loss and a draw)
+- [ ] Win: reduce the proxy to 0 (use `STS2PVP_HP` small). The combat ends as a win and the log shows `outcome=Player0Wins`.
+- [ ] Loss: do nothing and let the bot kill you (small HP). Log shows `Player1Wins`.
+- [ ] Draw: find a way to bring both to 0 in the same turn (low HP, trade Strikes). Log shows `Draw`. If a draw cannot be reached with real cards, say so.
+- [ ] Sudden death: play only End turn for 14 turns with block cards. From turn 15 damage is doubled and both lose 5 HP at the end of turn 15, 10 on turn 18, 15 on turn 21.
+- [ ] After the duel (win or loss) your run's HP, gold, deck and relics are as before the duel. (Known risk: the duel may leave the run unchanged only if the combat is discarded. Report what you see.)
+- [ ] Three duels in a row without restarting the game: no leftover block, powers or HP from the previous one.
 
-**Timer**
-- [ ] A 120 second countdown is visible while planning and does not run on the cover.
-- [ ] Letting it run out ends that player's turn and keeps the cards already played.
-- [ ] Both players timing out with nothing played moves to the next turn with no damage.
-
-**Ending (Jacob's "done when": a win, a loss and a draw)**
-- [ ] Win: reduce the opponent to 0 first. Result screen says seat 0 wins.
-- [ ] Loss: the mirror case. Result screen says seat 1 wins.
-- [ ] Draw: both at 0 in the same resolution (use debug HP). Result says draw.
-- [ ] After the duel the run's HP, gold, deck and relics are exactly what they were before (nothing carried back).
-- [ ] Passive stalemate: both only end turn. Turn 15 shows doubled damage and 5 HP loss each, turn 18 loses 10, turn 21 loses 15, ending in a draw on turn 24 at equal HP.
-- [ ] Necrobinder: Osty soaks unblocked card damage, area attacks hit Osty and the owner's share is soaked too.
-
-**Stability**
-- [ ] Play 3 full duels back to back from the debug button with no leftover state (hand, block, powers) from the previous duel.
-- [ ] No exceptions in `godot.log` during any of the above.
-
-## B. Two instances with `--fastmp` (determinism cross-check)
-Steam copy not required. `steam_appid.txt` (2868840) is in the game folder from M0.
-1. Instance 1: `SlayTheSpire2.exe --fastmp host_standard`. Instance 2: `SlayTheSpire2.exe --fastmp join --clientId 1001`.
-2. Confirm `Sts2Pvp loaded` in both logs (each instance may write the same log file, so copy or rename it between launches if needed).
-3. In both, start the debug duel with the same seed and play the identical scripted turns: T1 seat 0 Strike, Strike, Defend; seat 1 Defend, Bash. T2 seat 0 Bash, Strike; seat 1 Strike.
-4. [ ] The `hash=` values on each `duel resolved` line are identical in both instances for every turn.
-5. [ ] HP, block and powers on screen match the log line in both.
-6. [ ] Closing one instance mid-duel does not crash the other.
-7. [ ] The duel code does not use or disturb the co-op session (no host/client messages caused by the duel).
+## B. Two instances with `--fastmp` and a network duel
+`steam_appid.txt` is already in the game folder. Use two launches from the game folder.
+1. Instance 1: set `STS2PVP_DUEL=host`, launch `SlayTheSpire2.exe --fastmp host_standard`.
+2. Instance 2: set `STS2PVP_DUEL=join:127.0.0.1`, launch `SlayTheSpire2.exe --fastmp join --clientId 1001`. (The duel link uses TCP port 33772 and is separate from the game's own ENet link.)
+3. Enter combat in both with the same seed.
+- [ ] Both logs show `Sts2Pvp loaded` and a connected duel (copy each log aside before the next launch, since both write the same file).
+- [ ] Play different cards in each instance for 3 turns. The `hash=` on every `[duel] RESOLVED` line is identical in both logs, turn by turn.
+- [ ] Each screen shows the other player's resolved result only after both ended turn; during planning neither shows the other's plays.
+- [ ] Closing instance 2 mid-duel: instance 1 reports a disconnect (log), does not crash or hang.
+- [ ] Letting a turn time out in one instance (120 s) lets the duel continue with the plays made so far.

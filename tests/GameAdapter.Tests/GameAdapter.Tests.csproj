@@ -17,5 +17,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\DuelCore\DuelCore.csproj" />
+    <ProjectReference Include="..\..\src\GameAdapter.Core\GameAdapter.Core.csproj" />
   </ItemGroup>
 </Project>

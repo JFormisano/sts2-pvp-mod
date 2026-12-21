@@ -6,10 +6,10 @@ namespace GameAdapter.Tests.Unit;
 public class HotSeatFlowTests
 {
     [Fact]
-    public void Duel_starts_on_turn_1_at_full_max_hp_with_a_handoff_to_seat_0()
+    public void Duel_starts_on_turn_1_at_full_max_hp_with_seat_0_planning()
     {
         var a = Fx.Started(new SessionSetup(MaxHp0: 80, MaxHp1: 70, RunHp0: 12, RunHp1: 30));
-        Assert.Equal(1, a.Turn); Assert.Equal(Screen.Handoff, a.Screen); Assert.Equal(0, a.ActiveSeat);
+        Assert.Equal(1, a.Turn); Assert.Equal(Screen.Planning, a.Screen); Assert.Equal(0, a.ActiveSeat);   // turn 1 opens on seat 0 planning
         Assert.Equal(DuelResult.Ongoing, a.Result);
         Assert.Equal((80, 80), (a.View(0).Self.Hp, a.View(0).Self.MaxHp));
         Assert.Equal((70, 70), (a.View(1).Self.Hp, a.View(1).Self.MaxHp));
@@ -81,8 +81,6 @@ public class HotSeatFlowTests
     public void Only_the_active_seat_may_play_and_only_while_planning()
     {
         var a = Fx.Started();
-        Assert.False(a.Play(0, "Strike").Accepted);                    // handoff screen up
-        a.ConfirmHandoff();
         a.DebugSetHand(1, "Strike");
         Assert.False(a.Play(1, "Strike").Accepted);                    // not seat 1's turn to plan yet
         a.DebugSetHand(0, "Strike"); Assert.True(a.Play(0, "Strike").Accepted);
@@ -113,12 +111,11 @@ public class HotSeatFlowTests
     }
 
     [Fact]
-    public void Card_the_mapper_rejects_is_refused_and_leaves_the_hand_alone()
+    public void Card_with_an_unmodelled_power_still_plays_without_that_power()
     {
         var a = Fx.Started(); a.DebugSetHand(0, "Mystery"); a.ConfirmHandoff();
-        var r = a.Play(0, "Mystery");
-        Assert.False(r.Accepted); Assert.False(string.IsNullOrWhiteSpace(r.Reason));
-        Assert.Contains("Mystery", a.View(0).Hand); Assert.Equal(3, a.View(0).Energy); Assert.Empty(a.View(0).OwnQueuedPlays);
+        Assert.True(a.Play(0, "Mystery").Accepted);                // the unmodelled power is dropped, the rest of the card plays
+        Assert.Equal(75, a.View(0).OpponentPreview.Hp); Assert.Empty(a.View(0).OpponentPreview.Powers);
     }
 
     // ------------------------------------------------------------------ now vs later
@@ -149,9 +146,11 @@ public class HotSeatFlowTests
     {
         var a = Fx.Started(); a.DebugSetHand(0, "Strike"); a.DebugSetHand(1, "Strike", "Defend"); a.ConfirmHandoff();
         a.Play(0, "Strike"); a.EndTurn(0); a.ConfirmHandoff(); a.Play(1, "Strike"); a.Play(1, "Defend");
-        Assert.Equal(74, a.View(0).OpponentPreview.Hp);  // seat 0's preview still shows only seat 0's own Strike
-        Assert.Equal(0, a.View(0).OpponentPreview.Block);
-        Assert.Equal(74, a.View(1).OpponentPreview.Hp);  // seat 1 previewing seat 0: only seat 1's Strike
+        var v = a.View(1);                               // seat 1 is planning
+        Assert.Equal(74, v.OpponentPreview.Hp);          // only seat 1's own Strike
+        Assert.Equal(0, v.OpponentPreview.Block);
+        Assert.Equal(80, v.SelfPreview.Hp);              // seat 0's Strike is not in seat 1's preview
+        Assert.Equal(5, v.SelfPreview.Block);
     }
 
     [Fact]
