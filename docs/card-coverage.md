@@ -25,3 +25,7 @@ Next:
 2. Mapper gaps: more powers in `CommandMapper.PowerNames` (currently 9), Heal and Osty summon interception in `src/Game`, end-of-turn effects (Metallicize-style), intent-reading cards.
 3. Table-driven tests (tester thread) over `CoverageCatalog.All`.
 4. Update the bible, squash-merge after the tester verifies.
+
+## Effects table schema (input for the catalog)
+`EffectsTable.Parse(json)` reads `docs/data/v0.111.1-effects.json`: `{ "version", "entries": [ { "id", "kind": Card|Power|Relic|Potion, "character", "rarity", "notes", "commands": [ { "kind": Damage|GainBlock|ApplyPower|LoseHp|Heal|SummonOsty|Now, "amount", "hits", "target": Self|Opponent|OpponentOsty|Both, "powerId", "unblockable", "nowKind", "source": Fixed|OwnBlock, "strengthMultiplier" } ] } ] }`.
+Amounts are base values. Status is computed: Partial when the mapper warns, Unsupported when nothing maps.
