@@ -28,7 +28,17 @@ public class RandomOrderTests
         }
     }
 
-    private static EndReason Run(Random rng, int cutAt = -1, int seed = 0)
+    [Fact]
+    public void AQuitAtAnyMomentNeverLetsBothSidesClaimTheWin()
+    {
+        for (int seed = 0; seed < 4000; seed++)
+        {
+            var rng = new Random(seed);
+            Run(rng, quitAt: rng.Next(200), seed: seed);
+        }
+    }
+
+    private static EndReason Run(Random rng, int cutAt = -1, int seed = 0, int quitAt = -1)
     {
         var m = new RealPair("R");
         var spot = new[] { (Act: 1, Floor: 0), (Act: 1, Floor: 0) };
@@ -38,6 +48,21 @@ public class RandomOrderTests
 
         for (int step = 0; step < 600; step++)
         {
+            if (step == quitAt)
+            {
+                var quitter = (Seat)rng.Next(2);
+                m.Peer(quitter).Quit(); // whatever is still in flight stays unread until now
+                m.Pump();
+                m.Advance(TimeSpan.FromSeconds(30));
+                var (h1, c1) = (m.Host.Result, m.Client.Result);
+                Assert.True(h1 != MatchResult.Ongoing && c1 != MatchResult.Ongoing, $"seed {seed}: left running {h1}/{c1}");
+                Assert.False(h1 == MatchResult.HostWins && c1 == MatchResult.ClientWins, $"seed {seed}: both claim the win");
+                // The quitter may not have heard the deciding message yet. Then each side holds a loss for itself
+                // (see LinkBreakLimitTests), so the quitter must be on the losing end of any disagreement.
+                if (h1 != c1 && h1 != MatchResult.NoResult && c1 != MatchResult.NoResult)
+                    Assert.Equal(Drive.Wins(quitter.Other()), quitter == Seat.Host ? h1 : c1);
+                return EndReason.Forfeit;
+            }
             if (step == cutAt)
             {
                 m.CutLink();
