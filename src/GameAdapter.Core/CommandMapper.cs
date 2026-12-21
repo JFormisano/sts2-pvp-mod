@@ -18,7 +18,7 @@ public sealed class CommandMapper : ICommandMapper
         ["DarkShackles"] = Powers.StrengthSap, ["PiercingWail"] = Powers.StrengthSap, ["ShacklingPotion"] = Powers.StrengthSap,
         ["EnfeeblingTouch"] = Powers.StrengthSap, ["Mangle"] = Powers.StrengthSap, ["CrushUnder"] = Powers.StrengthSap, ["DyingStar"] = Powers.StrengthSap,
         ["Blur"] = Powers.Blur, ["Regen"] = Powers.Regen, ["FlameBarrier"] = Powers.FlameBarrier, ["Envenom"] = Powers.Envenom,
-        ["SummonNextTurn"] = Powers.SummonNextTurn,
+        ["SummonNextTurn"] = Powers.SummonNextTurn, ["Accelerant"] = Powers.Accelerant,
     };
 
     /// <summary>
@@ -83,14 +83,14 @@ public sealed class CommandMapper : ICommandMapper
                         if (c.Target == CommandTarget.Self) { warnings.Add($"{card.Label}: damage to self mapped to LoseHp"); effects.Add(new LoseHp(c.Amount * Math.Max(1, c.Hits))); break; }
                         // Merge consecutive identical single hits (the game issues one Damage call per hit).
                         if (effects.Count > 0 && effects[^1] is Damage prev && prev.Target == target && prev.Base == c.Amount
-                            && prev.Unblockable == c.Unblockable && prev.Source == c.Source && prev.StrengthMultiplier == c.StrengthMultiplier)
+                            && prev.Unblockable == c.Unblockable && prev.Unpowered == c.Unpowered && prev.Source == c.Source && prev.StrengthMultiplier == c.StrengthMultiplier)
                             effects[^1] = prev with { Hits = prev.Hits + Math.Max(1, c.Hits) };
                         else
-                            effects.Add(new Damage(c.Amount, Math.Max(1, c.Hits), target, c.Unblockable, c.Source, c.StrengthMultiplier));
+                            effects.Add(new Damage(c.Amount, Math.Max(1, c.Hits), target, c.Unblockable, c.Source, c.StrengthMultiplier, c.Unpowered));
                         break;
                     }
                 case CommandKind.GainBlock:
-                    if (c.Target == CommandTarget.Self) effects.Add(new GainBlock(c.Amount));
+                    if (c.Target == CommandTarget.Self) effects.Add(new GainBlock(c.Amount, c.Unpowered));
                     else warnings.Add($"{card.Label}: block on the opponent ignored");
                     break;
                 case CommandKind.ApplyPower:
@@ -108,6 +108,6 @@ public sealed class CommandMapper : ICommandMapper
                 case CommandKind.Now: effects.Add(new NowEffect(c.NowKind, c.Amount)); break;
             }
         }
-        return new MappedPlay(new Play(card.Label, effects), warnings);
+        return new MappedPlay(new Play(card.Label, effects) { TurnEnd = card.TurnEnd }, warnings);
     }
 }

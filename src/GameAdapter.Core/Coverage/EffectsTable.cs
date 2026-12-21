@@ -57,6 +57,9 @@ public static class EffectsTable
             // In 1v1 "any player" / "any ally" means yourself, so non-damage commands aimed there are self commands.
             if (r.Notes != null && (r.Notes.Contains("target AnyPlayer") || r.Notes.Contains("target AnyAlly")))
                 cmds = cmds.Select(c => c.Kind == CommandKind.Damage ? c : c with { Target = CommandTarget.Self }).ToList();
+            // Potions are never "powered": Strength, Dexterity, Weak, Frail and Vigor leave them alone.
+            if (r.Kind == EntryKind.Potion)
+                cmds = cmds.Select(c => c.Kind is CommandKind.Damage or CommandKind.GainBlock ? c with { Unpowered = true } : c).ToList();
             var status = CoverageStatus.Full; var notes = r.Notes ?? "";
             if (r.Kind is EntryKind.Card or EntryKind.Potion)
             {

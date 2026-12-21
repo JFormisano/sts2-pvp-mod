@@ -13,13 +13,15 @@ public static class PlayCodec
     {
         var es = play.Effects.Select(Encode).ToList();
         if (play.TurnStart) es.Insert(0, new E("turnstart"));
+        if (play.TurnEnd) es.Insert(0, new E("turnend"));
         return new PlayItem(play.Label, handIndex, targetIndex, false, JsonSerializer.Serialize(es));
     }
 
     public static Play FromItem(PlayItem item)
     {
         var es = JsonSerializer.Deserialize<List<E>>(item.Extra ?? "[]") ?? new();
-        return new Play(item.Id, es.Where(e => e.K != "turnstart").Select(Decode).ToList()) { TurnStart = es.Any(e => e.K == "turnstart") };
+        return new Play(item.Id, es.Where(e => e.K is not ("turnstart" or "turnend")).Select(Decode).ToList())
+        { TurnStart = es.Any(e => e.K == "turnstart"), TurnEnd = es.Any(e => e.K == "turnend") };
     }
 
     private static E Encode(Effect e) => e switch

@@ -480,7 +480,7 @@
 | VOID_FORM | Card | Regent | Full | cost 3, Power, target Self; keywords: Ethereal | Works |
 | WROUGHT_IN_WAR | Card | Regent | Full | cost 1, Attack, target AnyEnemy | Works |
 | ABRASIVE | Card | Silent | Full | cost 3, Power, target Self; keywords: Sly | Works |
-| ACCELERANT | Card | Silent | Unsupported | cost 1, Power, target Self; ACCELERANT: power 'AccelerantPower' is not modelled in duels and was ignored | NeedsRule |
+| ACCELERANT | Card | Silent | Full | cost 1, Power, target Self | Works |
 | ACCURACY | Card | Silent | Full | cost 1, Power, target Self | Works |
 | ACROBATICS | Card | Silent | Full | cost 1, Skill, target Self | Works |
 | ADRENALINE | Card | Silent | Full | cost 0, Skill, target Self; keywords: Exhaust | Works |
@@ -596,7 +596,7 @@
 | SOVEREIGN_BLADE | Card | Token | Full | cost 2, Attack, target AnyEnemy; keywords: Retain; Damage 10 for 1 hit (Repeat var); also scales with block formula 0 + 1 per Parry stack you have | Works |
 | SWEEPING_GAZE | Card | Token | Full | cost 0, Attack, target RandomEnemy; keywords: Ethereal, Exhaust; damage dealt by Osty | Works |
 | WASTE_AWAY | Card | Token | Full | cost -1, Status, target None; no OnPlay; no board effect (own hand/deck changes the game applies itself, or unplayable) | Works |
-| ACCELERANT_POWER | Power |  | Unsupported | Buff, stacking Counter; no hooks (data or passive); no duel model yet | NeedsRule |
+| ACCELERANT_POWER | Power |  | Full | Buff, stacking Counter; no hooks (data or passive) | Works |
 | ACCURACY_POWER | Power |  | Full | Buff, stacking Counter; triggers: modifies damage additive | Works |
 | ADAPTABLE_POWER | Power |  | Unsupported | Buff, stacking Single; triggers: after death, decides whether allow hitting, decides whether stop combat from ending, decides whether creature be removed from combat after death, decides whether power be removed after owner death; no duel model yet | NoDuelEffect |
 | AFTERIMAGE_POWER | Power |  | Unsupported | Buff, stacking Counter; triggers: before card played, after card played; no duel model yet | NeedsRule |

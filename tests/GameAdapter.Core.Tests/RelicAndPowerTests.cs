@@ -102,3 +102,46 @@ public class SecondBatchPowerTests
         Assert.Equal(79, d.State[1].Hp);
     }
 }
+
+public class BaseGameTimingTests
+{
+    static Duel New() { var d = new Duel(new Fighter(80), new Fighter(80)); d.BeginTurn(); return d; }
+    static Play Self(string p, int n) => new(p, new ApplyPower(PowerTarget.Self, p, n));
+    static Play Foe(string p, int n) => new(p, new ApplyPower(PowerTarget.Opponent, p, n));
+    static readonly Play[] None = Array.Empty<Play>();
+
+    [Fact] public void Intangible_caps_hp_loss_and_each_poison_tick()
+    {
+        var d = New(); d.ResolveTurn(new[] { Self(Powers.Intangible, 2), new Play("o", new LoseHp(6)) }, new[] { Foe(Powers.Poison, 9) });
+        Assert.Equal(79, d.State[0].Hp);
+        d.BeginTurn(); Assert.Equal(78, d.State[0].Hp); Assert.Equal(8, d.State[0].Poison);
+    }
+
+    [Fact] public void Vigor_adds_to_every_hit_of_one_card_and_skips_unpowered_damage()
+    {
+        var d = New(); d.ResolveTurn(new[] { Self(Powers.Vigor, 3), new Play("potion", new Damage(10, Unpowered: true)),
+            new Play("twin", new Damage(5), new Damage(5)), Cards.Strike() }, None);
+        Assert.Equal(80 - 10 - 8 - 8 - 6, d.State[1].Hp);
+    }
+
+    [Fact] public void Accelerant_makes_poison_tick_extra_times()
+    {
+        var d = New(); d.ResolveTurn(new[] { Self(Powers.Accelerant, 1), Foe(Powers.Poison, 5) }, None);
+        d.BeginTurn(); Assert.Equal(80 - 5 - 4, d.State[1].Hp); Assert.Equal(3, d.State[1].Poison);
+    }
+
+    [Fact] public void Osty_does_not_soak_unpowered_damage()
+    {
+        var d = New(); d.ResolveTurn(new[] { new Play("s", new SummonOsty(10)) }, new[] { new Play("orb", new Damage(3, Unpowered: true)) });
+        Assert.Equal(77, d.State[0].Hp); Assert.Equal(10, d.State[0].OstyHp);
+    }
+
+    [Fact] public void End_of_turn_block_protects_this_turn_but_Body_Slam_does_not_count_it()
+    {
+        var frost = new CommandMapper().Map(new CardInfo("orbs", "Frost", new[] { new GameCommand(CommandKind.GainBlock, 2, Target: CommandTarget.Self, Unpowered: true) }, TurnEnd: true)).Play;
+        var back = PlayCodec.FromItem(PlayCodec.ToItem(frost));
+        Assert.True(back.TurnEnd);
+        var d = New(); d.ResolveTurn(new[] { back, Cards.BodySlam() }, new[] { Cards.Strike() });
+        Assert.Equal(76, d.State[0].Hp); Assert.Equal(80, d.State[1].Hp);
+    }
+}

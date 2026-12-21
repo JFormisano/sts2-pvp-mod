@@ -73,10 +73,12 @@ namespace Sts2Pvp.DuelCore
             for (int p = 0; p < 2; p++)
             {
                 var f = State[p];
-                int poison = f.Poison;
-                if (poison > 0)
+                int ticks = Math.Min(f.Poison, 1 + State[1 - p].Get(Powers.Accelerant));
+                for (int t = 0; t < ticks; t++)
                 {
+                    int poison = f.Poison;
                     int dmg = Rules.SuddenDeathDoublesPoison && Rules.IsSuddenDeath(State.Turn) ? poison * Rules.SuddenDeathDamageMultiplier : poison;
+                    dmg = CapHpLoss(f, dmg);
                     f.Hp = Math.Max(0, f.Hp - dmg);
                     f.Set(Powers.Poison, poison - 1);
                     ev.Add(new DuelEvent(EventKind.PoisonTick, p, dmg));
@@ -165,7 +167,7 @@ namespace Sts2Pvp.DuelCore
 
             // Step 1: block, both players (independent, so order between players is irrelevant).
             for (int p = 0; p < 2; p++)
-                foreach (var e in Flatten(plays[p], Phase.Block))
+                foreach (var e in Flatten(plays[p].Where(x => !x.TurnEnd).ToList(), Phase.Block))
                     if (e is GainBlock gb) ApplyBlock(s[p], p, gb, rules, ev);
 
             // Step 2: self powers, self HP loss/heal, Osty summon, in play order.
@@ -177,8 +179,18 @@ namespace Sts2Pvp.DuelCore
             // this turn only bite from next turn, and the two chains don't affect each other, so they can run one after the other.
             var offense = new (int Str, int Weak, int Block)[2];
             for (int p = 0; p < 2; p++) offense[p] = (s[p].Strength, s[p].Weak, s[p].Block);
+            // End-of-turn block still protects against this turn's attacks, as in the base game.
             for (int p = 0; p < 2; p++)
-                foreach (var e in Flatten(plays[p], Phase.Chain))
+                foreach (var e in Flatten(plays[p].Where(x => x.TurnEnd).ToList(), Phase.Block))
+                    if (e is GainBlock late) ApplyBlock(s[p], p, late, rules, ev);
+            for (int p = 0; p < 2; p++)
+            foreach (var play in plays[p].OrderBy(x => x.TurnEnd)) // stable: cards keep their order
+            {
+                // Vigor covers every hit of one card: the next one with a powered attack.
+                bool attack = play.Effects.Any(x => x is Damage { Unpowered: false });
+                int vigor = attack ? s[p].Get(Powers.Vigor) : 0;
+                if (vigor > 0) s[p].Set(Powers.Vigor, 0);
+                foreach (var e in Flatten(new[] { play }, Phase.Chain))
                 {
                     int o = 1 - p;
                     if (e is ApplyPower { Power: Powers.StrengthSap } sap)
@@ -188,8 +200,9 @@ namespace Sts2Pvp.DuelCore
                         s[o].Fresh[Powers.StrengthSap] = (s[o].Fresh.TryGetValue(Powers.StrengthSap, out var had) ? had : 0) + sap.Amount;
                     }
                     else if (e is ApplyPower ap) ApplyPowerTo(s[o], o, ap.Power, ap.Amount, ev, Phase.Chain);
-                    else if (e is Damage d) ApplyDamageEffect(s, p, o, d, offense[p], rules, ev);
+                    else if (e is Damage d) ApplyDamageEffect(s, p, o, d, offense[p], d.Unpowered ? 0 : vigor, rules, ev);
                 }
+            }
 
             // Step 4: death check.
             var outcome = CheckDeaths(s, ev);
@@ -217,6 +230,9 @@ namespace Sts2Pvp.DuelCore
                 if (s[p].IsDead && !deadAfterChains[p]) ev.Add(new DuelEvent(EventKind.Death, p));
             if (stopOnDeath) s.Outcome = final;
         }
+
+        /// <summary>Intangible: no single hit or HP loss takes more than 1.</summary>
+        private static int CapHpLoss(Fighter f, int amount) => f.Get(Powers.Intangible) > 0 && amount > 1 ? 1 : amount;
 
         private static bool IsTempDexterity(Effect e) => e is ApplyPower { Power: Powers.TempDexterity, Target: PowerTarget.Self };
 
@@ -248,8 +264,9 @@ namespace Sts2Pvp.DuelCore
                     f.AddPower(Powers.TempDexterity, ap.Amount); break;
                 case ApplyPower ap: ApplyPowerTo(f, p, ap.Power, ap.Amount, ev, Phase.SelfPower); break;
                 case LoseHp l:
-                    f.Hp = Math.Max(0, f.Hp - Math.Max(0, l.Amount));
-                    ev.Add(new DuelEvent(EventKind.LoseHp, p, l.Amount, null, Phase.SelfPower)); break;
+                    int lost = CapHpLoss(f, Math.Max(0, l.Amount));
+                    f.Hp = Math.Max(0, f.Hp - lost);
+                    ev.Add(new DuelEvent(EventKind.LoseHp, p, lost, null, Phase.SelfPower)); break;
                 case Heal h:
                     int healed = Math.Max(0, Math.Min(h.Amount, f.MaxHp - f.Hp));
                     f.Hp += healed;
@@ -272,14 +289,14 @@ namespace Sts2Pvp.DuelCore
             ev.Add(new DuelEvent(EventKind.PowerChanged, p, amount, power, phase));
         }
 
-        private static void ApplyDamageEffect(DuelState s, int attackerIdx, int defIdx, Damage d, (int Str, int Weak, int Block) off, DuelRules rules, List<DuelEvent> ev)
+        private static void ApplyDamageEffect(DuelState s, int attackerIdx, int defIdx, Damage d, (int Str, int Weak, int Block) off, int vigor, DuelRules rules, List<DuelEvent> ev)
         {
             var def = s[defIdx];
             for (int hit = 0; hit < Math.Max(1, d.Hits); hit++)
             {
                 int baseDmg = d.Source == DamageSource.OwnBlock ? off.Block : d.Base;
                 var atk = s[attackerIdx];
-                if (!d.Unpowered && hit == 0 && atk.Get(Powers.Vigor) > 0) { baseDmg += atk.Get(Powers.Vigor); atk.Set(Powers.Vigor, 0); }
+                baseDmg += vigor;
                 double v = baseDmg + (d.Unpowered ? 0 : off.Str * d.StrengthMultiplier);
                 if (!d.Unpowered && off.Weak > 0) v *= rules.WeakMultiplier;
                 if (!d.Unpowered && d.Target != DamageTarget.OpponentOsty && def.Vulnerable > 0) v *= rules.VulnerableMultiplier;
@@ -289,21 +306,21 @@ namespace Sts2Pvp.DuelCore
                 if (d.Target == DamageTarget.Opponent || d.Target == DamageTarget.Both)
                 {
                     int hpBefore = def.Hp;
-                    HitFighter(def, defIdx, dmg, d.Unblockable, ev);
+                    HitFighter(def, defIdx, dmg, d.Unblockable, d.Unpowered, ev);
                     if (!d.Unpowered && def.Hp < hpBefore && atk.Get(Powers.Envenom) > 0)
                         ApplyPowerTo(def, defIdx, Powers.Poison, atk.Get(Powers.Envenom), ev, Phase.Chain);
                     int thorns = def.Get(Powers.Thorns) + def.Get(Powers.FlameBarrier);
-                    if (thorns > 0 && dmg > 0 && !d.Unblockable && !d.Unpowered) HitFighter(atk, attackerIdx, thorns, false, ev);
+                    if (thorns > 0 && dmg > 0 && !d.Unblockable && !d.Unpowered) HitFighter(atk, attackerIdx, thorns, false, true, ev);
                 }
                 if (d.Target == DamageTarget.OpponentOsty || d.Target == DamageTarget.Both) HitOsty(def, defIdx, dmg, ev);
             }
         }
 
-        /// <summary>Block absorbs first (unless unblockable). The unblocked rest goes to Osty if the damage is not Unblockable and the fighter has DieForYou and a live Osty (overkill on Osty is lost), else to HP.</summary>
-        private static void HitFighter(Fighter def, int idx, int dmg, bool unblockable, List<DuelEvent> ev)
+        /// <summary>Block absorbs first (unless unblockable). The unblocked rest goes to Osty if the damage is a powered card attack (not Unblockable or Unpowered) and the fighter has DieForYou and a live Osty (overkill on Osty is lost), else to HP.</summary>
+        private static void HitFighter(Fighter def, int idx, int dmg, bool unblockable, bool unpowered, List<DuelEvent> ev)
         {
             if (dmg <= 0) return;
-            if (def.Get(Powers.Intangible) > 0 && dmg > 1) dmg = 1;
+            dmg = CapHpLoss(def, dmg);
             if (!unblockable && def.Block > 0)
             {
                 int absorbed = Math.Min(def.Block, dmg);
@@ -311,7 +328,7 @@ namespace Sts2Pvp.DuelCore
                 ev.Add(new DuelEvent(EventKind.DamageBlocked, idx, absorbed, null, Phase.Chain));
             }
             if (dmg <= 0) return;
-            if (!unblockable && def.Get(Powers.DieForYou) > 0 && def.OstyAlive) HitOsty(def, idx, dmg, ev);
+            if (!unblockable && !unpowered && def.Get(Powers.DieForYou) > 0 && def.OstyAlive) HitOsty(def, idx, dmg, ev);
             else if (def.Get(Powers.Buffer) > 0)
             {
                 def.Set(Powers.Buffer, def.Get(Powers.Buffer) - 1);

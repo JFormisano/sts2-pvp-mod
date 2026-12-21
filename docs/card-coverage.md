@@ -41,6 +41,10 @@ No bans proposed yet: that needs each item's rule first.
 
 More duel powers: temporary Strength (Setup Strike, Feeding Frenzy) and Dexterity (Speed Potion, Anticipate; applied before block), Strength sap on the opponent's next turn (Dark Shackles, Piercing Wail, Shackling Potion, Enfeebling Touch, Mangle, Crush Under, Dying Star), Blur, Regen, Flame Barrier, Envenom, SummonNextTurn. Card-generation, draw, cost, energy and replay powers pass through to the game.
 
+## Orbs (Defect): game-free side
+The game keeps the orb queue, slots and Focus. The duel only receives what an orb does, as **Unpowered** damage and block with Focus already applied: no Strength, Dexterity, Weak, Vulnerable, Frail, Vigor or Thorns, and Osty does not soak it. Channels and evokes made by a card join that card's play; end-of-turn passives are one play with `TurnEnd` (`CardInfo.TurnEnd`), whose block protects this turn and whose damage is last in the chain. Plasma energy is a "now" effect the game applies.
+Still to do in `src/Game` (names to verify in the game): record `CreatureCmd.Damage`/`GainBlock` issued by `OrbCmd` channel/evoke/passive, including turn-start and turn-end triggers; end the game turn before committing when the 120 s timer expires (today the commit comes first, which would drop end-of-turn passives). Emotion Chip needs a signal from the duel's result.
+
 ## M3 status / next steps (for a fresh session)
 PR #9 (claude/project-thread-pyolxl) is frozen for testing except bug fixes. Follow-up work is on claude/project-thread-pyolxl-m3b, stacked on it, no PR yet.
 NOT verified in game: pass-through powers (does an auto-played card get recorded?), relic triggers, summon and heal recording.

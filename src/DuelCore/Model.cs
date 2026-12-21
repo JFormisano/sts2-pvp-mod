@@ -26,13 +26,13 @@ namespace Sts2Pvp.DuelCore
         public const string Plating = "Plating";
         /// <summary>M3: block at the start of next turn, then gone.</summary>
         public const string BlockNextTurn = "BlockNextTurn";
-        /// <summary>M3: each hit taken is capped at 1 damage (before block); loses 1 stack at end of turn.</summary>
+        /// <summary>M3: attack damage and all HP loss (also unblockable and each Poison tick) are capped at 1; loses 1 stack at end of turn. Doom still kills.</summary>
         public const string Intangible = "Intangible";
         /// <summary>M3: negates the next hit that would reach HP, one stack per hit.</summary>
         public const string Buffer = "Buffer";
         /// <summary>M3: each time the owner is hit by a card attack, the attacker takes this much damage.</summary>
         public const string Thorns = "Thorns";
-        /// <summary>M3: the owner's next attack deals this much extra damage (first hit), then it is spent.</summary>
+        /// <summary>M3: every hit of the owner's next powered card attack deals this much extra, then it is spent.</summary>
         public const string Vigor = "Vigor";
 
         /// <summary>M3 per-turn: the owner gains this much Strength at the start of each turn.</summary>
@@ -60,6 +60,9 @@ namespace Sts2Pvp.DuelCore
         public const string Envenom = "Envenom";
         /// <summary>M3: summon Osty with this much HP at the start of the next turn.</summary>
         public const string SummonNextTurn = "SummonNextTurn";
+
+        /// <summary>M3: the opponent's Poison ticks up to this many extra times each turn start.</summary>
+        public const string Accelerant = "Accelerant";
 
         /// <summary>Debuffs that count down by 1 at end of turn.</summary>
         public static bool IsDurationDebuff(string power) =>

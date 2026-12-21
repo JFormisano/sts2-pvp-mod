@@ -47,7 +47,8 @@ internal static class RecordDamagePatch
             bool unblockable = props.HasFlag(ValueProp.Unblockable);
             DuelBridge.Recording!.Add(target == CommandTarget.Self
                 ? new GameCommand(CommandKind.LoseHp, (int)amount)
-                : new GameCommand(CommandKind.Damage, (int)amount, Target: CommandTarget.Opponent, Unblockable: unblockable));
+                : new GameCommand(CommandKind.Damage, (int)amount, Target: CommandTarget.Opponent, Unblockable: unblockable,
+                    Unpowered: props.HasFlag(ValueProp.Unpowered)));
         }
         __result = Task.FromResult<IEnumerable<DamageResult>>(Array.Empty<DamageResult>());
         return false;
@@ -61,10 +62,11 @@ internal static class RecordBlockPatch
     static MethodBase TargetMethod() => AccessTools.Method(typeof(CreatureCmd), nameof(CreatureCmd.GainBlock),
         new[] { typeof(Creature), typeof(decimal), typeof(ValueProp), typeof(CardPlay), typeof(bool) });
 
-    static bool Prefix(Creature creature, decimal amount, CardPlay? cardPlay, ref Task<decimal> __result)
+    static bool Prefix(Creature creature, decimal amount, ValueProp props, CardPlay? cardPlay, ref Task<decimal> __result)
     {
         if (!DuelBridge.IsRecordingFor(cardPlay?.Card)) return true;
-        if (creature == DuelBridge.Local) DuelBridge.Recording!.Add(new GameCommand(CommandKind.GainBlock, (int)amount, Target: CommandTarget.Self));
+        if (creature == DuelBridge.Local) DuelBridge.Recording!.Add(new GameCommand(CommandKind.GainBlock, (int)amount, Target: CommandTarget.Self,
+            Unpowered: props.HasFlag(ValueProp.Unpowered)));
         __result = Task.FromResult(0m);
         return false;
     }
