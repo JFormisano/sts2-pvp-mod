@@ -57,6 +57,7 @@ public sealed class NetDuelSession : IAdapterSession
     public void AddPlay(Play play)
     {
         RequirePlanning();
+        play = Formulas.Fix(play, _preview!.Self, _preview.Opponent);
         _plays.Add(play); _preview!.Add(play); _net.SetPlays(_plays.Select(p => PlayCodec.ToItem(p)));
     }
 

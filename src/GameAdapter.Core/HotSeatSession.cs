@@ -37,6 +37,7 @@ public sealed class HotSeatSession : IAdapterSession
     public void AddPlay(Play play)
     {
         RequirePlanning();
+        play = Formulas.Fix(play, _preview!.Self, _preview.Opponent);
         _plays[ActivePlayer].Add(play);
         _preview!.Add(play);
     }

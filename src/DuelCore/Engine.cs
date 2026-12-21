@@ -530,6 +530,8 @@ namespace Sts2Pvp.DuelCore
                     int mended = Math.Max(0, Math.Min(ho.Amount, f.OstyMaxHp - f.OstyHp!.Value));
                     f.OstyHp += mended;
                     ev.Add(new DuelEvent(EventKind.Heal, p, mended, "Osty", Phase.SelfPower)); break;
+                case KillOsty when f.OstyAlive:
+                    f.OstyHp = 0; break;
                 case SummonOsty so:
                     f.OstyMaxHp = f.OstyAlive ? f.OstyMaxHp + so.Hp : so.Hp;
                     f.OstyHp = f.OstyAlive ? f.OstyHp!.Value + so.Hp : so.Hp;

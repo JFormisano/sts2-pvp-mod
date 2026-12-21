@@ -65,7 +65,8 @@ public static class DuelBridge
         if (!Open.Remove(frame) || Open.Count > 0) return;
         foreach (var f in Started)
         {
-            if (f.Card is { } card) Commit(card.Id.Entry, string.IsNullOrEmpty(card.Title) ? card.Id.Entry : card.Title, Traits(card), f.Commands);
+            if (f.Card is { } card) Commit(card.Id.Entry, string.IsNullOrEmpty(card.Title) ? card.Id.Entry : card.Title, Traits(card), f.Commands,
+                Var(card, "CalculationBase"), Var(card, "ExtraDamage") ?? Var(card, "CalculationExtra"));
             else if (f.Potion is { } potion)
             {
                 var player = Local?.Player;
@@ -78,6 +79,10 @@ public static class DuelBridge
         Started.Clear();
         Flush();
     }
+
+    /// <summary>A calculated card's base or per-stack value, with its upgrade.</summary>
+    private static int? Var(CardModel card, string name) =>
+        CommandMapper.IsCalculated(card.Id.Entry) && card.DynamicVars.TryGetValue(name, out var v) ? (int)v.BaseValue : null;
 
     private static PlayTraits Traits(CardModel card)
     {
@@ -93,9 +98,9 @@ public static class DuelBridge
         return traits;
     }
 
-    private static void Commit(string id, string label, PlayTraits traits, IReadOnlyList<GameCommand> cmds)
+    private static void Commit(string id, string label, PlayTraits traits, IReadOnlyList<GameCommand> cmds, int? formulaBase = null, int? formulaPer = null)
     {
-        var mapped = Mapper.Map(new CardInfo(id, label, cmds, Traits: traits));
+        var mapped = Mapper.Map(new CardInfo(id, label, cmds, Traits: traits, FormulaBase: formulaBase, FormulaPer: formulaPer));
         foreach (var w in mapped.Warnings) Log("mapper: " + w);
         Pending.Add(mapped.Play);
     }
