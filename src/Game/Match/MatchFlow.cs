@@ -248,7 +248,7 @@ internal sealed class MatchFlow
             }
             if (Match.Phase == MatchPhase.DuelStarting) await PlayDuelAsync();
             if (_closed || Match.Phase != MatchPhase.InRun) return; // over: the result screen leads back to the menu
-            Log("entering the next act");
+            Log($"entering the next act: {Describe(RunManager.Instance.DebugOnlyGetState()!.Players[0])}");
             _passThrough = true;
             try { await RunManager.Instance.EnterNextAct(); }
             finally { _passThrough = false; }
@@ -270,6 +270,8 @@ internal sealed class MatchFlow
         var state = run.DebugOnlyGetState()!;
         var player = state.Players[0];
         var (hp, maxHp, gold) = (player.Creature.CurrentHp, player.Creature.MaxHp, player.Gold);
+
+        Log($"run before the duel: {Describe(player)}");
 
         await run.FadeOut();
         if (_closed) return;
@@ -328,8 +330,11 @@ internal sealed class MatchFlow
         player.Gold = gold;
         DuelBridge.ResetDuel();
         InDuel = false;
-        Log($"run restored: HP {player.Creature.CurrentHp}/{player.Creature.MaxHp}, gold {player.Gold}");
+        Log($"run restored: {Describe(player)}");
     }
+
+    private static string Describe(Player p) =>
+        $"HP {p.Creature.CurrentHp}/{p.Creature.MaxHp}, gold {p.Gold}, deck {p.Deck.Cards.Count}, relics {p.Relics.Count}, potions {p.Potions.Count()}";
 
     private static async Task OfferEliteRewardAsync(Player player)
     {
@@ -341,7 +346,7 @@ internal sealed class MatchFlow
                 new RelicReward(player),
                 new CardReward(CardCreationOptions.ForRoom(player, RoomType.Elite), 3, player),
             }).Offer();
-            Log("elite reward done");
+            Log($"elite reward done: {Describe(player)}");
         }
         catch (Exception e) { ModEntry.Log.Error("[match] elite reward failed: " + e); }
     }

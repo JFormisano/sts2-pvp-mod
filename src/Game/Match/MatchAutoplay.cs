@@ -29,8 +29,28 @@ internal static class MatchAutoplay
     private static string _last = "";
     private static (NetDuelSession?, bool, int) _plannedTurn;
 
+    // STS2PVP_SHOTS=<folder>: a screenshot shortly after every phase change and before every reward screen is closed.
+    private static readonly string? Shots = System.Environment.GetEnvironmentVariable("STS2PVP_SHOTS");
+    private static int _shot;
+    private static double _shotIn = -1;
+    private static string _shotPhase = "";
+
+    public static void Shot(string name)
+    {
+        if (string.IsNullOrEmpty(Shots) || Engine.GetMainLoop() is not SceneTree tree) return;
+        try { tree.Root.GetTexture().GetImage().SavePng(Path.Combine(Shots, $"{++_shot:00}-{name}.png")); }
+        catch (Exception e) { ModEntry.Log.Error("[match] screenshot: " + e.Message); }
+    }
+
+    private static void ShotOnChange(string what, double dt)
+    {
+        if (what != _shotPhase) { _shotPhase = what; _shotIn = 2.5; }
+        else if (_shotIn > 0 && (_shotIn -= dt) <= 0) Shot(what);
+    }
+
     public static void Frame(MatchFlow flow, double dt)
     {
+        ShotOnChange(flow.Match.Phase + (Tiebreaker.Active ? "-tiebreaker" : "") + (MatchFlow.InDuel ? "-duel" : ""), dt);
         if (_finished) return;
         var m = flow.Match;
         if (m.Result is { } r)
@@ -121,6 +141,7 @@ internal static class MatchAutoplay
     private static async Task PressProceedAsync(NRewardsScreen screen)
     {
         var set = AccessTools.FieldRefAccess<NRewardsScreen, RewardsSet>("_rewardsSet")(screen);
+        Shot("rewards");
         MatchFlow.Log($"rewards offered: {string.Join(", ", set.Rewards.Select(r => r.GetType().Name))}");
         foreach (var gold in set.Rewards.OfType<GoldReward>().ToList()) await RunManager.Instance.RewardsSetSynchronizer.SelectLocalReward(gold);
         AccessTools.Method(typeof(NRewardsScreen), "OnProceedButtonPressed").Invoke(screen, new object?[] { null });

@@ -17,6 +17,7 @@ Status: the hooks are written and build. **Nothing on this list has been run in 
 | `STS2PVP_LOGFILE` | full path; a second log with only the `[match]`, `[duel]` lines. Two copies share `godot.log`, so give each its own |
 | `STS2PVP_BOSS_SKIP` | `1` turns on F9 and F10 (test only) |
 | `STS2PVP_AUTOMATCH` | `win`, `lose`, `draw` or `die`: plays the whole match hands-free (test only) |
+| `STS2PVP_SHOTS` | with `STS2PVP_AUTOMATCH`: an existing folder for screenshots of each phase and reward screen |
 
 **Reaching a boss quickly** (`STS2PVP_BOSS_SKIP=1`, window focused). F9 outside a fight travels to the act boss. F9 in the fight puts every enemy on 1 HP: finish it with any attack. F10 in the fight puts you on 1 HP, for the death checks. The kill or death itself is played out, so it goes through the real hooks.
 
@@ -34,11 +35,13 @@ Status: the hooks are written and build. **Nothing on this list has been run in 
 | `[duel] RESOLVED turn=N hp0=.. hp1=.. hash=..` | each duel turn; hashes must be equal on both sides |
 | `[duel] tiebreaker: N of N deck cards in hand, energy E` | tiebreaker turn dealt |
 | `[match] duel result: act A Verdict=.. final=.. tiebreaker=.. reward=..` | each duel |
-| `[match] run restored: HP .., gold ..` | after an act 1 or 2 duel |
+| `[match] run before the duel: ..` / `run restored: ..` | HP, gold, deck, relics and potions around an act 1 or 2 duel |
 | `[match] RewardEarned act A` | elite reward offered |
 | `[match] match over: Verdict=.. Reason=.. Detail=..` | final result |
 
 **Known behaviour, not bugs.** Match runs are never saved and do not count towards the profile's progress. All content is unlocked for both players, at ascension 0. Potions used in a duel stay used. Duel max HP is taken at the boss kill, before the boss rewards. Closing the window or saving and quitting is a forfeit; a crash or lost link is no result.
+
+**Known limits.** HP, max HP and gold are put back after a duel, but a duel card that changes the deck itself is not undone. Cards and relics seen in a match can still be marked as seen in the profile.
 
 Before starting: check the game version (not public beta), and ask Jacob before touching any saved run. Both instances write the same log file, so copy each log aside before the next launch.
 

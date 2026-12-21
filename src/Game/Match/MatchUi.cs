@@ -63,7 +63,17 @@ internal static class MatchUi
         if (!join && setting != "host") { MatchFlow.Log($"STS2PVP_MATCH={setting} not understood: use host or join:<ip>"); return; }
         var wanted = System.Environment.GetEnvironmentVariable("STS2PVP_CHARACTER");
         var character = Characters.FirstOrDefault(c => string.Equals(c.Id.Entry, wanted, StringComparison.OrdinalIgnoreCase)) ?? Characters[0];
-        Connect(join ? setting[5..] : null, character, System.Environment.GetEnvironmentVariable("STS2PVP_SEED"), autoReady: true);
+        _ = ConnectSoonAsync(join ? setting[5..] : null, character, System.Environment.GetEnvironmentVariable("STS2PVP_SEED"), autoReady: true);
+    }
+
+    private static async Task ConnectSoonAsync(string? address, CharacterModel character, string? seed, bool autoReady)
+    {
+        await Task.Delay(4000); // the menu is still fading in
+        MatchAutoplay.Shot("menu");
+        ShowSetup();
+        await Task.Delay(500);
+        MatchAutoplay.Shot("setup");
+        Connect(address, character, seed, autoReady);
     }
 
     private static void ShowSetup()
