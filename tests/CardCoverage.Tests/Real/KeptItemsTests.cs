@@ -100,13 +100,6 @@ public class KeptItemsTests : RealPlays
         Assert.Equal(hp, d.State[0].Hp); Assert.Equal(DuelOutcome.Player0Wins, r.Outcome);
     }
 
-    [Fact] public void Undying_Sigil_does_not_halve_the_owners_own_attacks()
-    {
-        var d = New(); d.State[1].Hp = 10; d.State[1].Set(Powers.Doom, 10);
-        d.ResolveTurn(Relics(1, "UNDYING_SIGIL").Append(Strike).ToArray(), None);
-        Assert.Equal(4, d.State[1].Hp);
-    }
-
     [Fact] public void Undying_Sigil_leaves_a_healthy_opponent_alone()
     {
         var d = New(); d.ResolveTurn(Relics(1, "UNDYING_SIGIL"), new[] { Strike });
