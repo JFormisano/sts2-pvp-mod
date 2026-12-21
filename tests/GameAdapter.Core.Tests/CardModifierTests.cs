@@ -152,4 +152,18 @@ public class CardModifierTests
         d.ResolveTurn(plays, P(Card(PlayTraits.None, new Damage(30))));
         Assert.Equal(hp, d.State[0].Hp);
     }
+
+    [Fact]
+    public void Belt_Buckles_own_Dexterity_is_not_recorded_twice()
+    {
+        var dex = new GameCommand(CommandKind.ApplyPower, 2, Target: CommandTarget.Self, PowerId: "DexterityPower");
+        Assert.Empty(CommandFilters.WithoutBeltBuckle("FIRE_POTION", new[] { dex }, true, 0));
+        Assert.Single(CommandFilters.WithoutBeltBuckle("FIRE_POTION", new[] { dex }, true, 1));
+        Assert.Single(CommandFilters.WithoutBeltBuckle("DEXTERITY_POTION", new[] { dex, dex }, true, 0));
+    }
+
+    [Fact]
+    public void Relics_recorded_outside_a_play_are_not_also_modelled()
+        => Assert.All(OutsidePlayTriggers.Relics, name => Assert.False(RelicTriggers.Covers(
+            string.Concat(name.Select((c, i) => i > 0 && char.IsUpper(c) ? "_" + c : c.ToString())).ToUpperInvariant())));
 }
