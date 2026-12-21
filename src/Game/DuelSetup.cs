@@ -1,0 +1,74 @@
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using Sts2Pvp.DuelCore;
+using Sts2Pvp.GameAdapter;
+using Sts2Pvp.NetLink;
+using Sts2Pvp.NetLink.Transport;
+
+namespace Sts2Pvp.Game;
+
+internal static class DuelSetup
+{
+    public static void Run()
+    {
+        var state = CombatManager.Instance.DebugOnlyGetState()!;
+        var me = state.Players[0].Creature;
+        DuelBridge.Local = me;
+
+        ModelDb.Inject(typeof(DuelOpponentMonster));
+        var slot = state.Enemies.FirstOrDefault()?.SlotName;
+        var opp = state.CreateCreature(ModelDb.Monster<DuelOpponentMonster>().ToMutable(), CombatSide.Enemy, slot);
+        var oldEnemies = state.Enemies.Where(e => e != opp).ToList();
+        CombatManager.Instance.AddCreature(opp);
+        NCombatRoom.Instance!.AddCreature(opp);
+        foreach (var e in oldEnemies)
+        {
+            var node = NCombatRoom.Instance.GetCreatureNode(e);
+            state.RemoveCreature(e);
+            CombatManager.Instance.RemoveCreature(e);
+            if (node != null) NCombatRoom.Instance.RemoveCreatureNode(node);
+        }
+        DuelBridge.Opponent = opp;
+        FrameHook.Install();
+
+        var mode = DuelBridge.ModeSetting!;
+        int hp = DuelBridge.DuelMaxHp;
+        if (mode == "host" || mode.StartsWith("join:"))
+        {
+            DuelBridge.Me = mode == "host" ? 0 : 1;
+            DuelBridge.Connecting = ConnectAsync(mode == "host", mode == "host" ? "" : mode[5..], hp);
+            DuelBridge.Log($"network duel as player {DuelBridge.Me}; connecting");
+        }
+        else
+        {
+            DuelBridge.Me = 0;
+            DuelBridge.Bot = new BotOpponent();
+            var s = new HotSeatSession(new Fighter(hp), new Fighter(hp));
+            DuelBridge.Session = s;
+            s.Start();
+            DuelBridge.Log($"bot duel started, {hp} HP each");
+        }
+    }
+
+    private static async Task ConnectAsync(bool host, string address, int hp)
+    {
+        var port = TcpTransport.DefaultPort;
+        ITransport transport = host ? await TcpTransport.AcceptAsync(port) : await TcpTransport.ConnectAsync(address, port);
+        var net = new NetSession(transport, host, new SessionOptions { PlayerName = host ? "Host" : "Client", GameVersion = "0.111.1", ModVersion = "0.2", Seed = "duel" });
+        net.Start();
+        async Task Until(Func<bool> done) { while (!done()) { net.Pump(); await Task.Delay(20); } }
+        await Until(() => net.HandshakeComplete);
+        net.SetReady();
+        await Until(() => net.Phase == SessionPhase.Running);
+        net.FinishAct(1, 16);
+        await Until(() => net.Phase == SessionPhase.DuelStarting);
+        var s = new NetDuelSession(net, 1, new Fighter(hp), new Fighter(hp));
+        s.Faulted += m => DuelBridge.Log("FAULT: " + m);
+        DuelBridge.Session = s;
+        s.Start();
+        await Until(() => s.Phase != AdapterPhase.NotStarted);
+        DuelBridge.Log("network duel connected");
+    }
+}

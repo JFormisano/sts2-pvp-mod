@@ -1,0 +1,125 @@
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Models;
+using Sts2Pvp.DuelCore;
+using Sts2Pvp.GameAdapter;
+
+namespace Sts2Pvp.Game;
+
+/// <summary>
+/// Glue between the game and the game-free adapter (<see cref="IAdapterSession"/>). All state that the Harmony patches share lives here.
+/// Enabled with the environment variable STS2PVP_DUEL=1 (bot opponent), or STS2PVP_DUEL=host / STS2PVP_DUEL=join:&lt;ip&gt; (network).
+/// </summary>
+public static class DuelBridge
+{
+    public static string? ModeSetting => Environment.GetEnvironmentVariable("STS2PVP_DUEL");
+    public static bool Enabled => !string.IsNullOrEmpty(ModeSetting) && ModeSetting != "0";
+    public static int DuelMaxHp => int.TryParse(Environment.GetEnvironmentVariable("STS2PVP_HP"), out var hp) && hp > 0 ? hp : 80;
+
+    public static IAdapterSession? Session { get; internal set; }
+    public static ICommandMapper Mapper { get; } = new CommandMapper();
+    public static Creature? Local { get; internal set; }
+    public static Creature? Opponent { get; internal set; }
+    public static int Me { get; internal set; }
+    /// <summary>The opponent's plays in bot mode; null for network duels.</summary>
+    public static BotOpponent? Bot { get; internal set; }
+    /// <summary>Network duels: completes once the handshake is done and the duel session is running. Turn 1 waits for it.</summary>
+    public static Task? Connecting { get; internal set; }
+
+    // Commands issued by the card being played right now. Null outside a card play.
+    public static List<GameCommand>? Recording { get; internal set; }
+    public static CardModel? RecordingCard { get; internal set; }
+
+    public static bool Active => Session != null && Local != null && Opponent != null && Session.Phase != AdapterPhase.Over;
+    public static void Log(string msg) => ModEntry.Log.Info("[duel] " + msg);
+
+    public static bool IsRecordingFor(CardModel? card) => Recording != null && card != null && ReferenceEquals(card, RecordingCard);
+
+    /// <summary>Called when a card's OnPlay finished: turn what it issued into a DuelCore Play and queue it.</summary>
+    internal static void CommitRecording(CardModel card)
+    {
+        var cmds = Recording; Recording = null; RecordingCard = null;
+        if (cmds == null || Session == null || Session.Phase != AdapterPhase.Planning) return;
+        var title = card.Title;
+        var mapped = Mapper.Map(new CardInfo(card.Id.Entry, string.IsNullOrEmpty(title) ? card.Id.Entry : title, cmds));
+        foreach (var w in mapped.Warnings) Log("mapper: " + w);
+        Session.AddPlay(mapped.Play);
+        Log($"queued {mapped.Play.Label}: {string.Join(", ", mapped.Play.Effects)}");
+        _ = StateSync.ApplyPreviewAsync();
+    }
+
+    /// <summary>
+    /// Runs as the opponent's move during the enemy phase, i.e. right after the local player ends their turn.
+    /// Finishes planning (for both sides), waits for the opponent's plays in network duels, resolves the turn with DuelCore
+    /// and shows the result on the board.
+    /// </summary>
+    public static async Task ResolveTurnAsync()
+    {
+        if (!Active) return;
+        var s = Session!;
+        try
+        {
+            if (s.Phase == AdapterPhase.Planning) s.EndPlanning();
+            if (s is HotSeatSession) Bot!.PlayTurn(s);
+            while (s.Phase is AdapterPhase.WaitingForOpponent or AdapterPhase.Planning)
+            {
+                s.Tick(TimeSpan.FromMilliseconds(50));
+                await Task.Delay(50);
+            }
+            Log(ResolutionLog.Format(s.State, s.LastResult!));
+            await StateSync.ApplyTruthAsync(s.State);
+            if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
+        }
+        catch (Exception e) { ModEntry.Log.Error("[duel] resolve failed: " + e); }
+    }
+
+    private static async Task EndDuelAsync(DuelOutcome outcome)
+    {
+        Log("duel over: " + outcome);
+        bool iWon = (outcome == DuelOutcome.Player0Wins && Me == 0) || (outcome == DuelOutcome.Player1Wins && Me == 1);
+        if (outcome == DuelOutcome.Draw) await CreatureCmd.Kill(Local!, force: true);
+        else if (iWon) await CreatureCmd.Kill(Opponent!, force: true);
+        else await CreatureCmd.Kill(Local!, force: true);
+    }
+
+    /// <summary>Start of the player's next turn: begin the next DuelCore turn and show its (poison-ticked) state.</summary>
+    internal static async Task BeginNextTurnAsync()
+    {
+        if (Connecting != null) await Connecting;
+        if (!Active) return;
+        var s = Session!;
+        if (s.Phase == AdapterPhase.TurnResolved) s.Continue();
+        while (s.Phase == AdapterPhase.NotStarted || s.Phase == AdapterPhase.WaitingForOpponent) { s.Tick(TimeSpan.FromMilliseconds(50)); await Task.Delay(50); }
+        await StateSync.ApplyTruthAsync(s.State);
+        Log($"turn {s.Turn} planning (phase {s.Phase})");
+        if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
+    }
+
+    /// <summary>Once per frame: advance timers, pump the network, end the turn automatically when the 120 s timer runs out.</summary>
+    internal static void Frame(double delta)
+    {
+        var s = Session;
+        if (s == null || !Active) return;
+        var before = s.Phase;
+        s.Tick(TimeSpan.FromSeconds(delta));
+        if (before == AdapterPhase.Planning && s.Phase != AdapterPhase.Planning && Local?.Player != null)
+        {
+            Log("timer expired: ending the turn");
+            PlayerCmd.EndTurn(Local.Player, canBackOut: false);
+        }
+    }
+}
+
+/// <summary>Opponent for a single-machine test: plays a Strike and a Defend every turn.</summary>
+public sealed class BotOpponent
+{
+    public void PlayTurn(IAdapterSession s)
+    {
+        if (s.Phase == AdapterPhase.Handoff) s.ConfirmHandoff();
+        if (s.Phase != AdapterPhase.Planning) return;
+        s.AddPlay(Cards.Strike()); s.AddPlay(Cards.Defend());
+        s.EndPlanning();
+    }
+}

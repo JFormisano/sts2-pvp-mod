@@ -1,0 +1,143 @@
+using System.Reflection;
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Hooks;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.ValueProps;
+using Sts2Pvp.DuelCore;
+using Sts2Pvp.GameAdapter;
+
+namespace Sts2Pvp.Game;
+
+// Thin Harmony wrappers: every decision lives in Sts2Pvp.GameAdapter.Core. Nothing here runs unless STS2PVP_DUEL is set.
+
+/// <summary>1. Combat start: swap the encounter for the proxy opponent and create the duel session.</summary>
+[HarmonyPatch(typeof(CombatManager), nameof(CombatManager.AfterCombatRoomLoaded))]
+internal static class DuelSetupPatch
+{
+    static void Prefix()
+    {
+        if (!DuelBridge.Enabled) return;
+        try { DuelSetup.Run(); }
+        catch (Exception e) { ModEntry.Log.Error("[duel] setup failed: " + e); }
+    }
+}
+
+/// <summary>2a. Record damage a card deals instead of dealing it.</summary>
+[HarmonyPatch]
+internal static class RecordDamagePatch
+{
+    static MethodBase TargetMethod() => AccessTools.Method(typeof(CreatureCmd), nameof(CreatureCmd.Damage),
+        new[] { typeof(PlayerChoiceContext), typeof(IEnumerable<Creature>), typeof(decimal), typeof(ValueProp), typeof(Creature), typeof(CardModel), typeof(CardPlay) });
+
+    static bool Prefix(IEnumerable<Creature>? targets, decimal amount, ValueProp props, CardModel? cardSource, CardPlay? cardPlay, ref Task<IEnumerable<DamageResult>> __result)
+    {
+        if (!DuelBridge.IsRecordingFor(cardSource ?? cardPlay?.Card) || targets == null) return true;
+        foreach (var t in targets)
+        {
+            var target = t == DuelBridge.Opponent ? CommandTarget.Opponent : t == DuelBridge.Local ? CommandTarget.Self : (CommandTarget?)null;
+            if (target == null) continue; // Osty and anything else: not part of the duel board
+            bool unblockable = props.HasFlag(ValueProp.Unblockable);
+            DuelBridge.Recording!.Add(target == CommandTarget.Self
+                ? new GameCommand(CommandKind.LoseHp, (int)amount)
+                : new GameCommand(CommandKind.Damage, (int)amount, Target: CommandTarget.Opponent, Unblockable: unblockable));
+        }
+        __result = Task.FromResult<IEnumerable<DamageResult>>(Array.Empty<DamageResult>());
+        return false;
+    }
+}
+
+/// <summary>2b. Record block a card gives.</summary>
+[HarmonyPatch]
+internal static class RecordBlockPatch
+{
+    static MethodBase TargetMethod() => AccessTools.Method(typeof(CreatureCmd), nameof(CreatureCmd.GainBlock),
+        new[] { typeof(Creature), typeof(decimal), typeof(ValueProp), typeof(CardPlay), typeof(bool) });
+
+    static bool Prefix(Creature creature, decimal amount, CardPlay? cardPlay, ref Task<decimal> __result)
+    {
+        if (!DuelBridge.IsRecordingFor(cardPlay?.Card)) return true;
+        if (creature == DuelBridge.Local) DuelBridge.Recording!.Add(new GameCommand(CommandKind.GainBlock, (int)amount, Target: CommandTarget.Self));
+        __result = Task.FromResult(0m);
+        return false;
+    }
+}
+
+/// <summary>2c. Record powers a card applies.</summary>
+[HarmonyPatch]
+internal static class RecordPowerPatch
+{
+    static MethodBase TargetMethod() => AccessTools.Method(typeof(PowerCmd), nameof(PowerCmd.Apply),
+        new[] { typeof(PlayerChoiceContext), typeof(PowerModel), typeof(Creature), typeof(decimal), typeof(Creature), typeof(CardModel), typeof(bool) });
+
+    static bool Prefix(PowerModel power, Creature target, decimal amount, CardModel? cardSource, ref Task __result)
+    {
+        if (!DuelBridge.IsRecordingFor(cardSource)) return true;
+        var who = target == DuelBridge.Local ? CommandTarget.Self : target == DuelBridge.Opponent ? CommandTarget.Opponent : (CommandTarget?)null;
+        if (who != null) DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: who.Value, PowerId: power.Id.Entry));
+        __result = Task.CompletedTask;
+        return false;
+    }
+}
+
+/// <summary>3. Wrap each card play: start recording before OnPlay, turn the recording into a DuelCore Play afterwards.</summary>
+[HarmonyPatch(typeof(CardModel), nameof(CardModel.OnPlayWrapper))]
+internal static class CardPlayPatch
+{
+    static void Prefix(CardModel __instance)
+    {
+        if (!DuelBridge.Active || __instance.Owner?.Creature != DuelBridge.Local) return;
+        DuelBridge.Recording = new List<GameCommand>();
+        DuelBridge.RecordingCard = __instance;
+    }
+
+    static void Postfix(CardModel __instance, ref Task __result)
+    {
+        if (!ReferenceEquals(__instance, DuelBridge.RecordingCard)) return;
+        __result = Finish(__instance, __result);
+    }
+
+    private static async Task Finish(CardModel card, Task inner)
+    {
+        try { await inner; }
+        finally { DuelBridge.CommitRecording(card); }
+    }
+}
+
+/// <summary>4. Start of each player turn: begin the next DuelCore turn and show its state.</summary>
+[HarmonyPatch(typeof(Hook), nameof(Hook.AfterPlayerTurnStart))]
+internal static class TurnStartPatch
+{
+    static void Postfix(ref Task __result)
+    {
+        if (!DuelBridge.Active && DuelBridge.Connecting == null) return;
+        var inner = __result;
+        __result = Chain(inner);
+    }
+
+    private static async Task Chain(Task inner) { await inner; await DuelBridge.BeginNextTurnAsync(); }
+}
+
+internal static class FrameHook
+{
+    private static bool _hooked; private static ulong _last;
+    public static void Install()
+    {
+        if (_hooked) return;
+        if (Engine.GetMainLoop() is not SceneTree tree) return;
+        _hooked = true; _last = Time.GetTicksMsec();
+        tree.ProcessFrame += () =>
+        {
+            ulong now = Time.GetTicksMsec();
+            double dt = (now - _last) / 1000.0; _last = now;
+            try { DuelBridge.Frame(dt); } catch (Exception e) { ModEntry.Log.Error("[duel] frame: " + e); }
+        };
+    }
+}

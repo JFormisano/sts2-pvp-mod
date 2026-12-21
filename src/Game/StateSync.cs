@@ -1,0 +1,55 @@
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
+using Sts2Pvp.DuelCore;
+
+namespace Sts2Pvp.Game;
+
+/// <summary>Makes the two game creatures show a DuelCore <see cref="Fighter"/> (HP, block and the powers DuelCore models). DuelCore is the truth; the game just displays it.</summary>
+internal static class StateSync
+{
+    public static Task ApplyTruthAsync(DuelState state) => ApplyAsync(state[DuelBridge.Me], state[1 - DuelBridge.Me]);
+
+    /// <summary>During planning: show the result of your own queued plays (the preview opponent) on both creatures.</summary>
+    public static Task ApplyPreviewAsync()
+    {
+        var p = DuelBridge.Session?.Preview;
+        return p == null ? Task.CompletedTask : ApplyAsync(p.Self, p.Opponent);
+    }
+
+    private static async Task ApplyAsync(Fighter self, Fighter opp)
+    {
+        try
+        {
+            await Show(DuelBridge.Local!, self);
+            await Show(DuelBridge.Opponent!, opp);
+        }
+        catch (Exception e) { ModEntry.Log.Error("[duel] state sync failed: " + e); }
+    }
+
+    private static async Task Show(Creature c, Fighter f)
+    {
+        if (c.MaxHp != f.MaxHp) await CreatureCmd.SetMaxHp(c, f.MaxHp);
+        if (c.CurrentHp != f.Hp) await CreatureCmd.SetCurrentHp(c, Math.Max(f.Hp, 0));
+        int dBlock = f.Block - c.Block;
+        if (dBlock > 0) c.GainBlockInternal(dBlock); else if (dBlock < 0) c.LoseBlockInternal(-dBlock);
+        await Power<StrengthPower>(c, f, Powers.Strength);
+        await Power<DexterityPower>(c, f, Powers.Dexterity);
+        await Power<VulnerablePower>(c, f, Powers.Vulnerable);
+        await Power<WeakPower>(c, f, Powers.Weak);
+        await Power<FrailPower>(c, f, Powers.Frail);
+        await Power<PoisonPower>(c, f, Powers.Poison);
+        await Power<DoomPower>(c, f, Powers.Doom);
+        await Power<BarricadePower>(c, f, Powers.Barricade);
+    }
+
+    private static async Task Power<T>(Creature c, Fighter f, string name) where T : PowerModel
+    {
+        int have = c.GetPowerAmount<T>();
+        int want = f.Get(name);
+        if (have != want)
+            await PowerCmd.Apply<T>(new ThrowingPlayerChoiceContext(), c, want - have, c, null, silent: true);
+    }
+}

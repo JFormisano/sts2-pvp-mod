@@ -1,0 +1,117 @@
+using Sts2Pvp.DuelCore;
+
+namespace Sts2Pvp.GameAdapter;
+
+/// <summary>Two players share one screen: player 0 plans, hands off (screen hidden), player 1 plans, then both turns resolve together.</summary>
+public sealed class HotSeatSession : IAdapterSession
+{
+    private readonly Duel _duel;
+    private readonly List<Play>[] _plays = { new(), new() };
+    private OpponentPreview? _preview;
+    private TimeSpan _remaining;
+
+    public HotSeatSession(Fighter player0, Fighter player1, DuelRules? rules = null) { _duel = new Duel(player0, player1, rules); }
+
+    public AdapterPhase Phase { get; private set; } = AdapterPhase.NotStarted;
+    public int ActivePlayer { get; private set; }
+    public int Turn => _duel.State.Turn;
+    public DuelState State => _duel.State;
+    public DuelOutcome Outcome => _duel.Outcome;
+    public TurnResult? LastResult { get; private set; }
+    public TimeSpan TimeRemaining => Phase == AdapterPhase.Planning ? _remaining : TimeSpan.Zero;
+    public OpponentPreview? Preview => Phase == AdapterPhase.Planning ? _preview : null;
+
+    public event Action<AdapterPhase>? PhaseChanged;
+    public event Action<TurnResult>? TurnResolved;
+    public event Action<DuelOutcome>? DuelEnded;
+
+    public IReadOnlyList<Play> PendingPlays(int viewer) =>
+        Phase == AdapterPhase.Planning && viewer == ActivePlayer ? _plays[viewer].ToArray() : Array.Empty<Play>();
+
+    public void Start()
+    {
+        if (Phase != AdapterPhase.NotStarted) throw new InvalidOperationException("Already started");
+        BeginTurn();
+    }
+
+    public void AddPlay(Play play)
+    {
+        RequirePlanning();
+        _plays[ActivePlayer].Add(play);
+        _preview!.Add(play);
+    }
+
+    public bool UndoLast()
+    {
+        RequirePlanning();
+        if (_plays[ActivePlayer].Count == 0) return false;
+        _plays[ActivePlayer].RemoveAt(_plays[ActivePlayer].Count - 1);
+        _preview!.RemoveLast();
+        return true;
+    }
+
+    public void EndPlanning()
+    {
+        RequirePlanning();
+        if (ActivePlayer == 0) { ActivePlayer = 1; _preview = null; SetPhase(AdapterPhase.Handoff); return; }
+        Resolve();
+    }
+
+    public void ConfirmHandoff()
+    {
+        if (Phase != AdapterPhase.Handoff) throw new InvalidOperationException("Not in handoff");
+        BeginPlanning();
+    }
+
+    public void Continue()
+    {
+        if (Phase != AdapterPhase.TurnResolved) throw new InvalidOperationException("Turn is not resolved");
+        BeginTurn();
+    }
+
+    public void Tick(TimeSpan elapsed)
+    {
+        if (Phase != AdapterPhase.Planning) return;
+        _remaining -= elapsed;
+        if (_remaining <= TimeSpan.Zero) { _remaining = TimeSpan.Zero; EndPlanning(); }
+    }
+
+    private void BeginTurn()
+    {
+        var r = _duel.BeginTurn();
+        _plays[0].Clear(); _plays[1].Clear();
+        if (r.Outcome != DuelOutcome.Ongoing) { LastResult = r; Finish(r); return; }
+        ActivePlayer = 0;
+        BeginPlanning();
+    }
+
+    private void BeginPlanning()
+    {
+        _remaining = TimeSpan.FromSeconds(DuelRules.TurnTimerSeconds);
+        _preview = new OpponentPreview(_duel.State, ActivePlayer, _duel.Rules);
+        SetPhase(AdapterPhase.Planning);
+    }
+
+    private void Resolve()
+    {
+        _preview = null;
+        var r = _duel.ResolveTurn(_plays[0], _plays[1]);
+        LastResult = r;
+        TurnResolved?.Invoke(r);
+        if (r.Outcome != DuelOutcome.Ongoing) Finish(r);
+        else SetPhase(AdapterPhase.TurnResolved);
+    }
+
+    private void Finish(TurnResult r)
+    {
+        SetPhase(AdapterPhase.Over);
+        DuelEnded?.Invoke(r.Outcome);
+    }
+
+    private void RequirePlanning()
+    {
+        if (Phase != AdapterPhase.Planning) throw new InvalidOperationException($"Not planning (phase {Phase})");
+    }
+
+    private void SetPhase(AdapterPhase p) { Phase = p; PhaseChanged?.Invoke(p); }
+}

@@ -1,0 +1,70 @@
+using Sts2Pvp.DuelCore;
+
+namespace Sts2Pvp.GameAdapter;
+
+public sealed class CommandMapper : ICommandMapper
+{
+    private static readonly Dictionary<string, string> PowerNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Strength"] = Powers.Strength, ["Dexterity"] = Powers.Dexterity, ["Vulnerable"] = Powers.Vulnerable,
+        ["Weak"] = Powers.Weak, ["Frail"] = Powers.Frail, ["Poison"] = Powers.Poison, ["Doom"] = Powers.Doom,
+        ["DieForYou"] = Powers.DieForYou, ["Barricade"] = Powers.Barricade,
+    };
+
+    /// <summary>Strips an optional "POWER." category prefix and a trailing "Power", then matches ignoring case and underscores.</summary>
+    public string? MapPower(string gamePowerId)
+    {
+        if (string.IsNullOrEmpty(gamePowerId)) return null;
+        var s = gamePowerId;
+        int dot = s.LastIndexOf('.');
+        if (dot >= 0) s = s[(dot + 1)..];
+        s = s.Replace("_", "");
+        if (s.EndsWith("Power", StringComparison.OrdinalIgnoreCase) && s.Length > 5) s = s[..^5];
+        return PowerNames.TryGetValue(s, out var name) ? name : null;
+    }
+
+    public MappedPlay Map(CardInfo card)
+    {
+        var effects = new List<Effect>();
+        var warnings = new List<string>();
+        foreach (var c in card.Commands)
+        {
+            switch (c.Kind)
+            {
+                case CommandKind.Damage:
+                    {
+                        var target = c.Target switch
+                        {
+                            CommandTarget.OpponentOsty => DamageTarget.OpponentOsty,
+                            CommandTarget.Both => DamageTarget.Both,
+                            _ => DamageTarget.Opponent,
+                        };
+                        if (c.Target == CommandTarget.Self) { warnings.Add($"{card.Label}: damage to self mapped to LoseHp"); effects.Add(new LoseHp(c.Amount * Math.Max(1, c.Hits))); break; }
+                        // Merge consecutive identical single hits (the game issues one Damage call per hit).
+                        if (effects.Count > 0 && effects[^1] is Damage prev && prev.Target == target && prev.Base == c.Amount
+                            && prev.Unblockable == c.Unblockable && prev.Source == c.Source && prev.StrengthMultiplier == c.StrengthMultiplier)
+                            effects[^1] = prev with { Hits = prev.Hits + Math.Max(1, c.Hits) };
+                        else
+                            effects.Add(new Damage(c.Amount, Math.Max(1, c.Hits), target, c.Unblockable, c.Source, c.StrengthMultiplier));
+                        break;
+                    }
+                case CommandKind.GainBlock:
+                    if (c.Target == CommandTarget.Self) effects.Add(new GainBlock(c.Amount));
+                    else warnings.Add($"{card.Label}: block on the opponent ignored");
+                    break;
+                case CommandKind.ApplyPower:
+                    {
+                        var name = MapPower(c.PowerId ?? "");
+                        if (name == null) { warnings.Add($"{card.Label}: power '{c.PowerId}' is not modelled in duels and was ignored"); break; }
+                        effects.Add(new ApplyPower(c.Target == CommandTarget.Self ? PowerTarget.Self : PowerTarget.Opponent, name, c.Amount));
+                        break;
+                    }
+                case CommandKind.LoseHp: effects.Add(new LoseHp(c.Amount)); break;
+                case CommandKind.Heal: effects.Add(new Heal(c.Amount)); break;
+                case CommandKind.SummonOsty: effects.Add(new SummonOsty(c.Amount)); break;
+                case CommandKind.Now: effects.Add(new NowEffect(c.NowKind, c.Amount)); break;
+            }
+        }
+        return new MappedPlay(new Play(card.Label, effects), warnings);
+    }
+}
