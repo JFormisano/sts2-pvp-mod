@@ -3,7 +3,7 @@
 For Jacob's PC, STABLE v0.111.1. Automated rule tests are in `tests/GameAdapter.Tests` and `tests/GameAdapter.Core.Tests`; this list covers what only the real game can show.
 Log: `%APPDATA%\SlayTheSpire2\logs\godot.log`. Each resolved turn logs one line: `[duel] RESOLVED turn=<n> hp0=<..> hp1=<..> hash=<16 hex> outcome=<..>`.
 
-Known gaps (do not fail the run for these, but note what you see): no handoff cover UI, potions/heal/Osty-summon are not intercepted, the opponent proxy is named "Big Dummy" with placeholder visuals, the game's own start-of-turn Poison/Doom/block-clear run before the sync overwrites them.
+Known gaps (do not fail the run for these, but note what you see): no handoff cover UI (the session reaches Handoff, nothing draws it), heal and Osty-summon are not intercepted, the opponent proxy is named "Big Dummy" with placeholder visuals, the game's own start-of-turn Poison/Doom/block-clear run before the sync overwrites them.
 
 ## A. One instance, bot duel (`STS2PVP_DUEL=1`)
 Set the variable, start the game with the mod, start a normal run and enter any combat. Optional: `STS2PVP_HP=40` for shorter duels (default 80).
@@ -18,6 +18,7 @@ Planning (now vs later)
 - [ ] Play Strike: the proxy's HP bar shows 6 less as a preview. Your own HP is unchanged.
 - [ ] Play Defend: your block shows as a preview (5). Play Bash: the proxy shows 8 less and Vulnerable 2.
 - [ ] Cards that draw or give energy change hand and energy immediately.
+- [ ] Use a damage potion: its damage shows in the preview like a card and is dealt at resolution in play order. A debuff potion (Vulnerable) does the same. Potions cost no energy.
 - [ ] A card you play is not shown to the opponent in any way (there is nothing to show for a bot, so check the log only has your own plays).
 
 Resolution

@@ -122,11 +122,10 @@ public sealed class RealAdapter : IAdapterSession
         if (session.Phase != AdapterPhase.Planning) return new(false, "not in planning");
         if (seat != Active) return new(false, "not this seat's turn to plan");
         if (!Catalog.TryGetValue(name, out var def)) return new(false, "unknown card");
-        if (potion) return new(false, "potions are not intercepted by the adapter yet (known gap)");
-        if (!hand[seat].Contains(name)) return new(false, "not in hand");
-        if (def.Cost > energy[seat]) return new(false, "not enough energy");
+        if (!potion && !hand[seat].Contains(name)) return new(false, "not in hand");
+        if (!potion && def.Cost > energy[seat]) return new(false, "not enough energy");
         var m = realCore.Map(new CardInfo(name.ToUpperInvariant(), name, def.Commands.Select(RealMapper.Convert).ToList()));
-        hand[seat].Remove(name); discard[seat].Add(name); energy[seat] -= def.Cost;
+        if (!potion) { hand[seat].Remove(name); discard[seat].Add(name); energy[seat] -= def.Cost; }
         foreach (var e in m.Play.Effects.OfType<NowEffect>())      // game-side "now" effects
         {
             if (e.Kind == NowKind.Draw) for (int i = 0; i < e.Amount; i++) Draw(seat);
