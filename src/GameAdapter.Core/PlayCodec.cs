@@ -30,6 +30,7 @@ public static class PlayCodec
         ApplyPower p => new E("pow", p.Amount, (int)p.Target, S: p.Power),
         LoseHp l => new E("lose", l.Amount),
         Heal h => new E("heal", h.Amount),
+        HealOsty h => new E("healosty", h.Amount),
         SummonOsty s => new E("osty", s.Hp),
         _ => throw new NotSupportedException(e.GetType().Name),
     };
@@ -42,6 +43,7 @@ public static class PlayCodec
         "pow" => new ApplyPower((PowerTarget)e.B, e.S ?? "", e.A),
         "lose" => new LoseHp(e.A),
         "heal" => new Heal(e.A),
+        "healosty" => new HealOsty(e.A),
         "osty" => new SummonOsty(e.A),
         _ => throw new FormatException("unknown effect " + e.K),
     };

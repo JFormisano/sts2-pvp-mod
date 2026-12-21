@@ -5,7 +5,7 @@ namespace Sts2Pvp.GameAdapter;
 public enum CommandKind { Damage, GainBlock, ApplyPower, LoseHp, Heal, SummonOsty, Now }
 
 /// <summary>Who a game command was aimed at, from the card player's point of view.</summary>
-public enum CommandTarget { Self, Opponent, OpponentOsty, Both }
+public enum CommandTarget { Self, Opponent, OpponentOsty, Both, SelfOsty }
 
 /// <summary>
 /// One command a card issued while being played (what the game's DamageCmd / GainBlock / PowerCmd would have done),
