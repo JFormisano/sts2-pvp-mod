@@ -20,10 +20,11 @@ public sealed record GameCommand(
     bool Unblockable = false,
     NowKind NowKind = NowKind.Other,
     DamageSource Source = DamageSource.Fixed,
-    int StrengthMultiplier = 1);
+    int StrengthMultiplier = 1,
+    bool Unpowered = false);
 
 /// <summary>A card or potion play as the game saw it: an id, a display label, and the commands its OnPlay issued, in order.</summary>
-public sealed record CardInfo(string Id, string Label, IReadOnlyList<GameCommand> Commands);
+public sealed record CardInfo(string Id, string Label, IReadOnlyList<GameCommand> Commands, bool TurnEnd = false);
 
 public sealed record MappedPlay(Play Play, IReadOnlyList<string> Warnings);
 

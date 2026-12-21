@@ -95,6 +95,11 @@ namespace Sts2Pvp.DuelCore
         public Play(string label, params Effect[] effects) : this(label, (IReadOnlyList<Effect>)effects) { }
         /// <summary>A turn-start trigger (relic): its self effects apply before the block step.</summary>
         public bool TurnStart { get; init; }
+        /// <summary>
+        /// End-of-turn triggers (orb passives): resolved after the cards. Its block lands before the attacks but after Body Slam
+        /// has read your block; its damage goes at the end of your chain.
+        /// </summary>
+        public bool TurnEnd { get; init; }
     }
 
     /// <summary>Ready-made primitives for common cards. Handy for tests; the real card data comes from the adapter.</summary>
