@@ -1,0 +1,125 @@
+MegaDot v4.5.1.m.14.mono.custom_build - https://godotengine.org
+D3D12 12_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4070 Laptop GPU
+WARNING: PSO caching is not implemented yet in the Direct3D 12 driver.
+   at: pipeline_cache_create (drivers/d3d12/rendering_device_driver_d3d12.cpp:4469)
+
+FMOD Sound System: Successfully initialized
+[INFO] Found release_info.json at: C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\release_info.json
+[INFO] [Sentry.NET] Initialized: env=unknown, release=v0.111.1
+[INFO] Steamworks: attempting initialization...
+[INFO] Steam is running: True
+[INFO] Steamworks initialization succeeded!
+[INFO] Steam is enabled, we will write saves to steam storage. Enabled for account: True, app: True 
+[INFO] Registered 22 migrations
+[INFO] Current save versions: PrefsSave v2; ProfileSave v2; SerializableProgress v24; RunHistory v10; SerializableRun v20; SettingsSave v8
+[INFO] Found mod manifest file C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\mods\Sts2Pvp\Sts2Pvp.json
+[INFO] Loading assembly DLL C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\mods\Sts2Pvp\Sts2Pvp.dll
+[INFO] Calling initializer method of type Sts2Pvp.ModEntry for Sts2Pvp, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null
+[INFO] [Sts2Pvp] [autoplay] unknown scenario 'win,relic', autoplay off. Known: win, loss, draw, sudden, timer, potion, relic, net
+[INFO] [Sts2Pvp] Sts2Pvp loaded
+[INFO] Finished mod initialization for 'STS2 PVP' (Sts2Pvp).
+[INFO]  --- RUNNING MODDED! --- Loaded 1 mods (1 total)
+[WARN] Asset not cached: res://scenes/debug/dev_console.tscn
+[INFO] Syncing cloud save files to the local save directory
+[WARN] Asset not cached: res://scenes/cards/card.tscn
+[WARN] Asset not cached: res://scenes/cards/holders/grid_card_holder.tscn
+[INFO] AtlasManager: Loaded ui_atlas with 102 sprites
+[INFO] AtlasManager: Loaded compressed with 45 sprites
+[INFO] Loading locale path=res://localization/eng
+[INFO] ModelIdSerializationCache initialized. Categories: 20 Entries: 1659 Epochs: 57 Properties: 47 Hash: 1559822578
+[INFO] Profile-scoped data path initialized: user://steam/76561198427700080/modded/profile1
+[INFO] [Sentry.NET] Is running modded
+[INFO] [Sentry.NET] Shutting down because event reporting is disabled.
+[INFO] [Sentry.NET] Shutting down
+[INFO] AtlasManager: Loaded controller_atlas with 112 sprites
+[INFO] MuteInBackground: FocusIn received [tween=False, msSinceFocusOut=5121, windowFocused=True]
+[INFO] Applying display settings...
+  FULLSCREEN: True
+  ASPECT_RATIO: (SixteenByNine)
+  TARGET_DISPLAY: (0)
+  WINDOW_SIZE: (1920, 1080)
+  POSITION: (-1, -1)
+[INFO] [Display] Min size: (64, 64) Max size: (16384, 16384)
+[INFO] [Display] Setting FULLSCREEN on Display: 1 of 1
+[INFO] Window changed! New size: (1918, 1080)
+[INFO] Window changed! New size: (1940, 1136)
+[INFO] Window changed! New size: (2560, 1600)
+[INFO] VSync: Adaptive
+[INFO] SteamStatsManager: Global stats received (found=True), architect damage = 523426991311
+[INFO] SteamStatsManager: User stats received
+[INFO] === Godot OS Debug Information ===
+Timestamp: 12/21/2026 18:20:06
+OS: Windows
+OS Version: 10.0.26300
+Distribution Name: Windows
+Device Model: OMEN by HP Transcend Gaming Laptop 16-u0xxx
+Is Debug Build: False
+Is Sandboxed: False
+Executable Path: C:/Program Files (x86)/Steam/steamapps/common/Slay the Spire 2/SlayTheSpire2.exe
+Data Directory: C:/Users/ftopi/AppData/Roaming
+User Data Directory: C:/Users/ftopi/AppData/Roaming/SlayTheSpire2
+Command Line Args: 
+User Command Line Args: 
+OS Locale: en_US
+OS Language: en
+Game Locale: en_US
+Is UserFS Persistent: True
+Is Stdout Verbose: False
+Is Low Processor Usage Mode: False
+Architecture: x86_64
+Engine Version: 4.5.1-m.14 (custom_build)
+Is Editor: False
+Release Version: v0.111.1
+Release Commit: cc1f9462
+Release Date: 11/13/2026 20:26:17
+Processor Count: 32
+Processor Name: 13th Gen Intel(R) Core(TM) i9-13900HX
+Main assembly hash: 28247836
+Rendering device name: NVIDIA GeForce RTX 4070 Laptop GPU
+  Graphics adapter 0: NVIDIA GeForce RTX 4070 Laptop GPU
+  version: 32.0.16.0
+  Graphics adapter 1: Intel(R) UHD Graphics
+  version: 32.0.101.0
+  Graphics adapter 2: Microsoft Basic Render Driver
+  version: 10.0.26100.0
+Screen info (primary 0):
+  Index 0: Size: (2560, 1600) Orientation: Landscape Scale: 1 DPI: 144 Refresh Rate: 240
+Video Memory Used: 0.0B
+Memory Info:
+  physical: 15.7GB
+  free: 4.1GB
+  available: 31.4GB
+  stack: 8.0MB
+  Static Memory Usage: 0.0B
+  Static Memory Peak Usage: 0.0B
+Disk Info:
+  Index 0: Name: C:\ Type: Fixed Format: NTFS Available: 45.0GB Total Free: 45.0GB Total Size: 0.9TB
+Important Environment Variables:
+  PATH: C:\windows\system32;C:\windows;C:\windows\System32\Wbem;C:\windows\System32\WindowsPowerShell\v1.0\;C:\windows\System32\OpenSSH\;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;C:\Users\Administrator\AppData\Local\Microsoft\WindowsApps;C:\Program Files\HP\OMEN-Broadcast\Common;C:\Program Files\nodejs\;C:\ProgramData\chocolatey\bin;C:\Program Files\NVIDIA Corporation\NVIDIA app\NvDLISR;C:\Program Files\Docker\Docker\resources\bin;C:\Program Files\PuTTY\;C:\Program Files\Git\cmd;C:\Program Files\dotnet\;%USERPROFILE%\AppData\Local\Programs\Python\Python312\Scripts\;%USERPROFILE%\AppData\Local\Programs\Python\Python312\;C:\Program Files\HP\HP One Agent;%USERPROFILE%\AppData\Local\Microsoft\WindowsApps;%USERPROFILE%\AppData\Local\Programs\Microsoft VS Code\bin;%USERPROFILE%\AppData\Local\Microsoft\WinGet\Packages\Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe;%USERPROFILE%\AppData\Roaming\npm;%USERPROFILE%\AppData\Local\Programs\Python\Python313\Scripts\;%USERPROFILE%\AppData\Local\Programs\Python\Python313;%USERPROFILE%\AppData\Local\Programs\Ollama;C:\Program Files\JetBrains\PyCharm 2025.2.1.1\bin;%USERPROFILE%\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-8.0-full_build\bin;%USERPROFILE%\.rokit\bin;%USERPROFILE%\.dotnet\tools;%USERPROFILE%\AppData\Local\Programs\Python\Python312;%USERPROFILE%\AppData\Local\Programs\Python\Python311;C:\Program Files\nodejs;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\mingw64\bin;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;%USERPROFILE%\AppData\Local\Programs\Python\Python313\Scripts
+  GODOT_ROOT_DIR: 
+  HOME: 
+  DYLD_LIBRARY_PATH: 
+  LD_LIBRARY_PATH: 
+
+[INFO] Preloading 'IntroLogo' assets... count=3 vfx=0
+[INFO] Preloading 'IntroLogo' Complete: assets=3 time_elapsed=86ms
+[INFO] Preloading 'MainMenuEssentials' assets... count=5 vfx=0
+[INFO] Preloading 'MainMenuEssentials' Complete: assets=5 time_elapsed=210ms
+[WARN] Asset not cached: res://debug_audio/SOTE_Logo_Echoing_ShortTail.mp3
+[INFO] [Startup] Time to main menu (Godot ticks): 14408ms
+[INFO] [Startup] Time to main menu: 14,417ms
+[INFO] [Startup] Resource stats (main menu loaded (essential)): StaticMem=0B, VRAM=280.2MB, Objects=8,229, Resources=464, Nodes=1,633, CachedAssets=11
+[INFO] AtlasManager: Loaded epoch_atlas with 57 sprites
+[INFO] AtlasManager: Loaded relic_atlas with 346 sprites
+[INFO] AtlasManager: Loaded relic_outline_atlas with 346 sprites
+[INFO] AtlasManager: Loaded power_atlas with 271 sprites
+[INFO] AtlasManager: Loaded card_atlas with 626 sprites
+[INFO] AtlasManager: Loaded potion_atlas with 64 sprites
+[INFO] AtlasManager: Loaded potion_outline_atlas with 64 sprites
+[INFO] AtlasManager: Loaded stats_screen_atlas with 16 sprites
+[INFO] AtlasManager: Loaded intent_atlas with 310 sprites
+[INFO] AtlasManager: Loaded era_atlas with 27 sprites
+[INFO] Unloading 4 missed cache assets
+[INFO] Preloading 'Common' assets... count=698 vfx=94
+[INFO] [Startup] Resource stats (main menu loaded (complete)): StaticMem=0B, VRAM=492.3MB, Objects=8,205, Resources=462, Nodes=1,631, CachedAssets=5
+[INFO] Preloading 'Common' Complete: assets=792 time_elapsed=3,923ms
