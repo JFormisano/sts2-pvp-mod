@@ -17,7 +17,7 @@ public class CommandMapperTests
     [InlineData("DieForYouPower", Powers.DieForYou)]
     public void Maps_power_ids(string id, string expected) => Assert.Equal(expected, _m.MapPower(id));
 
-    [Fact] public void Unknown_power_is_null() => Assert.Null(_m.MapPower("POWER.THORNS"));
+    [Fact] public void Unknown_power_is_null() => Assert.Null(_m.MapPower("POWER.MAYHEM"));
 
     [Fact]
     public void Bash_maps_to_damage_then_vulnerable()
@@ -42,7 +42,7 @@ public class CommandMapperTests
     [Fact]
     public void Unmodelled_power_warns_and_is_dropped()
     {
-        var r = _m.Map(new CardInfo("X", "X", new[] { new GameCommand(CommandKind.ApplyPower, 1, PowerId: "ThornsPower", Target: CommandTarget.Self) }));
+        var r = _m.Map(new CardInfo("X", "X", new[] { new GameCommand(CommandKind.ApplyPower, 1, PowerId: "MayhemPower", Target: CommandTarget.Self) }));
         Assert.Empty(r.Play.Effects);
         Assert.Single(r.Warnings);
     }
@@ -323,5 +323,43 @@ public class AutoplayScriptTests
         Assert.False(AutoplayScripts.Check(potion, DuelOutcome.Player0Wins, 9, 20, 30, 2, false, true, null).Pass);
         Assert.False(AutoplayScripts.Check(sudden, DuelOutcome.Draw, 10, 20, 0, 0, false, false, null).Pass);
         Assert.True(AutoplayScripts.Check(sudden, DuelOutcome.Draw, 24, 20, 0, 0, false, false, null).Pass);
+    }
+}
+
+public class M3MapperTests
+{
+    [Fact] public void Hand_and_energy_powers_are_now_effects_without_warning()
+    {
+        var m = new Sts2Pvp.GameAdapter.CommandMapper().Map(new Sts2Pvp.GameAdapter.CardInfo("X", "X", new[]
+        { new Sts2Pvp.GameAdapter.GameCommand(Sts2Pvp.GameAdapter.CommandKind.ApplyPower, 1, Target: Sts2Pvp.GameAdapter.CommandTarget.Self, PowerId: "EnergyNextTurnPower") }));
+        Assert.Empty(m.Warnings);
+        Assert.Equal(Sts2Pvp.DuelCore.Timing.Now, m.Play.Effects[0].Timing);
+    }
+
+    [Theory]
+    [InlineData("ThornsPower", "Thorns")] [InlineData("INTANGIBLE_POWER", "Intangible")] [InlineData("VigorPower", "Vigor")]
+    [InlineData("MetallicizePower", "Metallicize")] [InlineData("PlatingPower", "Plating")] [InlineData("BufferPower", "Buffer")]
+    public void New_powers_map(string id, string name) => Assert.Equal(name, new Sts2Pvp.GameAdapter.CommandMapper().MapPower(id));
+}
+
+public class M3CatalogTests
+{
+    private static Sts2Pvp.GameAdapter.MappedPlay Mapped(Sts2Pvp.GameAdapter.Coverage.EntryKind kind, string id) =>
+        Sts2Pvp.GameAdapter.Coverage.CoverageCatalog.Mapped(Sts2Pvp.GameAdapter.Coverage.CoverageCatalog.Find(kind, id)!);
+
+    [Fact] public void Catalog_loads_the_whole_table() => Assert.Equal(1207, Sts2Pvp.GameAdapter.Coverage.CoverageCatalog.All.Count);
+
+    [Fact] public void Body_Slam_uses_block_even_when_the_game_recorded_a_number()
+    {
+        var m = new Sts2Pvp.GameAdapter.CommandMapper().Map(new Sts2Pvp.GameAdapter.CardInfo("CARD.BODY_SLAM", "Body Slam",
+            new[] { new Sts2Pvp.GameAdapter.GameCommand(Sts2Pvp.GameAdapter.CommandKind.Damage, 5) }));
+        var d = Assert.IsType<Sts2Pvp.DuelCore.Damage>(Assert.Single(m.Play.Effects));
+        Assert.Equal(Sts2Pvp.DuelCore.DamageSource.OwnBlock, d.Source);
+    }
+
+    [Fact] public void A_potion_aimed_at_any_player_is_used_on_yourself()
+    {
+        var p = Assert.IsType<Sts2Pvp.DuelCore.ApplyPower>(Assert.Single(Mapped(Sts2Pvp.GameAdapter.Coverage.EntryKind.Potion, "STRENGTH_POTION").Play.Effects));
+        Assert.Equal(Sts2Pvp.DuelCore.PowerTarget.Self, p.Target);
     }
 }

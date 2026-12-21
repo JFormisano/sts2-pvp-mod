@@ -9,7 +9,33 @@ public sealed class CommandMapper : ICommandMapper
         ["Strength"] = Powers.Strength, ["Dexterity"] = Powers.Dexterity, ["Vulnerable"] = Powers.Vulnerable,
         ["Weak"] = Powers.Weak, ["Frail"] = Powers.Frail, ["Poison"] = Powers.Poison, ["Doom"] = Powers.Doom,
         ["DieForYou"] = Powers.DieForYou, ["Barricade"] = Powers.Barricade,
+        ["Metallicize"] = Powers.Metallicize, ["Plating"] = Powers.Plating, ["BlockNextTurn"] = Powers.BlockNextTurn,
+        ["Intangible"] = Powers.Intangible, ["Buffer"] = Powers.Buffer, ["Thorns"] = Powers.Thorns, ["Vigor"] = Powers.Vigor,
+        ["DemonForm"] = Powers.DemonForm, ["Ritual"] = Powers.Ritual, ["NoxiousFumes"] = Powers.NoxiousFumes,
+        ["WraithForm"] = Powers.WraithForm, ["FlexPotion"] = Powers.FlexPotion,
     };
+
+    /// <summary>
+    /// Self powers that only touch the owner's own hand, deck, energy or orbs. They are "Now": the game applies them at play time
+    /// and the duel engine never sees them (no warning). Matched like <see cref="MapPower"/>.
+    /// </summary>
+    private static readonly HashSet<string> PassThrough = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "EnergyNextTurn", "DrawCardsNextTurn", "StarNextTurn", "RetainHand", "NoDraw", "Confused", "Automation",
+        "Accuracy", "Focus", "BiasedCognition", "Burst",
+    };
+
+    private static string Normalize(string id)
+    {
+        var s = id;
+        int dot = s.LastIndexOf('.');
+        if (dot >= 0) s = s[(dot + 1)..];
+        s = s.Replace("_", "");
+        if (s.EndsWith("Power", StringComparison.OrdinalIgnoreCase) && s.Length > 5) s = s[..^5];
+        return s;
+    }
+
+    public static bool IsPassThroughPower(string gamePowerId) => !string.IsNullOrEmpty(gamePowerId) && PassThrough.Contains(Normalize(gamePowerId));
 
     /// <summary>Strips an optional "POWER." category prefix and a trailing "Power", then matches ignoring case and underscores.</summary>
     public string? MapPower(string gamePowerId)
@@ -27,8 +53,11 @@ public sealed class CommandMapper : ICommandMapper
     {
         var effects = new List<Effect>();
         var warnings = new List<string>();
-        foreach (var c in card.Commands)
+        bool bodySlam = Normalize(card.Id).Equals("BodySlam", StringComparison.OrdinalIgnoreCase);
+        foreach (var command in card.Commands)
         {
+            // Body Slam's damage is your Block when the chains resolve, not whatever Block you had when you played it.
+            var c = bodySlam && command.Kind == CommandKind.Damage ? command with { Amount = 0, Source = DamageSource.OwnBlock } : command;
             switch (c.Kind)
             {
                 case CommandKind.Damage:
@@ -55,12 +84,14 @@ public sealed class CommandMapper : ICommandMapper
                 case CommandKind.ApplyPower:
                     {
                         var name = MapPower(c.PowerId ?? "");
+                        if (name == null && c.Target == CommandTarget.Self && IsPassThroughPower(c.PowerId ?? ""))
+                        { effects.Add(new NowEffect(NowKind.Other, c.Amount)); break; }
                         if (name == null) { warnings.Add($"{card.Label}: power '{c.PowerId}' is not modelled in duels and was ignored"); break; }
                         effects.Add(new ApplyPower(c.Target == CommandTarget.Self ? PowerTarget.Self : PowerTarget.Opponent, name, c.Amount));
                         break;
                     }
                 case CommandKind.LoseHp: effects.Add(new LoseHp(c.Amount)); break;
-                case CommandKind.Heal: effects.Add(new Heal(c.Amount)); break;
+                case CommandKind.Heal: effects.Add(c.Target == CommandTarget.SelfOsty ? new HealOsty(c.Amount) : new Heal(c.Amount)); break;
                 case CommandKind.SummonOsty: effects.Add(new SummonOsty(c.Amount)); break;
                 case CommandKind.Now: effects.Add(new NowEffect(c.NowKind, c.Amount)); break;
             }

@@ -1,6 +1,6 @@
 # Autoplay (test-only scripted duels)
 
-Off unless `STS2PVP_AUTOPLAY=<scenario>` is set. When on: from the main menu it starts a throwaway Ironclad run with `shouldSave: false` (nothing is written), enters a fight, and plays a scripted duel through the real game actions (`TryManualPlay`, `EnqueueManualUse`, `EndPlayerTurnAction`), no clicks. **It refuses to start if the profile has a saved run** (single or multiplayer), so an existing run is never touched. Logic lives in `src/GameAdapter.Core/AutoplayScripts.cs` (unit-tested); `src/Game/Autoplay.cs` only executes the steps.
+Off unless `STS2PVP_AUTOPLAY=<scenario>` is set. When on: from the main menu it starts a throwaway Ironclad run with `shouldSave: false` (the run itself is never saved, **but finished fights still write stats to the modded profile's progress file and a replay file**), enters a fight, and plays a scripted duel through the real game actions (`TryManualPlay`, `EnqueueManualUse`, `EndPlayerTurnAction`), no clicks. **It refuses to start if the profile has a saved run** (single or multiplayer), so an existing run is never touched. Logic lives in `src/GameAdapter.Core/AutoplayScripts.cs` (unit-tested); `src/Game/Autoplay.cs` only executes the steps.
 
 | Scenario | HP | What it does | Passes when |
 |---|---|---|---|
@@ -10,11 +10,11 @@ Off unless `STS2PVP_AUTOPLAY=<scenario>` is set. When on: from the main menu it 
 | `sudden` | 40 | Defend only | duel ends on turn 15 or later (sudden death) |
 | `timer` | 20 | one Strike, then waits for the 120 s timer; then attacks | the timer fired and the duel finished |
 | `potion` | 40 | gets a Fire Potion, uses it, then Strikes (turn 1) | opponent HP after turn 1 is HP-15-6*strikes (potion free, queued in order, block spent first) |
-| `relic` | 20 | Anchor + Bag of Marbles granted before the fight (needs the relic-trigger build from the card-coverage branch) | outcome Player0Wins and my HP after turn 1 is still full (Anchor's 10 block absorbed the bot's Strike) |
+| `relic` | 20 | Anchor + Bag of Marbles granted before the fight (uses the relic triggers from card coverage) | outcome Player0Wins and my HP after turn 1 is still full (Anchor's 10 block absorbed the bot's Strike) |
 | `net` | 20 | attack each turn; run with `STS2PVP_DUEL=host` / `join:<ip>` in two instances | no fault; compare `hash=` in both logs |
 
 Log lines: `[autoplay] turn N plan: ...`, `[duel] RESOLVED turn=N hp0=.. hp1=.. hash=.. outcome=..` (one per turn), and finally `[autoplay] RESULT scenario=.. pass=true|false outcome=.. turns=.. reason=..`. The game then quits (`STS2PVP_AUTOPLAY_QUIT=0` keeps it open; exit code 0 = pass, 1 = fail). A 240 s watchdog fails a stalled duel (the `timer` scenario's first turn idles 120 s by design, under the watchdog).
 
 Run all: `powershell -File tests\autoplay\run-autoplay.ps1` (add `-Net` for two instances). The script copies each run's log to `tests\autoplay\out\`.
 
-Status: unit-tested rules and compiles; **never run in the real game yet** (the playtest session owns the game). Expect first-run fixes (e.g. potion slot, `TryManualPlay` target rules, the Bowlbugs encounter entry).
+Status (2026-12-21, run on Jacob's PC): win, loss, draw, potion, sudden, timer and the two-copy net scenario passed in the real game with identical hashes on both net turns; relic passed on a merge with the card-coverage branch.

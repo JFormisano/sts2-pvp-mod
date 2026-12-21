@@ -20,6 +20,32 @@ namespace Sts2Pvp.DuelCore
         /// <summary>While &gt; 0, block is not cleared at the start of a turn.</summary>
         public const string Barricade = "Barricade";
 
+        /// <summary>M3: start-of-turn block each turn (stands in for end-of-turn block, which the simultaneous model can't use).</summary>
+        public const string Metallicize = "Metallicize";
+        /// <summary>M3: like Metallicize, and loses 1 stack each turn.</summary>
+        public const string Plating = "Plating";
+        /// <summary>M3: block at the start of next turn, then gone.</summary>
+        public const string BlockNextTurn = "BlockNextTurn";
+        /// <summary>M3: each hit taken is capped at 1 damage (before block); loses 1 stack at end of turn.</summary>
+        public const string Intangible = "Intangible";
+        /// <summary>M3: negates the next hit that would reach HP, one stack per hit.</summary>
+        public const string Buffer = "Buffer";
+        /// <summary>M3: each time the owner is hit by a card attack, the attacker takes this much damage.</summary>
+        public const string Thorns = "Thorns";
+        /// <summary>M3: the owner's next attack deals this much extra damage (first hit), then it is spent.</summary>
+        public const string Vigor = "Vigor";
+
+        /// <summary>M3 per-turn: the owner gains this much Strength at the start of each turn.</summary>
+        public const string DemonForm = "DemonForm";
+        /// <summary>M3 per-turn: like DemonForm.</summary>
+        public const string Ritual = "Ritual";
+        /// <summary>M3 per-turn: the opponent gains this much Poison at the start of each turn (after that turn's tick).</summary>
+        public const string NoxiousFumes = "NoxiousFumes";
+        /// <summary>M3 per-turn: the owner loses this much Dexterity at the start of each turn.</summary>
+        public const string WraithForm = "WraithForm";
+        /// <summary>M3: Strength that is taken away again at the end of the turn.</summary>
+        public const string FlexPotion = "FlexPotion";
+
         /// <summary>Debuffs that count down by 1 at end of turn.</summary>
         public static bool IsDurationDebuff(string power) =>
             power == Vulnerable || power == Weak || power == Frail;
@@ -65,6 +91,8 @@ namespace Sts2Pvp.DuelCore
         public int Block { get; set; }
         /// <summary>Osty's HP, or null if the fighter has no Osty (or it was never summoned).</summary>
         public int? OstyHp { get; set; }
+        /// <summary>Osty's max HP: what he was summoned with, plus every summon since while alive.</summary>
+        public int OstyMaxHp { get; set; }
         public SortedDictionary<string, int> Powers { get; } = new SortedDictionary<string, int>(StringComparer.Ordinal);
         /// <summary>Stacks of duration debuffs applied during the current turn; they don't count down until next turn.</summary>
         internal Dictionary<string, int> Fresh { get; } = new Dictionary<string, int>();
@@ -72,7 +100,7 @@ namespace Sts2Pvp.DuelCore
         public Fighter(int maxHp, int? ostyHp = null)
         {
             if (maxHp <= 0) throw new ArgumentOutOfRangeException(nameof(maxHp));
-            MaxHp = maxHp; Hp = maxHp; OstyHp = ostyHp;
+            MaxHp = maxHp; Hp = maxHp; OstyHp = ostyHp; OstyMaxHp = ostyHp ?? 0;
             if (ostyHp.HasValue) Powers[DuelCore.Powers.DieForYou] = 1; // Osty always soaks, as in the base game
         }
 
@@ -109,7 +137,7 @@ namespace Sts2Pvp.DuelCore
 
         public Fighter Clone()
         {
-            var c = new Fighter(MaxHp, OstyHp) { Hp = Hp, Block = Block };
+            var c = new Fighter(MaxHp, OstyHp) { Hp = Hp, Block = Block, OstyMaxHp = OstyMaxHp };
             foreach (var kv in Powers) c.Powers[kv.Key] = kv.Value;
             foreach (var kv in Fresh) c.Fresh[kv.Key] = kv.Value;
             return c;
@@ -118,7 +146,7 @@ namespace Sts2Pvp.DuelCore
         internal void AppendCanonical(StringBuilder sb)
         {
             sb.Append("H=").Append(Hp).Append(",M=").Append(MaxHp).Append(",B=").Append(Block)
-              .Append(",O=").Append(OstyHp.HasValue ? OstyHp.Value.ToString(CultureInfo.InvariantCulture) : "-");
+              .Append(",O=").Append(OstyHp.HasValue ? OstyHp.Value.ToString(CultureInfo.InvariantCulture) : "-").Append('/').Append(OstyMaxHp);
             foreach (var kv in Powers) sb.Append(',').Append(kv.Key).Append('=').Append(kv.Value);
             sb.Append(';');
         }

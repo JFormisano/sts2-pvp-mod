@@ -23,7 +23,8 @@
 
   <ItemGroup>
     <!-- The game loads only Sts2Pvp.dll (sibling dlls are not resolved), so the game-free libraries are compiled into it from source. -->
-    <Compile Remove="tests/**;**/obj/**;**/bin/**" />
+    <Compile Remove="tests/**;tools/**;**/obj/**;**/bin/**" />
+    <EmbeddedResource Include="docs/data/v0.111.1-effects.json" LogicalName="sts2pvp.effects.json" />
   </ItemGroup>
 
   <ItemGroup>
