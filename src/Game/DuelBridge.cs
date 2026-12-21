@@ -35,6 +35,8 @@ public static class DuelBridge
     /// <summary>Set while a potion is being used (potions issue commands with no card source).</summary>
     public static PotionModel? RecordingPotion { get; internal set; }
 
+    private static int _endIssuedTurn;
+
     public static bool Active => Session != null && Local != null && Opponent != null && Session.Phase != AdapterPhase.Over;
     public static void Log(string msg) => ModEntry.Log.Info("[duel] " + msg);
 
@@ -52,14 +54,34 @@ public static class DuelBridge
     /// <summary>Potions cost no energy and queue in the chain at the point they were used, exactly like a card.</summary>
     internal static void CommitPotion(PotionModel potion) => Commit(potion.Id.Entry, potion.Id.Entry);
 
-    private static void Commit(string id, string label)
+    /// <summary>Orb passives have no card or potion: this opens a recording for them (end of turn, or start of turn).</summary>
+    internal static void BeginAmbient()
+    {
+        if (!Active || Recording != null) return;
+        Recording = new List<GameCommand>(); RecordingCard = null; RecordingPotion = null;
+    }
+
+    internal static void CommitOrbPassives(bool turnEnd)
+    {
+        if (Recording == null || RecordingCard != null || RecordingPotion != null) return;
+        Commit(turnEnd ? "ORB_PASSIVES_END" : "ORB_PASSIVES_START", turnEnd ? "Orb passives (end of turn)" : "Orb passives (turn start)", turnEnd, !turnEnd);
+    }
+
+    // Turn-start orb effects can fire before BeginNextTurnAsync opens planning; they wait here and join the turn when it opens.
+    private static readonly List<Play> PendingTurnStart = new();
+
+    private static void Commit(string id, string label, bool turnEnd = false, bool turnStart = false)
     {
         var cmds = Recording; Recording = null; RecordingCard = null; RecordingPotion = null;
-        if (cmds == null || Session == null || Session.Phase != AdapterPhase.Planning) return;
-        var mapped = Mapper.Map(new CardInfo(id, label, cmds));
+        if (cmds == null || Session == null) return;
+        if (cmds.Count == 0 && (turnEnd || turnStart)) return; // empty passives: nothing to queue
+        var mapped = Mapper.Map(new CardInfo(id, label, cmds, turnEnd, turnStart));
         foreach (var w in mapped.Warnings) Log("mapper: " + w);
+        if (turnStart && !(Session.Phase == AdapterPhase.Planning && Session.Turn == ReadyTurn)) { PendingTurnStart.Add(mapped.Play); Log($"buffered {mapped.Play.Label} until planning opens"); return; }
+        if (Session.Phase != AdapterPhase.Planning) { Log($"LOST {mapped.Play.Label}: planning was already closed"); return; }
         Session.AddPlay(mapped.Play);
         Log($"queued {mapped.Play.Label}: {string.Join(", ", mapped.Play.Effects)}");
+        if (Autoplay.Enabled) Autoplay.NotePlay(id, mapped.Play);
         _ = StateSync.ApplyPreviewAsync();
     }
 
@@ -116,6 +138,12 @@ public static class DuelBridge
                 s.AddPlay(play);
                 Log($"relic {play.Label}");
             }
+            foreach (var play in PendingTurnStart) { s.AddPlay(play); Log($"queued {play.Label} (from turn start)"); if (Autoplay.Enabled) Autoplay.NotePlay("ORB_PASSIVES_START", play); }
+            PendingTurnStart.Clear();
+            // The opponent sees the orbs we hold now, at the start of the turn; later changes stay hidden until it resolves.
+            var orbs = Local.Player.PlayerCombatState?.OrbQueue.Orbs.Select(o => o.Id.Entry).ToList() ?? new List<string>();
+            s.PublishOrbs(Me, orbs);
+            if (orbs.Count > 0) Log($"my orbs at turn start: {string.Join(", ", orbs)}");
             await StateSync.ApplyPreviewAsync();
         }
         if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
@@ -127,7 +155,17 @@ public static class DuelBridge
         var s = Session;
         if (s == null || !Active) return;
         var before = s.Phase;
+        // End the game's turn a moment BEFORE the planning timer runs out, so end-of-turn effects (orb passives) are still recorded
+        // while planning is open; the resolve step then closes planning. (The session would otherwise close it itself on expiry.)
+        if (before == AdapterPhase.Planning && s.Turn == ReadyTurn && s.Turn != _endIssuedTurn && s.TimeRemaining <= TimeSpan.FromSeconds(2) && Local?.Player != null)
+        {
+            _endIssuedTurn = s.Turn;
+            Log("planning timer almost out: ending the game turn first");
+            if (Autoplay.Enabled) Autoplay.NoteTimer();
+            PlayerCmd.EndTurn(Local.Player, canBackOut: false);
+        }
         s.Tick(TimeSpan.FromSeconds(delta));
+        OrbDisplay.Update(s);
         if (before == AdapterPhase.Planning && s.Phase != AdapterPhase.Planning && Local?.Player != null)
         {
             Log("timer expired: ending the turn");

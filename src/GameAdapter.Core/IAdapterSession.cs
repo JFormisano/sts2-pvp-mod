@@ -38,6 +38,14 @@ public interface IAdapterSession
     /// <summary>The preview opponent for the active player (their own queued plays applied to the start-of-turn state), or null outside planning.</summary>
     OpponentPreview? Preview { get; }
 
+    /// <summary>
+    /// The opponent's orbs as they were at the START of this turn (ids in queue order), or empty. Changes made during the turn stay hidden
+    /// until the next turn's snapshot, i.e. until the turn has resolved.
+    /// </summary>
+    IReadOnlyList<string> OpponentOrbs { get; }
+    /// <summary>Publish <paramref name="player"/>'s orbs at the start of the current turn. A networked session sends only the local player's.</summary>
+    void PublishOrbs(int player, IReadOnlyList<string> orbs);
+
     void Start();
     void AddPlay(Play play);
     bool UndoLast();

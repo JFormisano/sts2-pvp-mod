@@ -294,3 +294,49 @@ public class M3CatalogTests
         Assert.Equal(Sts2Pvp.DuelCore.PowerTarget.Self, p.Target);
     }
 }
+
+public class OrbSnapshotTests
+{
+    [Fact]
+    public void Hot_seat_shows_the_other_players_start_of_turn_orbs_only()
+    {
+        var s = new HotSeatSession(new Fighter(50), new Fighter(50)); s.Start();
+        s.PublishOrbs(0, new[] { "LIGHTNING_ORB" }); s.PublishOrbs(1, new[] { "FROST_ORB", "DARK_ORB" });
+        Assert.Equal(new[] { "FROST_ORB", "DARK_ORB" }, s.OpponentOrbs);
+        s.PublishOrbs(1, new[] { "PLASMA_ORB" }); // changes made later in the turn are not published, so nothing else changes here
+        s.EndPlanning();
+        Assert.Empty(s.OpponentOrbs); // hidden during the handoff cover
+        s.ConfirmHandoff();
+        Assert.Equal(new[] { "LIGHTNING_ORB" }, s.OpponentOrbs);
+    }
+
+    [Fact]
+    public void Net_session_gets_the_opponents_snapshot_for_this_turn_only()
+    {
+        var clock = new ManualClock();
+        var (a, b) = LoopbackTransport.CreatePair();
+        SessionOptions O(string n) => new() { PlayerName = n, Seed = "S", Clock = clock };
+        var h = new NetSession(a, true, O("h")); var c = new NetSession(b, false, O("c"));
+        void Pump() { for (int i = 0; i < 10; i++) { h.Pump(); c.Pump(); } }
+        c.Start(); h.Start(); Pump(); h.SetReady(); c.SetReady(); Pump(); h.FinishAct(1, 16); c.FinishAct(1, 16); Pump();
+        var hs = new NetDuelSession(h, 1, new Fighter(50), new Fighter(50)); var cs = new NetDuelSession(c, 1, new Fighter(50), new Fighter(50));
+        hs.Start(); cs.Start(); Pump();
+        hs.PublishOrbs(0, new[] { "LIGHTNING_ORB", "FROST_ORB" }); cs.PublishOrbs(0, new[] { "IGNORED" }); // only the local seat is sent
+        Pump();
+        Assert.Equal(new[] { "LIGHTNING_ORB", "FROST_ORB" }, cs.OpponentOrbs);
+        Assert.Empty(hs.OpponentOrbs);
+        hs.EndPlanning(); cs.EndPlanning(); Pump();
+        hs.Continue(); cs.Continue(); Pump();
+        Assert.Empty(cs.OpponentOrbs); // new turn, nothing published yet: last turn's snapshot is gone
+    }
+
+    [Fact]
+    public void Mapper_carries_turn_start_and_turn_end_flags()
+    {
+        var m = new CommandMapper();
+        var p = m.Map(new CardInfo("ORB_PASSIVES", "Orb passives", new[] { new GameCommand(CommandKind.Damage, 3, Unpowered: true) }, TurnEnd: true)).Play;
+        Assert.True(p.TurnEnd); Assert.False(p.TurnStart);
+        var q = m.Map(new CardInfo("ORB_START", "Orb start", new[] { new GameCommand(CommandKind.GainBlock, 2, Target: CommandTarget.Self, Unpowered: true) }, TurnStart: true)).Play;
+        Assert.True(q.TurnStart);
+    }
+}

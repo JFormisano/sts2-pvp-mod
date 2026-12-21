@@ -115,6 +115,6 @@ public sealed class CommandMapper : ICommandMapper
                 case CommandKind.Now: effects.Add(new NowEffect(c.NowKind, c.Amount)); break;
             }
         }
-        return new MappedPlay(new Play(card.Label, effects) { TurnEnd = card.TurnEnd }, warnings);
+        return new MappedPlay(new Play(card.Label, effects) { TurnEnd = card.TurnEnd, TurnStart = card.TurnStart }, warnings);
     }
 }

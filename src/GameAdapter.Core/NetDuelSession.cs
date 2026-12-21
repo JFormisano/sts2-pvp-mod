@@ -48,6 +48,15 @@ public sealed class NetDuelSession : IAdapterSession
     public IReadOnlyList<Play> PendingPlays(int viewer) =>
         Phase == AdapterPhase.Planning && viewer == _me ? _plays.ToArray() : Array.Empty<Play>();
 
+    private IReadOnlyList<string> _myOrbs = Array.Empty<string>();
+    public IReadOnlyList<string> OpponentOrbs => Phase == AdapterPhase.Planning || Phase == AdapterPhase.WaitingForOpponent ? _net.OpponentOrbsAt(_duel.State.Turn) : Array.Empty<string>();
+    public void PublishOrbs(int player, IReadOnlyList<string> orbs)
+    {
+        if (player != _me) return;
+        _myOrbs = orbs.ToArray();
+        _net.SendOrbs(_duel.State.Turn, _myOrbs);
+    }
+
     public void Start()
     {
         if (Phase != AdapterPhase.NotStarted) throw new InvalidOperationException("Already started");

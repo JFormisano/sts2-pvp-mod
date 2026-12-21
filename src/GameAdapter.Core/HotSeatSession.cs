@@ -28,6 +28,10 @@ public sealed class HotSeatSession : IAdapterSession
     public IReadOnlyList<Play> PendingPlays(int viewer) =>
         Phase == AdapterPhase.Planning && viewer == ActivePlayer ? _plays[viewer].ToArray() : Array.Empty<Play>();
 
+    private readonly IReadOnlyList<string>[] _orbs = { Array.Empty<string>(), Array.Empty<string>() };
+    public IReadOnlyList<string> OpponentOrbs => Phase == AdapterPhase.Planning ? _orbs[1 - ActivePlayer] : Array.Empty<string>();
+    public void PublishOrbs(int player, IReadOnlyList<string> orbs) => _orbs[player] = orbs.ToArray();
+
     public void Start()
     {
         if (Phase != AdapterPhase.NotStarted) throw new InvalidOperationException("Already started");
