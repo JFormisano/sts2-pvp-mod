@@ -11,6 +11,9 @@ namespace Sts2Pvp.NetLink;
 /// </summary>
 public sealed class NetSession : IDisposable
 {
+    /// <summary>Sent before dropping a silent peer, so that a game that was only hung learns it was given up on.</summary>
+    public const string LinkTimeoutBye = "link timeout";
+
     private readonly ITransport _t;
     private readonly SessionOptions _o;
     private readonly IClock _clock;
@@ -109,11 +112,11 @@ public sealed class NetSession : IDisposable
     public void ReportProgress(int act, int floor) => Send(new ProgressMsg(act, floor));
 
     /// <summary>Local player beat the act boss. Moves to WaitingForOpponentAct until the opponent finishes the same act.</summary>
-    public void FinishAct(int act, int floor)
+    public void FinishAct(int act, int floor, string? loadout = null)
     {
         RequirePhase(SessionPhase.Running);
         _localFinishedAct = act;
-        Send(new ActFinishedMsg(act, floor));
+        Send(new ActFinishedMsg(act, floor, loadout));
         if (Opponent.ActFinished && Opponent.Act == act) StartDuelHandshake(act);
         else SetPhase(SessionPhase.WaitingForOpponentAct);
     }
@@ -203,7 +206,7 @@ public sealed class NetSession : IDisposable
         }
         var now = _clock.Now;
         if (!_t.IsConnected) { Fail("connection closed"); return; }
-        if (now - _lastRecv > _o.LinkTimeout) { Fail("link timeout"); return; }
+        if (now - _lastRecv > _o.LinkTimeout) { Send(new ByeMsg(LinkTimeoutBye)); Fail("link timeout"); return; }
         if (now - _lastPing >= _o.PingInterval) { _lastPing = now; Send(new PingMsg(now.Ticks)); }
 
         if (Phase == SessionPhase.DuelPlanning && !_timerFired && now - _turnStart >= _o.TurnTime)
@@ -234,10 +237,11 @@ public sealed class NetSession : IDisposable
             case RejectMsg r when !IsHost: Rejected?.Invoke(r.Reason); Fail("rejected: " + r.Reason); break;
             case ReadyMsg: _remoteReady = true; TryStartMatch(); break;
             case ProgressMsg p:
-                Opponent = Opponent with { Act = p.Act, Floor = p.Floor };
+                // "Act finished" belongs to one act: progress in another act means that boss is not beaten yet.
+                Opponent = Opponent with { Act = p.Act, Floor = p.Floor, ActFinished = Opponent.ActFinished && p.Act == Opponent.Act };
                 OpponentProgressChanged?.Invoke(Opponent); break;
             case ActFinishedMsg a:
-                Opponent = new OpponentProgress(a.Act, a.Floor, true, Opponent.Dead);
+                Opponent = new OpponentProgress(a.Act, a.Floor, true, Opponent.Dead) { Loadout = a.Loadout };
                 OpponentProgressChanged?.Invoke(Opponent);
                 if (_localFinishedAct == a.Act && Phase == SessionPhase.WaitingForOpponentAct) StartDuelHandshake(a.Act);
                 break;

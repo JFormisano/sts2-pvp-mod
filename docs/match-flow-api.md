@@ -1,0 +1,62 @@
+# Match flow API (M5, game-free part)
+
+Source: `src/GameAdapter.Core/Match/` (`IMatchSession`, `NetMatchSession`, types). No game dependency. The Harmony hooks are not written yet.
+
+```csharp
+var net = new NetSession(transport, isHost, new SessionOptions { Seed = seed /* host */, ... });
+IMatchSession match = new NetMatchSession(net /*, duelRules */);
+match.Start();          // then call match.Tick() every frame
+```
+
+## What the game hooks call
+
+| Game moment | Call | Valid in phase |
+|---|---|---|
+| Player presses ready (`CanReady`) | `Ready()` | `Lobby` |
+| Entered a floor | `FloorEntered(act, floor)` | `InRun` |
+| Beat the act's last boss | `BossDefeated(act, floor, new DuelLoadout(maxHp, ostyHp), runHp)` | `InRun` |
+| Died in the run | `PlayerDied(act, floor)` | `InRun` |
+| Duel combat is set up | `StartDuel()` | `DuelStarting` |
+| Result screen closed | `Continue()` | `DuelFinished` (or `Over`, to drop the duel) |
+| Player quits | `Forfeit()` | any |
+
+Acts are 1, 2, 3 and bosses must be reported in order. Floors must be numbered the same way on both sides and never go backwards.
+A call in the wrong phase throws `InvalidOperationException`. Once the match is `Over`, the run calls above and `Ready` do nothing.
+
+## What it tells the game
+
+| Event | Do |
+|---|---|
+| `MatchStarted(seed)` | Start the run with this seed. |
+| `OpponentProgressChanged` | Update the opponent's act and floor. |
+| `DuelReady(info)` | Set up the duel combat using `match.Duel` (an `IAdapterSession`), then `StartDuel()`. |
+| `DuelFinished(report)` | Show the result. Put the run's HP back to `report.RunHp`. |
+| `RewardEarned(act)` | Grant the elite-style reward. Raised by `Continue()`, only for the winner of the Act 1 or 2 duel. |
+| `OpponentUnresponsive(turn)` | Tell the player. The match goes on. |
+| `MatchEnded(result)` | Show `Verdict` and `Reason`. Stop calling the duel session. |
+
+Phases: `NotStarted, Lobby, InRun, WaitingAtBoss, DuelStarting, Dueling, DuelFinished, Spectating, Over`.
+
+## Rules as implemented
+
+* **Duel HP.** Each duel starts at each player's max HP at the time they beat the boss. Both loadouts are exchanged with the "act finished" message. Duel damage is never written to the run.
+* **Act 1 and 2.** Winner gets `RewardEarned`. A draw gives nothing.
+* **Act 3.** The winner wins the match. On a draw the duel does not end: `Duel.TiebreakerPending` is true, the turn result is shown, and the next `Duel.Continue()` starts one more turn with both at max HP (`Duel.IsTiebreaker`: the game puts the whole deck in hand). More HP wins; equal HP draws the match.
+  While the tiebreaker is pending, `Duel.Outcome` is `Ongoing` although `LastResult.Outcome` is `Draw`.
+* **Death in the run.** Both dead: further act, then floor, wins; same floor draws. One dead: the survivor wins on reaching a later floor, or on beating the boss on the death floor. Until then the dead player is `Spectating`.
+  A survivor who is behind a dead opponent skips the duel for any act the opponent did not get past; no reward.
+* **Disconnect.** After the match started, the side still running wins by `Forfeit`. Before that, the match is `Abandoned`. `Forfeit()` is a loss for the caller and a win for the opponent. A result already decided never changes.
+  A game that hung past the 20 s link timeout and then resumes records a loss, so both sides agree.
+* **Desync.** `Abandoned`, no winner.
+
+## Limits
+
+* There is no server, so if the link itself breaks, both sides record a win.
+* `Tick()` must be called every frame, including on loading screens: 20 s of silence counts as a lost connection.
+* `OpponentUnresponsive` does not forfeit anyone (slow animations on their side could trigger it).
+
+## Changes to existing code
+
+* NetLink: `FinishAct` takes an optional opaque `loadout`, exposed as `Opponent.Loadout`. Progress in a new act now clears `Opponent.ActFinished` (before, a later `FinishAct` could start a duel before the opponent had beaten that boss).
+* `NetDuelSession`: optional `tiebreakOnDraw`; reveals from other acts are ignored (before, the act 1 session threw when act 2 was revealed); `Detach()` unsubscribes a finished duel.
+* NetLink sends `Bye("link timeout")` before dropping a silent peer.
