@@ -1,0 +1,55 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Sts2Pvp.NetLink;
+
+/// <summary>One card or potion play. Opaque to NetLink; DuelCore/GameAdapter define the ids.</summary>
+public sealed record PlayItem(string Id, int HandIndex = -1, int TargetIndex = -1, bool IsPotion = false, string? Extra = null);
+
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "t")]
+[JsonDerivedType(typeof(HelloMsg), "hello")]
+[JsonDerivedType(typeof(WelcomeMsg), "welcome")]
+[JsonDerivedType(typeof(RejectMsg), "reject")]
+[JsonDerivedType(typeof(ReadyMsg), "ready")]
+[JsonDerivedType(typeof(ProgressMsg), "progress")]
+[JsonDerivedType(typeof(ActFinishedMsg), "actDone")]
+[JsonDerivedType(typeof(PlayerDiedMsg), "died")]
+[JsonDerivedType(typeof(DuelStartMsg), "duelStart")]
+[JsonDerivedType(typeof(TurnCommitMsg), "commit")]
+[JsonDerivedType(typeof(TurnRevealMsg), "reveal")]
+[JsonDerivedType(typeof(TurnHashMsg), "hash")]
+[JsonDerivedType(typeof(DuelResultMsg), "result")]
+[JsonDerivedType(typeof(PingMsg), "ping")]
+[JsonDerivedType(typeof(ByeMsg), "bye")]
+public abstract record Msg;
+
+public sealed record HelloMsg(int ProtocolVersion, string GameVersion, string ModVersion, string PlayerName) : Msg;
+public sealed record WelcomeMsg(string HostName, string Seed, string MatchId) : Msg;
+public sealed record RejectMsg(string Reason) : Msg;
+public sealed record ReadyMsg : Msg;
+public sealed record ProgressMsg(int Act, int Floor) : Msg;
+public sealed record ActFinishedMsg(int Act, int Floor) : Msg;
+public sealed record PlayerDiedMsg(int Act, int Floor) : Msg;
+public sealed record DuelStartMsg(int Act, string StateHash) : Msg;
+public sealed record TurnCommitMsg(int Act, int Turn, string Commitment) : Msg;
+public sealed record TurnRevealMsg(int Act, int Turn, string PlaysJson, string Nonce) : Msg;
+public sealed record TurnHashMsg(int Act, int Turn, string StateHash) : Msg;
+public sealed record DuelResultMsg(int Act, string Result) : Msg;
+public sealed record PingMsg(long Ticks) : Msg;
+public sealed record ByeMsg(string Reason) : Msg;
+
+internal static class Codec
+{
+    private static readonly JsonSerializerOptions Opts = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+    public static byte[] Encode(Msg m) => JsonSerializer.SerializeToUtf8Bytes(m, Opts);
+    public static Msg? Decode(byte[] b)
+    {
+        try { return JsonSerializer.Deserialize<Msg>(b, Opts); } catch (JsonException) { return null; }
+    }
+    public static string EncodePlays(IReadOnlyList<PlayItem> plays) => JsonSerializer.Serialize(plays, Opts);
+    public static List<PlayItem>? DecodePlays(string json)
+    {
+        try { return JsonSerializer.Deserialize<List<PlayItem>>(json, Opts); } catch (JsonException) { return null; }
+    }
+}

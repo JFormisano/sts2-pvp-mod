@@ -1,0 +1,380 @@
+using System.Security.Cryptography;
+using System.Text;
+using Sts2Pvp.NetLink.Transport;
+
+namespace Sts2Pvp.NetLink;
+
+/// <summary>
+/// One 1v1 match link. Single-threaded by design: call <see cref="Pump"/> from the game thread
+/// every frame; every event fires on whichever thread calls Pump (or the local API method).
+/// Knows nothing about cards or the game: plays are opaque <see cref="PlayItem"/>s and state is an opaque hash string.
+/// </summary>
+public sealed class NetSession : IDisposable
+{
+    private readonly ITransport _t;
+    private readonly SessionOptions _o;
+    private readonly IClock _clock;
+
+    // lobby
+    private bool _helloSent, _handshakeDone, _localReady, _remoteReady;
+    // progress
+    private int _localFinishedAct = -1;
+    // duel
+    private int _act = -1, _turn;
+    private string? _localDuelHash, _remoteDuelHash;
+    private List<PlayItem> _plays = new();
+    private string? _myJson, _myNonce, _myCommit;
+    private bool _committed, _revealed;
+    private readonly Dictionary<(int, int), string> _oppCommit = new();
+    private readonly Dictionary<(int, int), TurnRevealMsg> _oppReveal = new();
+    private readonly Dictionary<(int, int), string> _oppHash = new(), _myHash = new();
+    private string? _myResult, _oppResult;
+    private bool _opponentResultsCompared;
+    private TimeSpan _turnStart, _lastRecv, _lastPing;
+    private bool _timerFired, _unresponsiveFired;
+    private bool _disconnectRaised;
+
+    public NetSession(ITransport transport, bool isHost, SessionOptions? options = null)
+    {
+        _t = transport;
+        IsHost = isHost;
+        _o = options ?? new SessionOptions();
+        _clock = _o.Clock;
+        _lastRecv = _lastPing = _clock.Now;
+        Phase = transport.IsConnected ? SessionPhase.Lobby : SessionPhase.Disconnected;
+        if (isHost) { Seed = _o.Seed; MatchId = Guid.NewGuid().ToString("N"); }
+    }
+
+    // ---- state ----
+    public bool IsHost { get; }
+    public SessionPhase Phase { get; private set; }
+    public string? Seed { get; private set; }
+    public string? MatchId { get; private set; }
+    public string? OpponentName { get; private set; }
+    public bool HandshakeComplete => _handshakeDone;
+    public int CurrentAct => _act;
+    public int CurrentTurn => _turn;
+    public OpponentProgress Opponent { get; private set; } = new(0, 0, false, false);
+    public IReadOnlyList<PlayItem> PendingPlays => _plays;
+    public string? DisconnectReason { get; private set; }
+
+    /// <summary>Time left on the local turn timer, or null outside <see cref="SessionPhase.DuelPlanning"/>.</summary>
+    public TimeSpan? TurnTimeRemaining =>
+        Phase == SessionPhase.DuelPlanning ? Max(TimeSpan.Zero, _o.TurnTime - (_clock.Now - _turnStart)) : null;
+
+    // ---- events ----
+    public event Action<SessionPhase>? PhaseChanged;
+    /// <summary>Handshake accepted (client: Seed/MatchId now valid). Both sides raise it.</summary>
+    public event Action? HandshakeCompleted;
+    /// <summary>Client only: host refused us (version mismatch etc).</summary>
+    public event Action<string>? Rejected;
+    /// <summary>Both players pressed ready; start your runs using <see cref="Seed"/>.</summary>
+    public event Action? MatchStarted;
+    public event Action<OpponentProgress>? OpponentProgressChanged;
+    /// <summary>Both finished the same act. Build initial duel state and call <see cref="BeginDuel"/>.</summary>
+    public event Action<int>? DuelReady;
+    /// <summary>Initial state hashes agreed. Call <see cref="StartTurn"/>(1).</summary>
+    public event Action<int>? DuelBegan;
+    /// <summary>Both players ended turn; plays are now visible. Resolve, then <see cref="ReportTurnHash"/>.</summary>
+    public event Action<TurnReveal>? TurnRevealed;
+    /// <summary>Post-resolution state hashes matched for this turn.</summary>
+    public event Action<int>? TurnHashAgreed;
+    public event Action<DesyncInfo>? DesyncDetected;
+    /// <summary>Local timer hit zero. NetLink auto-ends the turn with <see cref="PendingPlays"/> right after this event.</summary>
+    public event Action<int>? TurnTimerExpired;
+    /// <summary>We ended turn but opponent hasn't, TurnTime + TurnGrace passed. Adapter decides (e.g. forfeit).</summary>
+    public event Action<int>? OpponentUnresponsive;
+    public event Action<int, string>? DuelResultAgreed;
+    public event Action<string>? Disconnected;
+
+    // ---- lobby ----
+    /// <summary>Client: send hello to the host. Host: no-op (it answers the client's hello). Safe to call once connected.</summary>
+    public void Start()
+    {
+        if (_helloSent) return;
+        _helloSent = true;
+        if (!IsHost) Send(new HelloMsg(SessionOptions.ProtocolVersion, _o.GameVersion, _o.ModVersion, _o.PlayerName));
+    }
+
+    public void SetReady()
+    {
+        if (!_handshakeDone) throw new InvalidOperationException("Handshake not complete.");
+        if (_localReady) return;
+        _localReady = true;
+        Send(new ReadyMsg());
+        TryStartMatch();
+    }
+
+    // ---- run progress ----
+    public void ReportProgress(int act, int floor) => Send(new ProgressMsg(act, floor));
+
+    /// <summary>Local player beat the act boss. Moves to WaitingForOpponentAct until the opponent finishes the same act.</summary>
+    public void FinishAct(int act, int floor)
+    {
+        RequirePhase(SessionPhase.Running);
+        _localFinishedAct = act;
+        Send(new ActFinishedMsg(act, floor));
+        if (Opponent.ActFinished && Opponent.Act == act) StartDuelHandshake(act);
+        else SetPhase(SessionPhase.WaitingForOpponentAct);
+    }
+
+    public void ReportDeath(int act, int floor) => Send(new PlayerDiedMsg(act, floor));
+
+    // ---- duel ----
+    public void BeginDuel(int act, string initialStateHash)
+    {
+        if (Phase != SessionPhase.DuelStarting || act != _act) throw new InvalidOperationException("Not in DuelStarting for this act.");
+        _localDuelHash = initialStateHash;
+        Send(new DuelStartMsg(act, initialStateHash));
+        CheckDuelStart();
+    }
+
+    public void StartTurn(int turn)
+    {
+        if (Phase is not (SessionPhase.DuelStarting or SessionPhase.DuelResolving)) throw new InvalidOperationException($"Cannot start turn in {Phase}.");
+        if (Phase == SessionPhase.DuelStarting && !(_remoteDuelHash != null && _localDuelHash != null)) throw new InvalidOperationException("Duel not agreed yet.");
+        if (turn != _turn + 1) throw new ArgumentException($"Expected turn {_turn + 1}.", nameof(turn));
+        _turn = turn;
+        _plays = new();
+        _committed = _revealed = false;
+        _myJson = _myNonce = _myCommit = null;
+        _turnStart = _clock.Now;
+        _timerFired = _unresponsiveFired = false;
+        SetPhase(SessionPhase.DuelPlanning);
+    }
+
+    /// <summary>Replace the pending play list (what will be committed on end turn / timer expiry).</summary>
+    public void SetPlays(IEnumerable<PlayItem> plays)
+    {
+        RequirePhase(SessionPhase.DuelPlanning);
+        _plays = plays.ToList();
+    }
+
+    public void EndTurn(IEnumerable<PlayItem>? finalPlays = null)
+    {
+        RequirePhase(SessionPhase.DuelPlanning);
+        if (finalPlays != null) _plays = finalPlays.ToList();
+        _myJson = Codec.EncodePlays(_plays);
+        _myNonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+        _myCommit = Commit(_act, _turn, _myNonce, _myJson);
+        _committed = true;
+        Send(new TurnCommitMsg(_act, _turn, _myCommit));
+        SetPhase(SessionPhase.DuelWaitingForOpponent);
+        AdvanceTurn();
+    }
+
+    /// <summary>After resolving the revealed plays, report the resulting state hash for desync detection.</summary>
+    public void ReportTurnHash(string stateHash)
+    {
+        RequirePhase(SessionPhase.DuelResolving);
+        _myHash[(_act, _turn)] = stateHash;
+        Send(new TurnHashMsg(_act, _turn, stateHash));
+        CheckTurnHash();
+    }
+
+    /// <summary>Duel finished (someone died / draw / tiebreak). Result string must match on both sides (e.g. "win:A", "draw").</summary>
+    public void ReportDuelResult(string result)
+    {
+        if (Phase is not (SessionPhase.DuelResolving or SessionPhase.DuelOver)) throw new InvalidOperationException($"Cannot report result in {Phase}.");
+        _myResult = result;
+        Send(new DuelResultMsg(_act, result));
+        CheckResult();
+    }
+
+    /// <summary>Leave duel state and return to Running (next act).</summary>
+    public void EndDuel()
+    {
+        RequirePhase(SessionPhase.DuelOver);
+        ResetDuel();
+        SetPhase(SessionPhase.Running);
+    }
+
+    // ---- pump ----
+    public void Pump()
+    {
+        if (Phase is SessionPhase.Disconnected) return;
+        while (_t.TryReceive(out var frame))
+        {
+            _lastRecv = _clock.Now;
+            var m = Codec.Decode(frame);
+            if (m == null) { Fail("malformed frame"); return; }
+            Handle(m);
+            if (Phase == SessionPhase.Disconnected) return;
+        }
+        var now = _clock.Now;
+        if (!_t.IsConnected) { Fail("connection closed"); return; }
+        if (now - _lastRecv > _o.LinkTimeout) { Fail("link timeout"); return; }
+        if (now - _lastPing >= _o.PingInterval) { _lastPing = now; Send(new PingMsg(now.Ticks)); }
+
+        if (Phase == SessionPhase.DuelPlanning && !_timerFired && now - _turnStart >= _o.TurnTime)
+        {
+            _timerFired = true;
+            int t = _turn;
+            TurnTimerExpired?.Invoke(t);
+            if (Phase == SessionPhase.DuelPlanning && _turn == t) EndTurn();
+        }
+        if (Phase == SessionPhase.DuelWaitingForOpponent && !_unresponsiveFired && !_oppCommit.ContainsKey((_act, _turn))
+            && now - _turnStart >= _o.TurnTime + _o.TurnGrace)
+        {
+            _unresponsiveFired = true;
+            OpponentUnresponsive?.Invoke(_turn);
+        }
+    }
+
+    // ---- inbound ----
+    private void Handle(Msg m)
+    {
+        if (Phase == SessionPhase.Desynced) return;
+        switch (m)
+        {
+            case PingMsg: break;
+            case ByeMsg b: Fail("opponent left: " + b.Reason); break;
+            case HelloMsg h when IsHost: OnHello(h); break;
+            case WelcomeMsg w when !IsHost: Seed = w.Seed; MatchId = w.MatchId; OpponentName = w.HostName; CompleteHandshake(); break;
+            case RejectMsg r when !IsHost: Rejected?.Invoke(r.Reason); Fail("rejected: " + r.Reason); break;
+            case ReadyMsg: _remoteReady = true; TryStartMatch(); break;
+            case ProgressMsg p:
+                Opponent = Opponent with { Act = p.Act, Floor = p.Floor };
+                OpponentProgressChanged?.Invoke(Opponent); break;
+            case ActFinishedMsg a:
+                Opponent = new OpponentProgress(a.Act, a.Floor, true, Opponent.Dead);
+                OpponentProgressChanged?.Invoke(Opponent);
+                if (_localFinishedAct == a.Act && Phase == SessionPhase.WaitingForOpponentAct) StartDuelHandshake(a.Act);
+                break;
+            case PlayerDiedMsg d:
+                Opponent = new OpponentProgress(d.Act, d.Floor, false, true);
+                OpponentProgressChanged?.Invoke(Opponent); break;
+            case DuelStartMsg ds:
+                if (ds.Act != _act) { Desync(ds.Act, 0, "", ds.StateHash, "duel start for unexpected act"); break; }
+                _remoteDuelHash = ds.StateHash; CheckDuelStart(); break;
+            case TurnCommitMsg c: _oppCommit[(c.Act, c.Turn)] = c.Commitment; AdvanceTurn(); break;
+            case TurnRevealMsg r: _oppReveal[(r.Act, r.Turn)] = r; AdvanceTurn(); break;
+            case TurnHashMsg th: _oppHash[(th.Act, th.Turn)] = th.StateHash; CheckTurnHash(); break;
+            case DuelResultMsg dr: _oppResult = dr.Result; CheckResult(); break;
+        }
+    }
+
+    private void OnHello(HelloMsg h)
+    {
+        string? why = null;
+        if (h.ProtocolVersion != SessionOptions.ProtocolVersion) why = $"protocol {h.ProtocolVersion} != {SessionOptions.ProtocolVersion}";
+        else if (h.GameVersion != _o.GameVersion) why = $"game version {h.GameVersion} != {_o.GameVersion}";
+        else if (h.ModVersion != _o.ModVersion) why = $"mod version {h.ModVersion} != {_o.ModVersion}";
+        else if (_handshakeDone) why = "already connected";
+        if (why != null) { Send(new RejectMsg(why)); Fail("rejected client: " + why); return; }
+        OpponentName = h.PlayerName;
+        Send(new WelcomeMsg(_o.PlayerName, Seed ?? "", MatchId ?? ""));
+        CompleteHandshake();
+    }
+
+    private void CompleteHandshake() { _handshakeDone = true; HandshakeCompleted?.Invoke(); }
+
+    private void TryStartMatch()
+    {
+        if (_localReady && _remoteReady && Phase == SessionPhase.Lobby)
+        {
+            SetPhase(SessionPhase.Running);
+            MatchStarted?.Invoke();
+        }
+    }
+
+    private void StartDuelHandshake(int act)
+    {
+        ResetDuel();
+        _act = act;
+        SetPhase(SessionPhase.DuelStarting);
+        DuelReady?.Invoke(act);
+    }
+
+    private void CheckDuelStart()
+    {
+        if (_localDuelHash == null || _remoteDuelHash == null || Phase != SessionPhase.DuelStarting) return;
+        if (_localDuelHash != _remoteDuelHash) { Desync(_act, 0, _localDuelHash, _remoteDuelHash, "initial duel state differs"); return; }
+        DuelBegan?.Invoke(_act);
+    }
+
+    private void AdvanceTurn()
+    {
+        var key = (_act, _turn);
+        if (!_committed) return;
+        if (!_revealed && _oppCommit.ContainsKey(key))
+        {
+            _revealed = true;
+            Send(new TurnRevealMsg(_act, _turn, _myJson!, _myNonce!));
+        }
+        if (_revealed && _oppReveal.TryGetValue(key, out var rv) && Phase == SessionPhase.DuelWaitingForOpponent)
+        {
+            if (Commit(rv.Act, rv.Turn, rv.Nonce, rv.PlaysJson) != _oppCommit[key]) { Desync(_act, _turn, "", "", "opponent reveal does not match commitment"); return; }
+            var theirs = Codec.DecodePlays(rv.PlaysJson);
+            if (theirs == null) { Desync(_act, _turn, "", "", "opponent plays malformed"); return; }
+            SetPhase(SessionPhase.DuelResolving);
+            TurnRevealed?.Invoke(new TurnReveal(_act, _turn, _plays.ToList(), theirs));
+        }
+    }
+
+    private void CheckTurnHash()
+    {
+        var key = (_act, _turn);
+        if (!_myHash.TryGetValue(key, out var mine) || !_oppHash.TryGetValue(key, out var theirs)) return;
+        if (mine != theirs) { Desync(_act, _turn, mine, theirs, "post-turn state hash mismatch"); return; }
+        TurnHashAgreed?.Invoke(_turn);
+    }
+
+    private void CheckResult()
+    {
+        if (_myResult == null || _oppResult == null || _opponentResultsCompared) return;
+        _opponentResultsCompared = true;
+        if (_myResult != _oppResult) { Desync(_act, _turn, _myResult, _oppResult, "duel result mismatch"); return; }
+        SetPhase(SessionPhase.DuelOver);
+        DuelResultAgreed?.Invoke(_act, _myResult);
+    }
+
+    // ---- helpers ----
+    private void ResetDuel()
+    {
+        _plays = new(); _committed = _revealed = false; _myJson = _myNonce = _myCommit = null;
+        _oppCommit.Clear(); _oppReveal.Clear(); _oppHash.Clear(); _myHash.Clear();
+        _myResult = _oppResult = null; _opponentResultsCompared = false;
+    }
+
+    private void Desync(int act, int turn, string local, string remote, string what)
+    {
+        SetPhase(SessionPhase.Desynced);
+        DesyncDetected?.Invoke(new DesyncInfo(act, turn, local, remote, what));
+    }
+
+    private void Fail(string reason)
+    {
+        if (_disconnectRaised) return;
+        _disconnectRaised = true;
+        DisconnectReason = reason;
+        _t.Close();
+        SetPhase(SessionPhase.Disconnected);
+        Disconnected?.Invoke(reason);
+    }
+
+    private void SetPhase(SessionPhase p)
+    {
+        if (Phase == p) return;
+        Phase = p;
+        PhaseChanged?.Invoke(p);
+    }
+
+    private void RequirePhase(SessionPhase p)
+    {
+        if (Phase != p) throw new InvalidOperationException($"Expected phase {p} but was {Phase}.");
+    }
+
+    private void Send(Msg m) => _t.Send(Codec.Encode(m));
+
+    private static string Commit(int act, int turn, string nonce, string playsJson) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{act}|{turn}|{nonce}|{playsJson}")));
+
+    private static TimeSpan Max(TimeSpan a, TimeSpan b) => a > b ? a : b;
+
+    public void Dispose()
+    {
+        if (_t.IsConnected) Send(new ByeMsg("closed"));
+        _t.Close();
+    }
+}
