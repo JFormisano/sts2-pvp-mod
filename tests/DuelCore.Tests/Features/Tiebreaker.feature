@@ -11,10 +11,12 @@ Feature: Act 3 tiebreaker
     And Bob has 20 HP
     And Alice wins the match
 
-  Scenario: Tiebreaker players start at max HP
+  Scenario: With nobody playing anything both players are at max HP and the match is a draw
     Given an Act 3 tiebreaker between Alice and Bob, each with 80 max HP
+    When the tiebreaker turn resolves
     Then Alice has 80 HP
     And Bob has 80 HP
+    And the match is a draw
 
   Scenario: Equal HP after the tiebreaker is a match draw
     Given an Act 3 tiebreaker between Alice and Bob, each with 80 max HP

@@ -24,8 +24,10 @@ namespace DuelCore.Tests.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Now-or-later effects", "  Effects on your own hand, deck and energy happen when you play the card.\n  Effe" +
-                "cts on the board are queued and calculated when they resolve.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Now-or-later effects", "  Effects on the board are queued and calculated when they resolve.\n  (Effects on" +
+                " your own hand, deck and energy are applied by the game at play time and are cov" +
+                "ered by the\n  NowLaterClassification unit tests, because the engine never sees t" +
+                "hem.)", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         
@@ -105,9 +107,9 @@ namespace DuelCore.Tests.Features
         
         public virtual async global::System.Threading.Tasks.Task FeatureBackgroundAsync()
         {
-#line 5
-  #line hidden
 #line 6
+  #line hidden
+#line 7
     await testRunner.GivenAsync("a duel between Alice and Bob, each with 80 max HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
         }
@@ -137,148 +139,6 @@ namespace DuelCore.Tests.Features
             await this.TestTearDownAsync();
         }
         
-        [Xunit.SkippableFactAttribute(DisplayName="Draw happens immediately during planning")]
-        [Xunit.TraitAttribute("FeatureTitle", "Now-or-later effects")]
-        [Xunit.TraitAttribute("Description", "Draw happens immediately during planning")]
-        public async global::System.Threading.Tasks.Task DrawHappensImmediatelyDuringPlanning()
-        {
-            string[] tagsOfScenario = ((string[])(null));
-            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Draw happens immediately during planning", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 8
-  this.ScenarioInitialize(scenarioInfo);
-#line hidden
-            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
-            {
-                testRunner.SkipScenario();
-            }
-            else
-            {
-                await this.ScenarioStartAsync();
-#line 5
-  await this.FeatureBackgroundAsync();
-#line hidden
-#line 9
-    await testRunner.GivenAsync("Alice has 5 cards in hand and 10 in her draw pile", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
-#line hidden
-#line 10
-    await testRunner.WhenAsync("Alice plays Pommel Strike on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
-#line hidden
-#line 11
-    await testRunner.ThenAsync("Alice has 5 cards in hand immediately", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
-#line hidden
-#line 12
-    await testRunner.AndAsync("Bob still has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
-#line hidden
-            }
-            await this.ScenarioCleanupAsync();
-        }
-        
-        [Xunit.SkippableFactAttribute(DisplayName="Energy gain happens immediately during planning")]
-        [Xunit.TraitAttribute("FeatureTitle", "Now-or-later effects")]
-        [Xunit.TraitAttribute("Description", "Energy gain happens immediately during planning")]
-        public async global::System.Threading.Tasks.Task EnergyGainHappensImmediatelyDuringPlanning()
-        {
-            string[] tagsOfScenario = ((string[])(null));
-            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Energy gain happens immediately during planning", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 14
-  this.ScenarioInitialize(scenarioInfo);
-#line hidden
-            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
-            {
-                testRunner.SkipScenario();
-            }
-            else
-            {
-                await this.ScenarioStartAsync();
-#line 5
-  await this.FeatureBackgroundAsync();
-#line hidden
-#line 15
-    await testRunner.GivenAsync("Alice has 3 energy", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
-#line hidden
-#line 16
-    await testRunner.WhenAsync("Alice plays Adrenaline", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
-#line hidden
-#line 17
-    await testRunner.ThenAsync("Alice has 4 energy immediately", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
-#line hidden
-            }
-            await this.ScenarioCleanupAsync();
-        }
-        
-        [Xunit.SkippableFactAttribute(DisplayName="Playing a card costs energy immediately")]
-        [Xunit.TraitAttribute("FeatureTitle", "Now-or-later effects")]
-        [Xunit.TraitAttribute("Description", "Playing a card costs energy immediately")]
-        public async global::System.Threading.Tasks.Task PlayingACardCostsEnergyImmediately()
-        {
-            string[] tagsOfScenario = ((string[])(null));
-            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Playing a card costs energy immediately", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 19
-  this.ScenarioInitialize(scenarioInfo);
-#line hidden
-            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
-            {
-                testRunner.SkipScenario();
-            }
-            else
-            {
-                await this.ScenarioStartAsync();
-#line 5
-  await this.FeatureBackgroundAsync();
-#line hidden
-#line 20
-    await testRunner.GivenAsync("Alice has 3 energy", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
-#line hidden
-#line 21
-    await testRunner.WhenAsync("Alice plays Strike on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
-#line hidden
-#line 22
-    await testRunner.ThenAsync("Alice has 2 energy immediately", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
-#line hidden
-            }
-            await this.ScenarioCleanupAsync();
-        }
-        
-        [Xunit.SkippableFactAttribute(DisplayName="A card that costs more energy than Alice has cannot be played")]
-        [Xunit.TraitAttribute("FeatureTitle", "Now-or-later effects")]
-        [Xunit.TraitAttribute("Description", "A card that costs more energy than Alice has cannot be played")]
-        public async global::System.Threading.Tasks.Task ACardThatCostsMoreEnergyThanAliceHasCannotBePlayed()
-        {
-            string[] tagsOfScenario = ((string[])(null));
-            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A card that costs more energy than Alice has cannot be played", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 24
-  this.ScenarioInitialize(scenarioInfo);
-#line hidden
-            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
-            {
-                testRunner.SkipScenario();
-            }
-            else
-            {
-                await this.ScenarioStartAsync();
-#line 5
-  await this.FeatureBackgroundAsync();
-#line hidden
-#line 25
-    await testRunner.GivenAsync("Alice has 1 energy", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
-#line hidden
-#line 26
-    await testRunner.WhenAsync("Alice tries to play Bludgeon on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
-#line hidden
-#line 27
-    await testRunner.ThenAsync("the play is rejected", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
-#line hidden
-#line 28
-    await testRunner.AndAsync("Alice has 1 energy immediately", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
-#line hidden
-            }
-            await this.ScenarioCleanupAsync();
-        }
-        
         [Xunit.SkippableFactAttribute(DisplayName="Queued damage is not applied during planning")]
         [Xunit.TraitAttribute("FeatureTitle", "Now-or-later effects")]
         [Xunit.TraitAttribute("Description", "Queued damage is not applied during planning")]
@@ -287,7 +147,7 @@ namespace DuelCore.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Queued damage is not applied during planning", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 30
+#line 9
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -297,14 +157,45 @@ namespace DuelCore.Tests.Features
             else
             {
                 await this.ScenarioStartAsync();
-#line 5
+#line 6
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 31
+#line 10
     await testRunner.GivenAsync("Alice plays Strike on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 32
+#line 11
     await testRunner.ThenAsync("Bob still has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [Xunit.SkippableFactAttribute(DisplayName="Queued block is not applied during planning")]
+        [Xunit.TraitAttribute("FeatureTitle", "Now-or-later effects")]
+        [Xunit.TraitAttribute("Description", "Queued block is not applied during planning")]
+        public async global::System.Threading.Tasks.Task QueuedBlockIsNotAppliedDuringPlanning()
+        {
+            string[] tagsOfScenario = ((string[])(null));
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Queued block is not applied during planning", null, tagsOfScenario, argumentsOfScenario, featureTags);
+#line 13
+  this.ScenarioInitialize(scenarioInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                testRunner.SkipScenario();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 14
+    await testRunner.GivenAsync("Alice plays Defend on herself", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 15
+    await testRunner.ThenAsync("Alice has 0 block", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();
@@ -318,7 +209,7 @@ namespace DuelCore.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Queued numbers are calculated at resolution - Inflame then Strike", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 34
+#line 17
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -328,19 +219,19 @@ namespace DuelCore.Tests.Features
             else
             {
                 await this.ScenarioStartAsync();
-#line 5
+#line 6
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 35
+#line 18
     await testRunner.GivenAsync("Alice plays Inflame on herself", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 36
+#line 19
     await testRunner.AndAsync("Alice plays Strike on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 37
+#line 20
     await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 38
+#line 21
     await testRunner.ThenAsync("Bob has 72 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
@@ -355,7 +246,7 @@ namespace DuelCore.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Body Slam uses the block gained this turn", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 40
+#line 23
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -365,37 +256,37 @@ namespace DuelCore.Tests.Features
             else
             {
                 await this.ScenarioStartAsync();
-#line 5
+#line 6
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 41
+#line 24
     await testRunner.GivenAsync("Alice plays Body Slam on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 42
+#line 25
     await testRunner.AndAsync("Alice plays Defend on herself", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 43
+#line 26
     await testRunner.AndAsync("Alice plays Defend on herself", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 44
+#line 27
     await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 45
+#line 28
     await testRunner.ThenAsync("Bob has 70 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();
         }
         
-        [Xunit.SkippableFactAttribute(DisplayName="Exhausted cards leave the hand immediately")]
+        [Xunit.SkippableFactAttribute(DisplayName="Body Slam with no block deals no damage")]
         [Xunit.TraitAttribute("FeatureTitle", "Now-or-later effects")]
-        [Xunit.TraitAttribute("Description", "Exhausted cards leave the hand immediately")]
-        public async global::System.Threading.Tasks.Task ExhaustedCardsLeaveTheHandImmediately()
+        [Xunit.TraitAttribute("Description", "Body Slam with no block deals no damage")]
+        public async global::System.Threading.Tasks.Task BodySlamWithNoBlockDealsNoDamage()
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Exhausted cards leave the hand immediately", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 47
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Body Slam with no block deals no damage", null, tagsOfScenario, argumentsOfScenario, featureTags);
+#line 30
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -405,20 +296,54 @@ namespace DuelCore.Tests.Features
             else
             {
                 await this.ScenarioStartAsync();
-#line 5
+#line 6
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 48
-    await testRunner.GivenAsync("Alice has 5 cards in hand", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line 31
+    await testRunner.GivenAsync("Alice plays Body Slam on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 49
-    await testRunner.WhenAsync("Alice plays True Grit", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line 32
+    await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 50
-    await testRunner.ThenAsync("Alice has 1 card in her exhaust pile immediately", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line 33
+    await testRunner.ThenAsync("Bob has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
-#line 51
-    await testRunner.AndAsync("Alice has 3 cards in hand immediately", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [Xunit.SkippableFactAttribute(DisplayName="Offering costs HP at resolution, not at play time")]
+        [Xunit.TraitAttribute("FeatureTitle", "Now-or-later effects")]
+        [Xunit.TraitAttribute("Description", "Offering costs HP at resolution, not at play time")]
+        public async global::System.Threading.Tasks.Task OfferingCostsHPAtResolutionNotAtPlayTime()
+        {
+            string[] tagsOfScenario = ((string[])(null));
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Offering costs HP at resolution, not at play time", null, tagsOfScenario, argumentsOfScenario, featureTags);
+#line 35
+  this.ScenarioInitialize(scenarioInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                testRunner.SkipScenario();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 36
+    await testRunner.GivenAsync("Alice plays Offering", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 37
+    await testRunner.ThenAsync("Alice has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 38
+    await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 39
+    await testRunner.ThenAsync("Alice has 74 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();

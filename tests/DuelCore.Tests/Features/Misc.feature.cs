@@ -136,14 +136,14 @@ namespace DuelCore.Tests.Features
             await this.TestTearDownAsync();
         }
         
-        [Xunit.SkippableFactAttribute(DisplayName="Cards that read intent treat the opponent as attacking")]
+        [Xunit.SkippableFactAttribute(DisplayName="A potion\'s effect takes its place in the chain at the moment it was used")]
         [Xunit.TraitAttribute("FeatureTitle", "Special cases")]
-        [Xunit.TraitAttribute("Description", "Cards that read intent treat the opponent as attacking")]
-        public async global::System.Threading.Tasks.Task CardsThatReadIntentTreatTheOpponentAsAttacking()
+        [Xunit.TraitAttribute("Description", "A potion\'s effect takes its place in the chain at the moment it was used")]
+        public async global::System.Threading.Tasks.Task APotionsEffectTakesItsPlaceInTheChainAtTheMomentItWasUsed()
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Cards that read intent treat the opponent as attacking", null, tagsOfScenario, argumentsOfScenario, featureTags);
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A potion\'s effect takes its place in the chain at the moment it was used", null, tagsOfScenario, argumentsOfScenario, featureTags);
 #line 5
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
@@ -157,53 +157,19 @@ namespace DuelCore.Tests.Features
 #line 2
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 7
-    await testRunner.GivenAsync("Alice plays Spot Weakness on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
-#line hidden
-#line 8
-    await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
-#line hidden
-#line 9
-    await testRunner.ThenAsync("Alice has Strength 3", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
-#line hidden
-            }
-            await this.ScenarioCleanupAsync();
-        }
-        
-        [Xunit.SkippableFactAttribute(DisplayName="A potion\'s effect takes its place in the chain at the moment it was used")]
-        [Xunit.TraitAttribute("FeatureTitle", "Special cases")]
-        [Xunit.TraitAttribute("Description", "A potion\'s effect takes its place in the chain at the moment it was used")]
-        public async global::System.Threading.Tasks.Task APotionsEffectTakesItsPlaceInTheChainAtTheMomentItWasUsed()
-        {
-            string[] tagsOfScenario = ((string[])(null));
-            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A potion\'s effect takes its place in the chain at the moment it was used", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 11
-  this.ScenarioInitialize(scenarioInfo);
-#line hidden
-            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
-            {
-                testRunner.SkipScenario();
-            }
-            else
-            {
-                await this.ScenarioStartAsync();
-#line 2
-  await this.FeatureBackgroundAsync();
-#line hidden
-#line 12
+#line 6
     await testRunner.GivenAsync("Alice plays Strike on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 13
+#line 7
     await testRunner.AndAsync("Alice uses Fire Potion on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 14
+#line 8
     await testRunner.AndAsync("Alice plays Strike on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 15
+#line 9
     await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 17
+#line 11
     await testRunner.ThenAsync("Bob has 48 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
@@ -218,7 +184,7 @@ namespace DuelCore.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A Vulnerable potion boosts only later hits", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 19
+#line 13
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -231,19 +197,19 @@ namespace DuelCore.Tests.Features
 #line 2
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 20
+#line 14
     await testRunner.GivenAsync("Alice plays Strike on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 21
+#line 15
     await testRunner.AndAsync("Alice uses Vulnerable Potion on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 22
+#line 16
     await testRunner.AndAsync("Alice plays Strike on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 23
+#line 17
     await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 25
+#line 19
     await testRunner.ThenAsync("Bob has 65 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
@@ -258,7 +224,7 @@ namespace DuelCore.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Strength lowers and increases damage", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 27
+#line 21
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -271,19 +237,19 @@ namespace DuelCore.Tests.Features
 #line 2
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 28
+#line 22
     await testRunner.GivenAsync("Alice plays Inflame on herself", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 29
+#line 23
     await testRunner.AndAsync("Alice plays Inflame on herself", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 30
+#line 24
     await testRunner.AndAsync("Alice plays Strike on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 31
+#line 25
     await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 32
+#line 26
     await testRunner.ThenAsync("Bob has 70 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
@@ -298,7 +264,7 @@ namespace DuelCore.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Damage never goes below zero", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 34
+#line 28
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -311,16 +277,16 @@ namespace DuelCore.Tests.Features
 #line 2
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 35
+#line 29
     await testRunner.GivenAsync("Alice has Strength -10", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 36
+#line 30
     await testRunner.AndAsync("Alice plays Strike on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 37
+#line 31
     await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 38
+#line 32
     await testRunner.ThenAsync("Bob has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
@@ -335,6 +301,43 @@ namespace DuelCore.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Same inputs always give the same state hash", null, tagsOfScenario, argumentsOfScenario, featureTags);
+#line 34
+  this.ScenarioInitialize(scenarioInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                testRunner.SkipScenario();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 2
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 35
+    await testRunner.GivenAsync("Alice plays Strike on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 36
+    await testRunner.AndAsync("Bob plays Defend on himself", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 37
+    await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 38
+    await testRunner.ThenAsync("replaying the same plays on a fresh duel gives the same state hash", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [Xunit.SkippableFactAttribute(DisplayName="Different plays give a different state hash")]
+        [Xunit.TraitAttribute("FeatureTitle", "Special cases")]
+        [Xunit.TraitAttribute("Description", "Different plays give a different state hash")]
+        public async global::System.Threading.Tasks.Task DifferentPlaysGiveADifferentStateHash()
+        {
+            string[] tagsOfScenario = ((string[])(null));
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Different plays give a different state hash", null, tagsOfScenario, argumentsOfScenario, featureTags);
 #line 40
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
@@ -352,46 +355,9 @@ namespace DuelCore.Tests.Features
     await testRunner.GivenAsync("Alice plays Strike on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
 #line 42
-    await testRunner.AndAsync("Bob plays Defend on himself", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+    await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
 #line 43
-    await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
-#line hidden
-#line 44
-    await testRunner.ThenAsync("replaying the same plays on a fresh duel gives the same state hash", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
-#line hidden
-            }
-            await this.ScenarioCleanupAsync();
-        }
-        
-        [Xunit.SkippableFactAttribute(DisplayName="Different plays give a different state hash")]
-        [Xunit.TraitAttribute("FeatureTitle", "Special cases")]
-        [Xunit.TraitAttribute("Description", "Different plays give a different state hash")]
-        public async global::System.Threading.Tasks.Task DifferentPlaysGiveADifferentStateHash()
-        {
-            string[] tagsOfScenario = ((string[])(null));
-            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Different plays give a different state hash", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 46
-  this.ScenarioInitialize(scenarioInfo);
-#line hidden
-            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
-            {
-                testRunner.SkipScenario();
-            }
-            else
-            {
-                await this.ScenarioStartAsync();
-#line 2
-  await this.FeatureBackgroundAsync();
-#line hidden
-#line 47
-    await testRunner.GivenAsync("Alice plays Strike on Bob", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
-#line hidden
-#line 48
-    await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
-#line hidden
-#line 49
     await testRunner.ThenAsync("replaying different plays on a fresh duel gives a different state hash", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }

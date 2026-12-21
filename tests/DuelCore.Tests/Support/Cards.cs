@@ -13,9 +13,8 @@ public sealed record DamageEqualToOwnBlock() : Effect;                 // Body S
 public sealed record GainBlock(int Amount) : Effect;
 public sealed record ApplyPower(string Power, int Stacks, bool OnSelf) : Effect;
 public sealed record LoseHp(int Amount) : Effect;                       // self HP loss, bypasses block
-public sealed record Draw(int Count) : Effect;                          // "now" effect
-public sealed record GainEnergy(int Amount) : Effect;                   // "now" effect
-public sealed record ExhaustFromHand(int Count) : Effect;               // "now" effect
+public sealed record Draw(int Count) : Effect;                          // "now" effect, ignored by the engine
+public sealed record GainEnergy(int Amount) : Effect;                   // "now" effect, ignored by the engine
 public sealed record GainStrengthIfOpponentIntendsAttack(int Amount) : Effect;
 
 public sealed record CardSpec(string Name, int Cost, Target DefaultTarget, params Effect[] Effects);
@@ -36,9 +35,6 @@ public static class Cards
         ["Trip"] = new("Trip", 0, Target.Opponent, new ApplyPower("Vulnerable", 2, false)),
         ["Deadly Poison"] = new("Deadly Poison", 1, Target.Opponent, new ApplyPower("Poison", 5, false)),
         ["Offering"] = new("Offering", 0, Target.Self, new LoseHp(6), new GainEnergy(2), new Draw(3)),
-        ["Pommel Strike"] = new("Pommel Strike", 1, Target.Opponent, new Damage(9), new Draw(1)),
-        ["Adrenaline"] = new("Adrenaline", 0, Target.Self, new GainEnergy(1), new Draw(2)),
-        ["True Grit"] = new("True Grit", 1, Target.Self, new GainBlock(7), new ExhaustFromHand(1)),
         ["Body Slam"] = new("Body Slam", 1, Target.Opponent, new DamageEqualToOwnBlock()),
         ["Spot Weakness"] = new("Spot Weakness", 1, Target.Opponent, new GainStrengthIfOpponentIntendsAttack(3)),
         ["Area attack 5"] = new("Area attack 5", 1, Target.OpponentSide, new AreaDamage(5)),

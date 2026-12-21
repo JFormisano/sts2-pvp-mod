@@ -11,4 +11,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.*" />
     <PackageReference Include="Reqnroll.xUnit" Version="2.*" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DuelCore\DuelCore.csproj" />
+  </ItemGroup>
 </Project>

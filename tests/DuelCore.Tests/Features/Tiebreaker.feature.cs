@@ -172,14 +172,14 @@ namespace DuelCore.Tests.Features
             await this.ScenarioCleanupAsync();
         }
         
-        [Xunit.SkippableFactAttribute(DisplayName="Tiebreaker players start at max HP")]
+        [Xunit.SkippableFactAttribute(DisplayName="With nobody playing anything both players are at max HP and the match is a draw")]
         [Xunit.TraitAttribute("FeatureTitle", "Act 3 tiebreaker")]
-        [Xunit.TraitAttribute("Description", "Tiebreaker players start at max HP")]
-        public async global::System.Threading.Tasks.Task TiebreakerPlayersStartAtMaxHP()
+        [Xunit.TraitAttribute("Description", "With nobody playing anything both players are at max HP and the match is a draw")]
+        public async global::System.Threading.Tasks.Task WithNobodyPlayingAnythingBothPlayersAreAtMaxHPAndTheMatchIsADraw()
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Tiebreaker players start at max HP", null, tagsOfScenario, argumentsOfScenario, featureTags);
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("With nobody playing anything both players are at max HP and the match is a draw", null, tagsOfScenario, argumentsOfScenario, featureTags);
 #line 14
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
@@ -194,10 +194,16 @@ namespace DuelCore.Tests.Features
     await testRunner.GivenAsync("an Act 3 tiebreaker between Alice and Bob, each with 80 max HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
 #line 16
-    await testRunner.ThenAsync("Alice has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+    await testRunner.WhenAsync("the tiebreaker turn resolves", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
 #line 17
+    await testRunner.ThenAsync("Alice has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 18
     await testRunner.AndAsync("Bob has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 19
+    await testRunner.AndAsync("the match is a draw", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();
@@ -211,7 +217,7 @@ namespace DuelCore.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Equal HP after the tiebreaker is a match draw", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 19
+#line 21
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -221,19 +227,19 @@ namespace DuelCore.Tests.Features
             else
             {
                 await this.ScenarioStartAsync();
-#line 20
+#line 22
     await testRunner.GivenAsync("an Act 3 tiebreaker between Alice and Bob, each with 80 max HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 21
+#line 23
     await testRunner.AndAsync("Alice\'s deck is 5 Strikes", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 22
+#line 24
     await testRunner.AndAsync("Bob\'s deck is 5 Strikes", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 23
+#line 25
     await testRunner.WhenAsync("the tiebreaker turn resolves", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 24
+#line 26
     await testRunner.ThenAsync("the match is a draw", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
@@ -248,7 +254,7 @@ namespace DuelCore.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Both players dying in the tiebreaker is a match draw", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 26
+#line 28
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -258,19 +264,19 @@ namespace DuelCore.Tests.Features
             else
             {
                 await this.ScenarioStartAsync();
-#line 27
+#line 29
     await testRunner.GivenAsync("an Act 3 tiebreaker between Alice and Bob, each with 20 max HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 28
+#line 30
     await testRunner.AndAsync("Alice\'s deck is 5 Strikes", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 29
+#line 31
     await testRunner.AndAsync("Bob\'s deck is 5 Strikes", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 30
+#line 32
     await testRunner.WhenAsync("the tiebreaker turn resolves", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 31
+#line 33
     await testRunner.ThenAsync("the match is a draw", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
@@ -285,7 +291,7 @@ namespace DuelCore.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Killing the opponent in the tiebreaker wins the match", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 33
+#line 35
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -295,19 +301,19 @@ namespace DuelCore.Tests.Features
             else
             {
                 await this.ScenarioStartAsync();
-#line 34
+#line 36
     await testRunner.GivenAsync("an Act 3 tiebreaker between Alice and Bob, each with 20 max HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 35
+#line 37
     await testRunner.AndAsync("Alice\'s deck is 5 Strikes", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 36
+#line 38
     await testRunner.AndAsync("Bob\'s deck is 1 Strike", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 37
+#line 39
     await testRunner.WhenAsync("the tiebreaker turn resolves", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 38
+#line 40
     await testRunner.ThenAsync("Alice wins the match", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }

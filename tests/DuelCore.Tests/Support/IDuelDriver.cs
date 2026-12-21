@@ -2,7 +2,7 @@ namespace DuelCore.Tests.Support;
 
 public enum Outcome { InProgress, AWins, BWins, Draw }
 
-public sealed record DuelSetup(int MaxHpA = 80, int MaxHpB = 80, int Energy = 99, int HandSize = 5, int DrawPileSize = 10);
+public sealed record DuelSetup(int MaxHpA = 80, int MaxHpB = 80);
 
 /// <summary>
 /// The only seam between the tests and DuelCore. Everything the tests ask of the engine goes through
@@ -13,8 +13,6 @@ public interface IDuelDriver
     void Start(DuelSetup setup);
     void SetHp(Who w, int hp);
     void SetTurn(int turn);
-    void SetEnergy(Who w, int energy);
-    void SetPiles(Who w, int hand, int draw);
     void SetOsty(Who w, int hp);
     void SetPower(Who w, string power, int stacks);
 
@@ -30,9 +28,6 @@ public interface IDuelDriver
     int Hp(Who w);
     int Block(Who w);
     int Power(Who w, string power);
-    int Energy(Who w);
-    int HandCount(Who w);
-    int ExhaustCount(Who w);
     int? OstyHp(Who w);          // null when there is no Osty (or it is dead)
     int Turn { get; }
     Outcome Outcome { get; }

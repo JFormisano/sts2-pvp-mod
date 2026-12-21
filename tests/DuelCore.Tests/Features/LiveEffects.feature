@@ -1,35 +1,18 @@
 Feature: Now-or-later effects
-  Effects on your own hand, deck and energy happen when you play the card.
   Effects on the board are queued and calculated when they resolve.
+  (Effects on your own hand, deck and energy are applied by the game at play time and are covered by the
+  NowLaterClassification unit tests, because the engine never sees them.)
 
   Background:
     Given a duel between Alice and Bob, each with 80 max HP
 
-  Scenario: Draw happens immediately during planning
-    Given Alice has 5 cards in hand and 10 in her draw pile
-    When Alice plays Pommel Strike on Bob
-    Then Alice has 5 cards in hand immediately
-    And Bob still has 80 HP
-
-  Scenario: Energy gain happens immediately during planning
-    Given Alice has 3 energy
-    When Alice plays Adrenaline
-    Then Alice has 4 energy immediately
-
-  Scenario: Playing a card costs energy immediately
-    Given Alice has 3 energy
-    When Alice plays Strike on Bob
-    Then Alice has 2 energy immediately
-
-  Scenario: A card that costs more energy than Alice has cannot be played
-    Given Alice has 1 energy
-    When Alice tries to play Bludgeon on Bob
-    Then the play is rejected
-    And Alice has 1 energy immediately
-
   Scenario: Queued damage is not applied during planning
     Given Alice plays Strike on Bob
     Then Bob still has 80 HP
+
+  Scenario: Queued block is not applied during planning
+    Given Alice plays Defend on herself
+    Then Alice has 0 block
 
   Scenario: Queued numbers are calculated at resolution - Inflame then Strike
     Given Alice plays Inflame on herself
@@ -44,8 +27,13 @@ Feature: Now-or-later effects
     When both players end turn
     Then Bob has 70 HP
 
-  Scenario: Exhausted cards leave the hand immediately
-    Given Alice has 5 cards in hand
-    When Alice plays True Grit
-    Then Alice has 1 card in her exhaust pile immediately
-    And Alice has 3 cards in hand immediately
+  Scenario: Body Slam with no block deals no damage
+    Given Alice plays Body Slam on Bob
+    When both players end turn
+    Then Bob has 80 HP
+
+  Scenario: Offering costs HP at resolution, not at play time
+    Given Alice plays Offering
+    Then Alice has 80 HP
+    When both players end turn
+    Then Alice has 74 HP

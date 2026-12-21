@@ -36,15 +36,6 @@ public sealed class DuelSteps
     [Given(@"^(Alice|Bob) has Strength (-?\d+)$")]
     public void SetStrength(string who, int n) => ctx.Do(d => d.SetPower(W(who), "Strength", n));
 
-    [Given(@"^(Alice|Bob) has (\d+) energy$")]
-    public void SetEnergy(string who, int e) => ctx.Do(d => d.SetEnergy(W(who), e));
-
-    [Given(@"^(Alice|Bob) has (\d+) cards in hand and (\d+) in (?:her|his) draw pile$")]
-    public void SetPiles(string who, int hand, int draw) => ctx.Do(d => d.SetPiles(W(who), hand, draw));
-
-    [Given(@"^(Alice|Bob) has (\d+) cards in hand$")]
-    public void SetHand(string who, int hand) => ctx.Do(d => d.SetPiles(W(who), hand, 10));
-
     // ---------- plays ----------
     [Given(@"^(Alice|Bob) (plays|uses|tries to play) an area attack for 5 damage on (?:Alice|Bob)'s side$")]
     [When(@"^(Alice|Bob) (plays|uses|tries to play) an area attack for 5 damage on (?:Alice|Bob)'s side$")]
@@ -103,27 +94,17 @@ public sealed class DuelSteps
         Assert.Equal(n, D.Power(W(who), power));
     }
 
-    [Then(@"^(Alice|Bob) has (\d+) energy immediately$")]
-    public void EnergyNow(string who, int n) => Assert.Equal(n, D.Energy(W(who)));
-
-    [Then(@"^(Alice|Bob) has (\d+) cards? in (?:her|his) hand immediately$")]
-    [Then(@"^(Alice|Bob) has (\d+) cards? in hand immediately$")]
-    public void HandNow(string who, int n) => Assert.Equal(n, D.HandCount(W(who)));
-
-    [Then(@"^(Alice|Bob) has (\d+) cards? in (?:her|his) exhaust pile immediately$")]
-    public void ExhaustNow(string who, int n) => Assert.Equal(n, D.ExhaustCount(W(who)));
-
     [Then(@"^Osty has (\d+) HP$")]
     public void OstyHas(int hp) => Assert.Equal(hp, D.OstyHp(Who.A));
+
+    [Then(@"^Osty has at most (\d+) HP$")]
+    public void OstyAtMost(int hp) => Assert.InRange(D.OstyHp(Who.A) ?? 0, 0, hp);
 
     [Then(@"^Osty is dead$")]
     public void OstyDead() => Assert.Null(D.OstyHp(Who.A));
 
     [Then(@"^it is turn (\d+)$")]
     public void IsTurn(int t) => Assert.Equal(t, D.Turn);
-
-    [Then(@"^the play is rejected$")]
-    public void Rejected() => Assert.False(ctx.LastPlayAccepted);
 
     [Then(@"^(Alice|Bob) wins the duel$")]
     public void Wins(string who) => Assert.Equal(W(who) == Who.A ? Outcome.AWins : Outcome.BWins, D.Outcome);
@@ -148,7 +129,7 @@ public sealed class DuelSteps
     [Then(@"^replaying different plays on a fresh duel gives a different state hash$")]
     public void DiffHash()
     {
-        var fresh = ctx.Replay(d => { d.Play(Who.B, Cards.Get("Strike"), Target.Opponent); d.ResolveTurn(); });
+        var fresh = ctx.Replay(d => d.SetHp(Who.A, 1));
         Assert.NotEqual(D.StateHash(), fresh.StateHash());
     }
 

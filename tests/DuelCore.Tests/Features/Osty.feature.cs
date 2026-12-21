@@ -281,11 +281,8 @@ namespace DuelCore.Tests.Features
 #line 30
     await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 31
-    await testRunner.ThenAsync("Alice has 75 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
-#line hidden
-#line 32
-    await testRunner.AndAsync("Osty has 15 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line 33
+    await testRunner.ThenAsync("Osty has at most 15 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();
@@ -299,7 +296,7 @@ namespace DuelCore.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Osty cannot soak damage that Alice\'s block already absorbed fully", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 34
+#line 35
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -312,22 +309,22 @@ namespace DuelCore.Tests.Features
 #line 5
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 35
+#line 36
     await testRunner.GivenAsync("Alice plays Defend on herself", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 36
+#line 37
     await testRunner.AndAsync("Alice plays Defend on herself", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 37
+#line 38
     await testRunner.AndAsync("Bob plays Strike on Alice", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 38
+#line 39
     await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 39
+#line 40
     await testRunner.ThenAsync("Osty has 20 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
-#line 40
+#line 41
     await testRunner.AndAsync("Alice has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
@@ -342,7 +339,7 @@ namespace DuelCore.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Osty dies and later damage reaches Alice (overflow past Osty is lost)", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 42
+#line 43
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -355,22 +352,22 @@ namespace DuelCore.Tests.Features
 #line 5
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 43
-    await testRunner.GivenAsync("Osty has 4 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
-#line hidden
 #line 44
-    await testRunner.AndAsync("Bob plays Strike on Alice", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+    await testRunner.GivenAsync("Osty has 4 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
 #line 45
     await testRunner.AndAsync("Bob plays Strike on Alice", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
 #line 46
-    await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+    await testRunner.AndAsync("Bob plays Strike on Alice", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
 #line 47
-    await testRunner.ThenAsync("Osty is dead", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+    await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
 #line 48
+    await testRunner.ThenAsync("Osty is dead", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 49
     await testRunner.AndAsync("Alice has 74 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }

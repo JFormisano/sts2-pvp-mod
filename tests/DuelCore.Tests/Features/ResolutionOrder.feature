@@ -8,13 +8,15 @@ Feature: Duel turn resolution order
 
   Scenario: Block is applied before any attack lands
     Given Alice plays Defend on herself
+    And Alice plays Defend on herself
     And Bob plays Strike on Alice
     When both players end turn
     Then Alice has 80 HP
-    And Alice has 0 block
+    And Alice has 4 block
 
   Scenario: Block is applied before attacks even when played after the attack
     Given Bob plays Strike on Alice
+    And Alice plays Defend on herself
     And Alice plays Defend on herself
     When both players end turn
     Then Alice has 80 HP
@@ -23,7 +25,7 @@ Feature: Duel turn resolution order
     Given Alice plays Defend on herself
     And Bob plays Bludgeon on Alice
     When both players end turn
-    Then Alice has 63 HP
+    Then Alice has 53 HP
 
   Scenario: Self powers are applied before attack chains
     Given Alice plays Inflame on herself
