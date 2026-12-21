@@ -113,6 +113,8 @@ public class CardModifierTests
         d.State[0].Hp = 5;
         d.ResolveTurn(Relics("LIZARD_TAIL"), P(Card(PlayTraits.None, new Damage(50))));
         Assert.Equal(40, d.State[0].Hp);
+        Assert.True(d.State[0].LizardTailUsed);
+        Assert.False(d.State[1].LizardTailUsed);
         Assert.Equal(DuelOutcome.Ongoing, d.Outcome);
         Assert.Empty(RelicTriggers.For(new[] { "LIZARD_TAIL" }, 1, _ => -1));
     }
@@ -139,14 +141,29 @@ public class CardModifierTests
         foreach (var expected in new[] { 5, 10 }) { d.BeginTurn(); d.ResolveTurn(P(defend), None); Assert.Equal(expected, d.State[0].Block); }
     }
 
-    [Fact]
-    public void Undying_Sigil_stops_the_attacks_of_a_doomed_opponent()
+    [Theory]
+    [InlineData(30, 65)]    // doomed: half damage
+    [InlineData(29, 50)]    // not quite: full damage
+    public void Undying_Sigil_halves_a_doomed_opponents_attacks(int doom, int hp)
     {
         var d = New();
-        d.State[1].Hp = 10;
-        var plays = Relics("UNDYING_SIGIL"); plays.Add(Card(PlayTraits.None, Foe(Powers.Doom, 10)));
+        d.State[1].Hp = 30;
+        var plays = Relics("UNDYING_SIGIL"); plays.Add(Card(PlayTraits.None, Foe(Powers.Doom, doom)));
         d.ResolveTurn(plays, P(Card(PlayTraits.None, new Damage(30))));
-        Assert.Equal(80, d.State[0].Hp);
-        Assert.Equal(DuelOutcome.Player0Wins, d.Outcome);
+        Assert.Equal(hp, d.State[0].Hp);
     }
+
+    [Fact]
+    public void Belt_Buckles_own_Dexterity_is_not_recorded_twice()
+    {
+        var dex = new GameCommand(CommandKind.ApplyPower, 2, Target: CommandTarget.Self, PowerId: "DexterityPower");
+        Assert.Empty(CommandFilters.WithoutBeltBuckle("FIRE_POTION", new[] { dex }, true, 0));
+        Assert.Single(CommandFilters.WithoutBeltBuckle("FIRE_POTION", new[] { dex }, true, 1));
+        Assert.Single(CommandFilters.WithoutBeltBuckle("DEXTERITY_POTION", new[] { dex, dex }, true, 0));
+    }
+
+    [Fact]
+    public void Relics_recorded_outside_a_play_are_not_also_modelled()
+        => Assert.All(OutsidePlayTriggers.Relics, name => Assert.False(RelicTriggers.Covers(
+            string.Concat(name.Select((c, i) => i > 0 && char.IsUpper(c) ? "_" + c : c.ToString())).ToUpperInvariant())));
 }

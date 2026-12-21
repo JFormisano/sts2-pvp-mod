@@ -47,16 +47,20 @@ Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or Not
 ### Kept in duels (Jacob, 2026-12-21: no bans)
 | Item | Duel rule |
 |---|---|
-| Lizard Tail | first death: back at half max HP, also when both would die. The game layer reports a used relic with a counter of -1 and must mark it used after the duel (not built) |
+| Lizard Tail | first death: back at half max HP, also when both would die. After a duel, the game side must read `State[me].LizardTailUsed` and mark the real relic used up (not built); a used relic is reported back with a counter of -1 |
 | Beating Remnant | at most 20 HP lost per duel turn; Doom still kills |
 | Pael's Legion | doubles the next card block, then ready again two turns later |
-| Undying Sigil | a doomed opponent's attacks don't land (PROPOSED, awaiting Jacob; base game moves their Doom to before they act) |
+| Undying Sigil | as in the base game (Jacob, 2026-12-21): a doomed opponent's powered attacks on you, not on Osty, do half damage, before block; Doom still kills at end of turn. "Doomed" counts the Doom you apply that turn |
 | Ambergris | heal works; the extra turn is not built (PROPOSED: after the next turn resolves, the drinker plays one turn alone; awaiting Jacob) |
 
 ### Still not built
 Ambergris's extra turn; orbs and what hangs off them (being built in the game layer on a branch from this one); Vicious (needs the game layer to draw when a card applies Vulnerable).
 
-The game layer also filters relic commands by card source; `DuelBridge.IsRecordingFor` accepts commands with no card source during a play.
+### Recording in the game
+- Recording is a stack, so a card that plays another card keeps both; plays join in the order they started.
+- Relics the engine models (`RelicTriggers`) are not recorded from the game. The one that fired inside a potion use, Belt Buckle, is filtered out.
+- Relics and card powers that can fire outside any play are recorded as their own play (`OutsidePlayTriggers`): The Abacus, Charon's Ashes, Forgotten Soul, Galactic Dust, Mini Regent, Regalite, Tingsha, Tough Bandages, and the exhaust, draw, generate and star powers. The class and hook names are unverified.
+- Snecko Eye needs nothing: its Confused and draw only touch your own hand.
 
 ## Orbs (Defect): game-free side
 The game keeps the orb queue, slots and Focus. The duel only receives what an orb does, as **Unpowered** damage and block with Focus already applied: no Strength, Dexterity, Weak, Vulnerable, Frail, Vigor or Thorns, and Osty does not soak it. Channels and evokes made by a card join that card's play; end-of-turn passives are one play with `TurnEnd` (`CardInfo.TurnEnd`), whose block protects this turn and whose damage is last in the chain. Plasma energy is a "now" effect the game applies.

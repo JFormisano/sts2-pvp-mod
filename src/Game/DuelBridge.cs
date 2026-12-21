@@ -30,23 +30,57 @@ public static class DuelBridge
     /// <summary>Network duels: completes once the handshake is done and the duel session is running. Turn 1 waits for it.</summary>
     public static Task? Connecting { get; internal set; }
 
-    // Commands issued by the card being played right now. Null outside a card play.
-    public static List<GameCommand>? Recording { get; internal set; }
-    public static CardModel? RecordingCard { get; internal set; }
-    /// <summary>Set while a potion is being used (potions issue commands with no card source).</summary>
-    public static PotionModel? RecordingPotion { get; internal set; }
+    /// <summary>One card, potion or relic/power hook whose commands are being recorded.</summary>
+    internal sealed class Frame
+    {
+        public List<GameCommand> Commands { get; } = new();
+        public CardModel? Card { get; init; }
+        public PotionModel? Potion { get; init; }
+    }
 
-    public static bool Active => Session != null && Local != null && Opponent != null && Session.Phase != AdapterPhase.Over;
+    // Cards can play other cards, so recording is a stack. Plays join the duel in the order they started.
+    private static readonly List<Frame> Open = new();
+    private static readonly List<Frame> Started = new();
+    private static readonly List<Play> Pending = new();
+
+    public static List<GameCommand>? Recording => Open.Count > 0 ? Open[^1].Commands : null;
     public static void Log(string msg) => ModEntry.Log.Info("[duel] " + msg);
+    public static bool Active => Session != null && Local != null && Opponent != null && Session.Phase != AdapterPhase.Over;
 
     public static bool IsRecordingFor(CardModel? card) =>
         // Relic and power hooks that fire during a card or potion have no card source; they belong to that play.
-        Recording != null && (card == null || ReferenceEquals(card, RecordingCard));
+        Open.Count > 0 && (card == null || Open.Any(f => ReferenceEquals(f.Card, card)));
 
-    /// <summary>Called when a card's OnPlay finished: turn what it issued into a DuelCore Play and queue it.</summary>
-    internal static void CommitRecording(CardModel card)
+    internal static Frame Begin(CardModel? card = null, PotionModel? potion = null)
     {
-        var title = card.Title;
+        var frame = new Frame { Card = card, Potion = potion };
+        Open.Add(frame);
+        Started.Add(frame);
+        return frame;
+    }
+
+    /// <summary>Called when the card, potion or hook finished. Once nothing is left open, everything recorded becomes plays.</summary>
+    internal static void End(Frame frame)
+    {
+        if (!Open.Remove(frame) || Open.Count > 0) return;
+        foreach (var f in Started)
+        {
+            if (f.Card is { } card) Commit(card.Id.Entry, string.IsNullOrEmpty(card.Title) ? card.Id.Entry : card.Title, Traits(card), f.Commands);
+            else if (f.Potion is { } potion)
+            {
+                var player = Local?.Player;
+                var cmds = player == null ? f.Commands : CommandFilters.WithoutBeltBuckle(potion.Id.Entry, f.Commands,
+                    player.Relics.Any(r => r.Id.Entry == "BELT_BUCKLE"), player.Potions.Count());
+                Commit(potion.Id.Entry, potion.Id.Entry, PlayTraits.Potion, cmds);
+            }
+            else if (f.Commands.Count > 0) Commit("TRIGGER", "Trigger", PlayTraits.Potion, f.Commands); // not a card: no per-card effects
+        }
+        Started.Clear();
+        Flush();
+    }
+
+    private static PlayTraits Traits(CardModel card)
+    {
         var traits = PlayTraits.None;
         if (card.Type == CardType.Attack) traits |= PlayTraits.Attack;
         if (card.IsUpgraded) traits |= PlayTraits.Upgraded;
@@ -56,20 +90,26 @@ public static class DuelBridge
         if (card.Tags.Contains(CardTag.Minion)) traits |= PlayTraits.Minion;
         if (card.Tags.Contains(CardTag.OstyAttack)) traits |= PlayTraits.OstyAttack;
         if (card.Tags.Contains(CardTag.Shiv)) traits |= PlayTraits.Shiv;
-        Commit(card.Id.Entry, string.IsNullOrEmpty(title) ? card.Id.Entry : title, traits);
+        return traits;
     }
 
-    /// <summary>Potions cost no energy and queue in the chain at the point they were used, exactly like a card.</summary>
-    internal static void CommitPotion(PotionModel potion) => Commit(potion.Id.Entry, potion.Id.Entry, PlayTraits.Potion);
-
-    private static void Commit(string id, string label, PlayTraits traits)
+    private static void Commit(string id, string label, PlayTraits traits, IReadOnlyList<GameCommand> cmds)
     {
-        var cmds = Recording; Recording = null; RecordingCard = null; RecordingPotion = null;
-        if (cmds == null || Session == null || Session.Phase != AdapterPhase.Planning) return;
         var mapped = Mapper.Map(new CardInfo(id, label, cmds, Traits: traits));
         foreach (var w in mapped.Warnings) Log("mapper: " + w);
-        Session.AddPlay(mapped.Play);
-        Log($"queued {mapped.Play.Label}: {string.Join(", ", mapped.Play.Effects)}");
+        Pending.Add(mapped.Play);
+    }
+
+    /// <summary>Adds recorded plays to the duel. Triggers that fire before planning opens (a turn-start shuffle) wait for it.</summary>
+    private static void Flush()
+    {
+        if (Session == null || Session.Phase != AdapterPhase.Planning || Pending.Count == 0) return;
+        foreach (var play in Pending)
+        {
+            Session.AddPlay(play);
+            Log($"queued {play.Label}: {string.Join(", ", play.Effects)}");
+        }
+        Pending.Clear();
         _ = StateSync.ApplyPreviewAsync();
     }
 
@@ -129,6 +169,7 @@ public static class DuelBridge
             }
             await StateSync.ApplyPreviewAsync();
         }
+        Flush();
         if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
     }
 

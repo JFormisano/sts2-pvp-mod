@@ -142,23 +142,23 @@ internal static class RecordHealPatch
 [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnPlayWrapper))]
 internal static class CardPlayPatch
 {
-    static void Prefix(CardModel __instance)
+    static void Prefix(CardModel __instance, out DuelBridge.Frame? __state)
     {
-        if (!DuelBridge.Active || __instance.Owner?.Creature != DuelBridge.Local) return;
-        DuelBridge.Recording = new List<GameCommand>();
-        DuelBridge.RecordingCard = __instance;
+        __state = DuelBridge.Active && __instance.Owner?.Creature == DuelBridge.Local ? DuelBridge.Begin(card: __instance) : null;
     }
 
-    static void Postfix(CardModel __instance, ref Task __result)
+    static void Postfix(DuelBridge.Frame? __state, ref Task __result)
     {
-        if (!ReferenceEquals(__instance, DuelBridge.RecordingCard)) return;
-        __result = Finish(__instance, __result);
+        if (__state != null) __result = Recorder.Finish(__state, __result);
     }
+}
 
-    private static async Task Finish(CardModel card, Task inner)
+internal static class Recorder
+{
+    public static async Task Finish(DuelBridge.Frame frame, Task inner)
     {
         try { await inner; }
-        finally { DuelBridge.CommitRecording(card); }
+        finally { DuelBridge.End(frame); }
     }
 }
 
@@ -209,22 +209,43 @@ internal static class FrameHook
 [HarmonyPatch(typeof(PotionModel), nameof(PotionModel.OnUseWrapper))]
 internal static class PotionUsePatch
 {
-    static void Prefix(PotionModel __instance)
+    static void Prefix(PotionModel __instance, out DuelBridge.Frame? __state)
     {
-        if (!DuelBridge.Active || __instance.Owner?.Creature != DuelBridge.Local) return;
-        DuelBridge.Recording = new List<GameCommand>();
-        DuelBridge.RecordingPotion = __instance;
+        __state = DuelBridge.Active && __instance.Owner?.Creature == DuelBridge.Local ? DuelBridge.Begin(potion: __instance) : null;
     }
 
-    static void Postfix(PotionModel __instance, ref Task __result)
+    static void Postfix(DuelBridge.Frame? __state, ref Task __result)
     {
-        if (!ReferenceEquals(__instance, DuelBridge.RecordingPotion)) return;
-        __result = Finish(__instance, __result);
+        if (__state != null) __result = Recorder.Finish(__state, __result);
+    }
+}
+
+/// <summary>
+/// 3c. Relics and card powers that can fire outside any card or potion (an end-of-turn exhaust, a turn-start shuffle): their hooks
+/// are recorded as their own play. Inside a play they are already recorded with it.
+/// </summary>
+[HarmonyPatch]
+internal static class OutsidePlayTriggerPatch
+{
+    static IEnumerable<MethodBase> TargetMethods()
+    {
+        foreach (var name in OutsidePlayTriggers.Relics.Concat(OutsidePlayTriggers.Powers))
+        {
+            var type = AccessTools.TypeByName(name);
+            if (type == null) { ModEntry.Log.Error("[duel] no type " + name); continue; }
+            foreach (var m in AccessTools.GetDeclaredMethods(type).Where(m => m.Name.StartsWith("After") && m.ReturnType == typeof(Task)))
+                yield return m;
+        }
     }
 
-    private static async Task Finish(PotionModel potion, Task inner)
+    static void Prefix(object __instance, out DuelBridge.Frame? __state)
     {
-        try { await inner; }
-        finally { DuelBridge.CommitPotion(potion); }
+        var owner = __instance is RelicModel relic ? relic.Owner?.Creature : (__instance as PowerModel)?.Owner;
+        __state = DuelBridge.Active && DuelBridge.Recording == null && owner == DuelBridge.Local ? DuelBridge.Begin() : null;
+    }
+
+    static void Postfix(DuelBridge.Frame? __state, ref Task __result)
+    {
+        if (__state != null) __result = Recorder.Finish(__state, __result);
     }
 }
