@@ -35,4 +35,27 @@ public class OstyRowTests
         d.ResolveTurn(new[] { P("SPUR") }, new Play[0]);
         Assert.Equal(70, d.State[0].Hp);
     }
+
+    [Fact] public void Spur_adds_max_hp_then_heals_a_damaged_Osty_and_survives_clone_and_codec()
+    {
+        var d = new Duel(new Fighter(80), new Fighter(80)); d.BeginTurn();
+        d.ResolveTurn(new[] { P("BODYGUARD") }, new[] { P("NEUTRALIZE") });
+        Assert.Equal(2, d.State[0].OstyHp);
+        d.BeginTurn();
+        var spur = Sts2Pvp.GameAdapter.PlayCodec.FromItem(Sts2Pvp.GameAdapter.PlayCodec.ToItem(P("SPUR")));
+        Assert.Equal(P("SPUR").Effects, spur.Effects);
+        d.ResolveTurn(new[] { spur }, new Play[0]);
+        Assert.Equal(8, d.State[0].OstyHp);
+        Assert.Equal(8, d.State[0].OstyMaxHp);
+        Assert.Equal(8, d.State[0].Clone().OstyMaxHp);
+        Assert.Equal(80, d.State[0].Hp);
+    }
+
+    [Fact] public void Summon_after_Osty_dies_starts_from_the_new_amount()
+    {
+        var d = new Duel(new Fighter(80), new Fighter(80)); d.BeginTurn();
+        d.ResolveTurn(new[] { P("BODYGUARD") }, new[] { P("STRIKE_IRONCLAD") });
+        d.BeginTurn(); d.ResolveTurn(new[] { P("AFTERLIFE") }, new Play[0]);
+        Assert.Equal(6, d.State[0].OstyHp); Assert.Equal(6, d.State[0].OstyMaxHp);
+    }
 }

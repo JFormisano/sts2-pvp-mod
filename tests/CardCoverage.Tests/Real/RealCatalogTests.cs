@@ -14,10 +14,17 @@ public class RealCatalogTests
     readonly ITestOutputHelper log;
     public RealCatalogTests(ITestOutputHelper log) => this.log = log;
 
-    // Documented in docs/card-coverage.md: these powers are applied by the game itself, so the duel sees them as Now effects.
-    static readonly HashSet<string> PassThrough = new(StringComparer.OrdinalIgnoreCase)
-    { "EnergyNextTurnPower","DrawCardsNextTurnPower","StarNextTurnPower","RetainHandPower","NoDrawPower","ConfusedPower",
-      "AutomationPower","AccuracyPower","FocusPower","BiasedCognitionPower","BurstPower" };
+    // Own hand/deck/energy powers are "now" (agreed rule). The list is read from docs/card-coverage.md, not copied from CommandMapper.
+    static readonly HashSet<string> PassThrough = ReadPassThrough();
+    static HashSet<string> ReadPassThrough()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "docs", "card-coverage.md"))) dir = dir.Parent;
+        var doc = File.ReadAllText(Path.Combine(dir!.FullName, "docs", "card-coverage.md"));
+        var m = System.Text.RegularExpressions.Regex.Match(doc, @"Pass-through ""Now"" powers \(game applies, duel ignores\): ([^(]+?) \(");
+        if (!m.Success) throw new InvalidOperationException("Pass-through list not found in docs/card-coverage.md; re-derive it from the rules.");
+        return m.Groups[1].Value.Split(',').Select(x => x.Trim() + "Power").ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
     static bool IsNow(GameCommand c) => c.Kind == Cmd.Now || (c.Kind == Cmd.ApplyPower && c.Target == CommandTarget.Self && c.PowerId != null && PassThrough.Contains(c.PowerId));
 
     static (Timing, Phase) Expect(GameCommand c) => c.Kind switch
