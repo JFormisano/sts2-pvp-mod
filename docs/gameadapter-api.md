@@ -28,7 +28,7 @@ enum AdapterPhase { NotStarted, Planning, Handoff, WaitingForOpponent, TurnResol
 ```
 
 ### `HotSeatSession(Fighter p0, Fighter p1, DuelRules? rules)`
-`Start` gives `Planning` (player 0). `EndPlanning` gives `Handoff` (screen hidden). `ConfirmHandoff` gives `Planning` (player 1). `EndPlanning` resolves both turns: `TurnResolved` (or `Over`). `Continue` starts the next turn with player 0.
+`Start` gives `Planning` (player 0). `EndPlanning` gives `Handoff` (screen hidden). `ConfirmHandoff` gives `Planning` (player 1). `EndPlanning` resolves both turns: `TurnResolved` (or `Over`). `Continue` starts the next turn and goes to `Handoff` with `ActivePlayer` 0 (player 1 held the seat, so the screen is covered before player 0 plans); turn 1 opens straight in `Planning`.
 * Each planner gets a fresh 120 s window (`DuelRules.TurnTimerSeconds`). The clock runs only in `Planning`: it is paused during `Handoff` and `TurnResolved`. Expiry calls `EndPlanning` and keeps the queued plays.
 * `PendingPlays(viewer)` returns only the active planner's own plays, and nothing in `Handoff`. `Preview` is the preview opponent (DuelCore `OpponentPreview`) for the active player only.
 * Wrong-phase calls throw `InvalidOperationException`.
@@ -49,6 +49,7 @@ Enabled by the environment variable **`STS2PVP_DUEL`**: `1` is a single-machine 
 | `CombatManager.AfterCombatRoomLoaded` (prefix) | Injects `DuelOpponentMonster` into ModelDb, adds it on the enemy side in the first enemy's slot, removes the encounter's own enemies, creates the session. |
 | `CardModel.OnPlayWrapper` (prefix and postfix) | Starts a recording before the card's `OnPlay`; afterwards maps it to a `Play` and queues it. Energy, draw and moving the card still run in the game as normal. |
 | `CreatureCmd.Damage` (targets overload), `CreatureCmd.GainBlock`, `PowerCmd.Apply(PowerModel...)` (prefixes) | While a card is recording, record the command and skip it. |
+| `PotionModel.OnUseWrapper` (prefix and postfix) | Same recording for potions: free, queued in the chain at the point of use, label is the potion id. |
 | `Hook.AfterPlayerTurnStart` (postfix) | Begins the next DuelCore turn and shows its state. Turn 1 waits for the network connection. |
 | `SceneTree.ProcessFrame` | Per-frame clock tick and net pump; ends the turn when the 120 s timer expires. |
 
@@ -57,7 +58,7 @@ Enabled by the environment variable **`STS2PVP_DUEL`**: `1` is a single-machine 
 ## Status and known gaps
 * Verified: Core unit tests (mapper, codec, hot-seat flow, hidden plans, handoff clock pause, timer, two `NetDuelSession`s over loopback). The mod builds, loads in the real game (v0.111.1) and applies all patches without error.
 * **Not yet verified in an actual duel combat.** Setup (removing the encounter's enemies), proxy visuals, recording through real cards and `StateSync` still need the manual run in `docs/m2-verification.md` (tester PR).
-* Not intercepted: potions, `CreatureCmd.Heal`/`GainMaxHp`, Osty summon commands. Unmodelled effects pass through to the game and are overwritten by the next sync.
+* Not intercepted: `CreatureCmd.Heal`/`GainMaxHp`, Osty summon commands. Potions are intercepted like cards. Unmodelled effects pass through to the game and are overwritten by the next sync.
 * The game's own start-of-turn Poison, Doom and block clearing run too; the sync at turn start overwrites them with DuelCore's result (a lethal game-side Poison tick could kill you a moment before the sync).
 * The proxy shows the placeholder name "Big Dummy" and Defect visuals. No handoff cover UI yet (the bot duel needs none); `HotSeatSession` exposes `Handoff` for it.
 * A human second player on one screen needs a second hand and deck; M2 ships the bot and network opponents plus the hot-seat session logic.

@@ -95,7 +95,10 @@ public class HotSeatTests
         Assert.Equal(49, s.State[1].Hp); // Strike 6 into Defend 5
         Assert.Equal(50 - 0, s.State[0].Hp);
         s.Continue();
-        Assert.Equal(2, s.Turn); Assert.Equal(0, s.ActivePlayer); Assert.Equal(AdapterPhase.Planning, s.Phase);
+        Assert.Equal(2, s.Turn); Assert.Equal(0, s.ActivePlayer); Assert.Equal(AdapterPhase.Handoff, s.Phase);
+        Assert.Empty(s.PendingPlays(0)); Assert.Null(s.Preview);
+        s.ConfirmHandoff();
+        Assert.Equal(AdapterPhase.Planning, s.Phase);
     }
 
     [Fact]
@@ -182,6 +185,20 @@ public class ResolutionLogTests
         Assert.Equal(AdapterPhase.Handoff, s.Phase);
         s.ConfirmHandoff();
         Assert.Equal(TimeSpan.FromSeconds(120), s.TimeRemaining);
+    }
+}
+
+public class PotionTests
+{
+    [Fact]
+    public void Potion_maps_like_a_card_and_sits_in_play_order()
+    {
+        var m = new CommandMapper();
+        var potion = m.Map(new CardInfo("FIRE_POTION", "Fire Potion", new[] { new GameCommand(CommandKind.Damage, 20) })).Play;
+        var s = new HotSeatSession(new Fighter(50), new Fighter(50)); s.Start();
+        s.AddPlay(Cards.Strike()); s.AddPlay(potion);
+        Assert.Equal(new[] { "Strike", "Fire Potion" }, s.PendingPlays(0).Select(p => p.Label));
+        Assert.Equal(24, s.Preview!.Opponent.Hp);
     }
 }
 
