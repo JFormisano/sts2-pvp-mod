@@ -62,6 +62,14 @@ namespace Sts2Pvp.DuelCore
             for (int p = 0; p < 2; p++)
             {
                 var f = State[p];
+                int start = f.Get(Powers.Metallicize) + f.Get(Powers.Plating) + f.Get(Powers.BlockNextTurn);
+                if (start > 0) { f.Block += start; ev.Add(new DuelEvent(EventKind.GainBlock, p, start)); }
+                if (f.Get(Powers.Plating) > 0) f.Set(Powers.Plating, f.Get(Powers.Plating) - 1);
+                f.Set(Powers.BlockNextTurn, 0);
+            }
+            for (int p = 0; p < 2; p++)
+            {
+                var f = State[p];
                 int poison = f.Poison;
                 if (poison > 0)
                 {
@@ -70,6 +78,14 @@ namespace Sts2Pvp.DuelCore
                     f.Set(Powers.Poison, poison - 1);
                     ev.Add(new DuelEvent(EventKind.PoisonTick, p, dmg));
                 }
+            }
+            for (int p = 0; p < 2; p++)
+            {
+                var f = State[p];
+                int str = f.Get(Powers.DemonForm) + f.Get(Powers.Ritual);
+                if (str > 0) ApplyPowerTo(f, p, Powers.Strength, str, ev, Phase.None);
+                if (f.Get(Powers.WraithForm) > 0) ApplyPowerTo(f, p, Powers.Dexterity, -f.Get(Powers.WraithForm), ev, Phase.None);
+                if (f.Get(Powers.NoxiousFumes) > 0) ApplyPowerTo(State[1 - p], 1 - p, Powers.Poison, f.Get(Powers.NoxiousFumes), ev, Phase.None);
             }
             DeathCheck(ev);
             return Finish(ev);
@@ -137,14 +153,20 @@ namespace Sts2Pvp.DuelCore
         /// </summary>
         internal static void ResolveCore(DuelState s, DuelRules rules, IReadOnlyList<Play>[] plays, List<DuelEvent> ev, bool stopOnDeath, bool endOfTurn)
         {
+            // Step 0: self effects of turn-start triggers, so e.g. a relic's Dexterity counts for this turn's block.
+            for (int p = 0; p < 2; p++)
+                foreach (var play in plays[p].Where(x => x.TurnStart))
+                    foreach (var e in play.Effects.Where(x => x.Phase == Phase.SelfPower))
+                        ApplySelf(s[p], p, e, ev);
+
             // Step 1: block, both players (independent, so order between players is irrelevant).
             for (int p = 0; p < 2; p++)
                 foreach (var e in Flatten(plays[p], Phase.Block))
-                    if (e is GainBlock gb) ApplyBlock(s[p], p, gb.Amount, rules, ev);
+                    if (e is GainBlock gb) ApplyBlock(s[p], p, gb, rules, ev);
 
             // Step 2: self powers, self HP loss/heal, Osty summon, in play order.
             for (int p = 0; p < 2; p++)
-                foreach (var e in Flatten(plays[p], Phase.SelfPower))
+                foreach (var e in Flatten(plays[p].Where(x => !x.TurnStart).ToList(), Phase.SelfPower))
                     ApplySelf(s[p], p, e, ev);
 
             // Step 3: attack chains. Offense (Strength, Weak) and Body Slam block are read once, now: debuffs the opponent applies
@@ -193,10 +215,10 @@ namespace Sts2Pvp.DuelCore
                     if (e.Timing == Timing.Later && e.Phase == phase) yield return e;
         }
 
-        private static void ApplyBlock(Fighter f, int p, int amount, DuelRules rules, List<DuelEvent> ev)
+        private static void ApplyBlock(Fighter f, int p, GainBlock block, DuelRules rules, List<DuelEvent> ev)
         {
-            double v = amount + f.Dexterity;
-            if (f.Frail > 0) v *= rules.FrailMultiplier;
+            double v = block.Amount + (block.Unpowered ? 0 : f.Dexterity);
+            if (f.Frail > 0 && !block.Unpowered) v *= rules.FrailMultiplier;
             int gained = Math.Max(0, (int)Math.Floor(v));
             f.Block += gained;
             ev.Add(new DuelEvent(EventKind.GainBlock, p, gained, null, Phase.Block));
@@ -206,6 +228,9 @@ namespace Sts2Pvp.DuelCore
         {
             switch (e)
             {
+                case ApplyPower ap when ap.Power == Powers.FlexPotion:
+                    ApplyPowerTo(f, p, Powers.Strength, ap.Amount, ev, Phase.SelfPower);
+                    f.AddPower(Powers.FlexPotion, ap.Amount); break;
                 case ApplyPower ap: ApplyPowerTo(f, p, ap.Power, ap.Amount, ev, Phase.SelfPower); break;
                 case LoseHp l:
                     f.Hp = Math.Max(0, f.Hp - Math.Max(0, l.Amount));
@@ -214,8 +239,13 @@ namespace Sts2Pvp.DuelCore
                     int healed = Math.Max(0, Math.Min(h.Amount, f.MaxHp - f.Hp));
                     f.Hp += healed;
                     ev.Add(new DuelEvent(EventKind.Heal, p, healed, null, Phase.SelfPower)); break;
+                case HealOsty ho when f.OstyAlive:
+                    int mended = Math.Max(0, Math.Min(ho.Amount, f.OstyMaxHp - f.OstyHp!.Value));
+                    f.OstyHp += mended;
+                    ev.Add(new DuelEvent(EventKind.Heal, p, mended, "Osty", Phase.SelfPower)); break;
                 case SummonOsty so:
-                    f.OstyHp = f.OstyAlive ? Math.Max(f.OstyHp!.Value, so.Hp) : so.Hp;
+                    f.OstyMaxHp = f.OstyAlive ? f.OstyMaxHp + so.Hp : so.Hp;
+                    f.OstyHp = f.OstyAlive ? f.OstyHp!.Value + so.Hp : so.Hp;
                     f.Set(Powers.DieForYou, 1);
                     ev.Add(new DuelEvent(EventKind.OstySummoned, p, so.Hp, null, Phase.SelfPower)); break;
             }
@@ -233,13 +263,20 @@ namespace Sts2Pvp.DuelCore
             for (int hit = 0; hit < Math.Max(1, d.Hits); hit++)
             {
                 int baseDmg = d.Source == DamageSource.OwnBlock ? off.Block : d.Base;
-                double v = baseDmg + off.Str * d.StrengthMultiplier;
-                if (off.Weak > 0) v *= rules.WeakMultiplier;
-                if (d.Target != DamageTarget.OpponentOsty && def.Vulnerable > 0) v *= rules.VulnerableMultiplier;
+                var atk = s[attackerIdx];
+                if (!d.Unpowered && hit == 0 && atk.Get(Powers.Vigor) > 0) { baseDmg += atk.Get(Powers.Vigor); atk.Set(Powers.Vigor, 0); }
+                double v = baseDmg + (d.Unpowered ? 0 : off.Str * d.StrengthMultiplier);
+                if (!d.Unpowered && off.Weak > 0) v *= rules.WeakMultiplier;
+                if (!d.Unpowered && d.Target != DamageTarget.OpponentOsty && def.Vulnerable > 0) v *= rules.VulnerableMultiplier;
                 int dmg = Math.Max(0, (int)Math.Floor(v));
                 if (rules.IsSuddenDeath(s.Turn)) dmg *= rules.SuddenDeathDamageMultiplier;
 
-                if (d.Target == DamageTarget.Opponent || d.Target == DamageTarget.Both) HitFighter(def, defIdx, dmg, d.Unblockable, ev);
+                if (d.Target == DamageTarget.Opponent || d.Target == DamageTarget.Both)
+                {
+                    HitFighter(def, defIdx, dmg, d.Unblockable, ev);
+                    int thorns = def.Get(Powers.Thorns);
+                    if (thorns > 0 && dmg > 0 && !d.Unblockable && !d.Unpowered) HitFighter(atk, attackerIdx, thorns, false, ev);
+                }
                 if (d.Target == DamageTarget.OpponentOsty || d.Target == DamageTarget.Both) HitOsty(def, defIdx, dmg, ev);
             }
         }
@@ -248,6 +285,7 @@ namespace Sts2Pvp.DuelCore
         private static void HitFighter(Fighter def, int idx, int dmg, bool unblockable, List<DuelEvent> ev)
         {
             if (dmg <= 0) return;
+            if (def.Get(Powers.Intangible) > 0 && dmg > 1) dmg = 1;
             if (!unblockable && def.Block > 0)
             {
                 int absorbed = Math.Min(def.Block, dmg);
@@ -256,6 +294,11 @@ namespace Sts2Pvp.DuelCore
             }
             if (dmg <= 0) return;
             if (!unblockable && def.Get(Powers.DieForYou) > 0 && def.OstyAlive) HitOsty(def, idx, dmg, ev);
+            else if (def.Get(Powers.Buffer) > 0)
+            {
+                def.Set(Powers.Buffer, def.Get(Powers.Buffer) - 1);
+                ev.Add(new DuelEvent(EventKind.PowerChanged, idx, -1, Powers.Buffer, Phase.Chain));
+            }
             else
             {
                 def.Hp = Math.Max(0, def.Hp - dmg);
@@ -284,6 +327,9 @@ namespace Sts2Pvp.DuelCore
                     if (stacks - 1 == 0) ev.Add(new DuelEvent(EventKind.PowerExpired, p, 0, name));
                 }
             }
+            int flex = f.Get(Powers.FlexPotion);
+            if (flex > 0) { f.AddPower(Powers.Strength, -flex); f.Set(Powers.FlexPotion, 0); }
+            if (f.Get(Powers.Intangible) > 0) f.Set(Powers.Intangible, f.Get(Powers.Intangible) - 1);
             f.Fresh.Clear();
         }
     }

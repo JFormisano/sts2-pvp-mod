@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using Sts2Pvp.DuelCore;
 using Sts2Pvp.GameAdapter;
+using Sts2Pvp.GameAdapter.Coverage;
 
 namespace Sts2Pvp.Game;
 
@@ -106,6 +107,16 @@ public static class DuelBridge
         while (s.Phase == AdapterPhase.NotStarted || s.Phase == AdapterPhase.WaitingForOpponent) { s.Tick(TimeSpan.FromMilliseconds(50)); await Task.Delay(50); }
         await StateSync.ApplyTruthAsync(s.State);
         Log($"turn {s.Turn} planning (phase {s.Phase})");
+        if (s.Phase == AdapterPhase.Planning && Local?.Player != null)
+        {
+            // Relic effects join the turn as plays, so the preview shows them and the opponent receives them.
+            foreach (var play in RelicTriggers.For(Local.Player.Relics.Select(r => r.Id.Entry), s.Turn))
+            {
+                s.AddPlay(play);
+                Log($"relic {play.Label}");
+            }
+            await StateSync.ApplyPreviewAsync();
+        }
         if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
     }
 
