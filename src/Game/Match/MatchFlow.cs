@@ -36,6 +36,8 @@ internal sealed class MatchFlow
     /// <summary>The match from the moment the link is up until its run is left. Null outside a match.</summary>
     public static MatchFlow? Current { get; private set; }
     public static string? Setting => System.Environment.GetEnvironmentVariable("STS2PVP_MATCH");
+    /// <summary>A test switch (boss skip or hands-free play) is on. The version sent to the opponent then differs, so such a copy can only play another one.</summary>
+    public static bool IsTestRun => BossSkip.Enabled || MatchAutoplay.Enabled;
 
     /// <summary>The match owns the run on screen (not just the lobby).</summary>
     public static bool RunActive => Current is { _runStarted: true };
@@ -49,7 +51,7 @@ internal sealed class MatchFlow
     public IMatchSession Match { get; }
     private readonly CharacterModel _character;
     private readonly bool _autoReady, _isHost;
-    private bool _runStarted, _closed, _passThrough, _rewardPending, _holding;
+    private bool _runStarted, _closed, _passThrough, _rewardPending, _holding, _bossBeaten;
     private int _act = 1, _floor = 1;
     private int? _ostyHp;
 
@@ -62,7 +64,6 @@ internal sealed class MatchFlow
         match.OpponentProgressChanged += p => Log($"opponent act {p.Act} floor {p.Floor} dead={p.Dead} actFinished={p.ActFinished}");
         match.DuelReady += i =>
         {
-            if (!_holding) MatchUi.Notice("Both act bosses are beaten. Your opponent is ready to duel: take your rewards and proceed.");
             Log($"duel ready: act {i.Act} final={i.IsFinal} max HP {i.Local.MaxHp} (Osty {i.Local.OstyHp?.ToString() ?? "none"}) vs {i.Opponent.MaxHp} (Osty {i.Opponent.OstyHp?.ToString() ?? "none"})");
         };
         match.DuelFinished += r => Log($"duel result: act {r.Act} Verdict={r.Verdict} final={r.IsFinal} tiebreaker={r.WasTiebreaker} reward={r.RewardEarned}");
@@ -96,7 +97,7 @@ internal sealed class MatchFlow
             {
                 PlayerName = host ? "Host" : "Client",
                 GameVersion = ReleaseInfoManager.Instance.ReleaseInfo?.Version ?? "unknown",
-                ModVersion = ModVersion,
+                ModVersion = IsTestRun ? ModVersion + "-test" : ModVersion,
                 Seed = host ? SeedHelper.CanonicalizeSeed(string.IsNullOrWhiteSpace(seed) ? SeedHelper.GetRandomSeed() : seed) : "",
             });
             Current = new MatchFlow(new NetMatchSession(net), character, host, autoReady);
@@ -159,14 +160,11 @@ internal sealed class MatchFlow
             await NGame.Instance!.Transition.FadeOut(0.8f, _character.CharacterSelectTransitionPath);
             if (_closed) return;
             RunManager.Instance.SetUpNewSingleplayer(state, shouldSave: false);
+            RunManager.Instance.CombatReplayWriter.IsEnabled = false;
             await (Task)AccessTools.Method(typeof(NGame), "StartRun").Invoke(NGame.Instance, new object[] { state })!;
             Log($"run started: {_character.Id.Entry}, acts {string.Join(", ", state.Acts.Select(a => a.Id.Entry))}");
         }
-        catch (Exception e)
-        {
-            ModEntry.Log.Error("[match] starting the run failed: " + e);
-            Try("forfeit", Match.Forfeit);
-        }
+        catch (Exception e) { Fail("starting the run", e); }
     }
 
     internal void OnFloorEntered(int act, int floor)
@@ -186,10 +184,19 @@ internal sealed class MatchFlow
         if (InDuel || state == null || room.RoomType != RoomType.Boss) return;
         var second = state.Map.SecondBossMapPoint;
         if (second != null && state.CurrentMapCoord != second.coord) { Log("first of two bosses beaten"); return; }
-        var me = state.Players[0].Creature;
+        _bossBeaten = true;
+        Log($"boss beaten: act {_act} floor {_floor} max HP {state.Players[0].Creature.MaxHp}, rewards next");
+    }
+
+    /// <summary>Tell the match once the boss's rewards are taken: max HP gained from them counts in the duel.</summary>
+    private void ReportBoss()
+    {
+        if (!_bossBeaten) return;
+        _bossBeaten = false;
+        var me = RunManager.Instance.DebugOnlyGetState()!.Players[0].Creature;
         var loadout = new DuelLoadout(me.MaxHp, _ostyHp);
         Log($"boss defeated: act {_act} floor {_floor} max HP {loadout.MaxHp} run HP {me.CurrentHp} Osty {loadout.OstyHp?.ToString() ?? "none"}");
-        Try("boss", () => Match.BossDefeated(_act, _floor, loadout, me.CurrentHp));
+        Match.BossDefeated(_act, _floor, loadout, me.CurrentHp);
     }
 
     /// <summary>The run ended on the game's side. Returns true if the match handles it (no game over screen).</summary>
@@ -238,6 +245,7 @@ internal sealed class MatchFlow
         _holding = true;
         try
         {
+            ReportBoss();
             if (Match.Phase == MatchPhase.WaitingAtBoss)
             {
                 Log("holding at the act end");
@@ -253,11 +261,7 @@ internal sealed class MatchFlow
             try { await RunManager.Instance.EnterNextAct(); }
             finally { _passThrough = false; }
         }
-        catch (Exception e)
-        {
-            ModEntry.Log.Error("[match] act end failed: " + e);
-            Try("forfeit", Match.Forfeit);
-        }
+        catch (Exception e) { Fail("act end", e); }
         finally { _holding = false; }
     }
 
@@ -270,6 +274,7 @@ internal sealed class MatchFlow
         var state = run.DebugOnlyGetState()!;
         var player = state.Players[0];
         var (hp, maxHp, gold) = (player.Creature.CurrentHp, player.Creature.MaxHp, player.Gold);
+        var relics = RelicSnapshot.Take(player.Relics);
 
         Log($"run before the duel: {Describe(player)}");
 
@@ -295,7 +300,7 @@ internal sealed class MatchFlow
 
         await Task.Delay(1000); // let the last turn be seen
         if (_closed) return;
-        await RestoreRunAsync(room, player, hp, maxHp, gold);
+        await RestoreRunAsync(room, player, hp, maxHp, gold, relics);
         if (_closed) return;
 
         if (Match.Phase == MatchPhase.DuelFinished)
@@ -315,7 +320,7 @@ internal sealed class MatchFlow
     { "ChosenCheese", "FishingRod", "ToyBox", "PaelsTooth", "PumpkinCandle", "WongosMysteryTicket" };
 
     /// <summary>Take the duel's traces off the run. Potions used in the duel stay used.</summary>
-    private static async Task RestoreRunAsync(CombatRoom room, Player player, int hp, int maxHp, int gold)
+    private static async Task RestoreRunAsync(CombatRoom room, Player player, int hp, int maxHp, int gold, List<RelicSnapshot> relics)
     {
         RunManager.Instance.ActionExecutor.Unpause();
         RunManager.Instance.ActionQueueSynchronizer.SetCombatState(ActionSynchronizerCombatState.NotInCombat);
@@ -325,6 +330,12 @@ internal sealed class MatchFlow
             try { await relic.AfterCombatEnd(room); }
             catch (Exception e) { ModEntry.Log.Error($"[match] resetting {relic.Id.Entry} failed: {e}"); }
         }
+        foreach (var relic in relics)
+        {
+            try { relic.Restore(); }
+            catch (Exception e) { ModEntry.Log.Error($"[match] restoring {relic} failed: {e}"); }
+        }
+        Log("relics restored: " + string.Join(" ", relics));
         player.Creature.SetMaxHpInternal(maxHp);
         player.Creature.SetCurrentHpInternal(hp);
         player.Gold = gold;
@@ -368,6 +379,15 @@ internal sealed class MatchFlow
     private void Try(string what, Action a)
     {
         try { a(); }
-        catch (Exception e) { ModEntry.Log.Error($"[match] {what} failed: {e}"); TestLog.Write($"[match] ERROR {what}: {e.Message}"); }
+        catch (Exception e) { Fail(what, e); }
+    }
+
+    /// <summary>The mod broke, which is nobody's fault: no result for both players, as with a crash.</summary>
+    internal void Fail(string what, Exception e)
+    {
+        ModEntry.Log.Error($"[match] {what} failed: {e}");
+        TestLog.Write($"[match] ERROR {what}: {e.Message}");
+        try { Match.Abort($"{what} failed: {e.Message}"); }
+        catch (Exception e2) { ModEntry.Log.Error("[match] aborting failed: " + e2); }
     }
 }

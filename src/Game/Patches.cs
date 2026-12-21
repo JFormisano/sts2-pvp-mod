@@ -27,7 +27,7 @@ internal static class DuelSetupPatch
         if (MatchFlow.TakeDuelRoom())
         {
             try { MatchFlow.Current!.SetUpDuel(); }
-            catch (Exception e) { ModEntry.Log.Error("[match] duel setup failed: " + e); MatchFlow.Current?.Match.Forfeit(); }
+            catch (Exception e) { MatchFlow.Current?.Fail("duel setup", e); }
             return;
         }
         if (!DuelBridge.Enabled || MatchFlow.RunActive) return;

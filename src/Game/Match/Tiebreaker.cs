@@ -4,8 +4,11 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Monsters;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using Sts2Pvp.GameAdapter;
@@ -24,6 +27,7 @@ internal static class Tiebreaker
         var pcs = player.PlayerCombatState!;
         DuelBridge.Local!.RemoveAllPowersInternalExcept();
         DuelBridge.Opponent!.RemoveAllPowersInternalExcept();
+        await ReviveOstyAsync(player);
         ExtendShortcuts(player.Deck.Cards.Count + 20); // cards can still create cards
 
         // Fresh copies from the deck: upgrades, costs and exhausted cards from the duel do not carry over.
@@ -39,6 +43,25 @@ internal static class Tiebreaker
         pcs.ResetEnergy();
         DuelBridge.Log($"tiebreaker: {pcs.Hand.Cards.Count} of {cards.Count} deck cards in hand, energy {pcs.Energy}");
         MatchUi.Notice("Tiebreaker! One turn, your whole deck in hand, both at full HP. More HP after it wins the match.");
+    }
+
+    /// <summary>DuelCore starts the tiebreaker with the Osty each player brought, so one that died in the duel stands up again (as in OstyCmd.Summon).</summary>
+    private static async Task ReviveOstyAsync(Player player)
+    {
+        var f = DuelBridge.Session!.State[DuelBridge.Me];
+        if (!f.OstyAlive || player.IsOstyAlive) return;
+        var osty = player.Creature.CombatState!.Allies.FirstOrDefault(c => c.Monster is Osty && c.PetOwner == player);
+        if (osty == null)
+        {
+            osty = await PlayerCmd.AddPet<Osty>(player);
+            await PowerCmd.Apply<DieForYouPower>(new ThrowingPlayerChoiceContext(), osty, 1m, null, null);
+            NCombatRoom.Instance?.GetCreatureNode(osty)?.TrackBlockStatus(player.Creature);
+        }
+        else player.PlayerCombatState!.AddPetInternal(osty);
+        await CreatureCmd.SetMaxHp(osty, f.OstyMaxHp);
+        await CreatureCmd.Heal(osty, f.OstyHp!.Value, true);
+        NCombatRoom.Instance?.GetCreatureNode(osty)?.OstyScaleToSize(osty.MaxHp, 0.75f);
+        DuelBridge.Log($"tiebreaker: Osty is back with {osty.CurrentHp}/{osty.MaxHp} HP");
     }
 
     /// <summary>The hand indexes its number-key shortcuts by card position and has only ten, so give the rest one that no key triggers.</summary>

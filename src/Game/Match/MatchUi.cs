@@ -163,6 +163,7 @@ internal static class MatchUi
             MatchEndReason.RunDeath => draw ? "You both died on the same floor." : won ? "You got further than your opponent." : "Your opponent got further than you.",
             MatchEndReason.Forfeit => won ? "Your opponent quit." : "You quit the match.",
             MatchEndReason.ConnectionLost => "The connection was lost, so nobody wins.",
+            MatchEndReason.Error => "The mod hit an error, so nobody wins.",
             MatchEndReason.Desync => "The two games no longer agreed, so nobody wins.",
             _ => "The match did not start.",
         };

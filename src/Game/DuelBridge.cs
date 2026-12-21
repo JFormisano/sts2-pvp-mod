@@ -105,7 +105,11 @@ public static class DuelBridge
             await StateSync.ApplyTruthAsync(s.State);
             if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
         }
-        catch (Exception e) { ModEntry.Log.Error("[duel] resolve failed: " + e); }
+        catch (Exception e)
+        {
+            ModEntry.Log.Error("[duel] resolve failed: " + e);
+            if (MatchFlow.InDuel) { MatchFlow.Current?.Fail("resolving a duel turn", e); AbortDuel(); }
+        }
     }
 
     private static async Task EndDuelAsync(DuelOutcome outcome)
