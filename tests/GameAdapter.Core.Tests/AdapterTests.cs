@@ -303,16 +303,25 @@ public class AutoplayScriptTests
     }
 
     [Fact]
+    public void Relic_scenario_checks_anchor_absorbed_the_bots_strike()
+    {
+        var r = AutoplayScripts.Find("relic")!;
+        Assert.Equal(new[] { "ANCHOR", "BAG_OF_MARBLES" }, r.StartRelics);
+        Assert.True(AutoplayScripts.Check(r, DuelOutcome.Player0Wins, 3, 20, 5, 0, false, false, null).Pass);
+        Assert.False(AutoplayScripts.Check(r, DuelOutcome.Player0Wins, 3, 14, 5, 0, false, false, null).Pass);
+    }
+
+    [Fact]
     public void Verdicts()
     {
         var win = AutoplayScripts.Find("win")!; var potion = AutoplayScripts.Find("potion")!; var sudden = AutoplayScripts.Find("sudden")!;
-        Assert.True(AutoplayScripts.Check(win, DuelOutcome.Player0Wins, 3, 10, 0, false, false, null).Pass);
-        Assert.False(AutoplayScripts.Check(win, DuelOutcome.Player1Wins, 3, 10, 0, false, false, null).Pass);
-        Assert.False(AutoplayScripts.Check(win, DuelOutcome.Ongoing, 3, 10, 0, false, false, null).Pass);
-        Assert.False(AutoplayScripts.Check(win, DuelOutcome.Player0Wins, 3, 10, 0, false, false, "Desync").Pass);
-        Assert.True(AutoplayScripts.Check(potion, DuelOutcome.Player0Wins, 9, 40 - 15 - 12, 2, false, true, null).Pass);
-        Assert.False(AutoplayScripts.Check(potion, DuelOutcome.Player0Wins, 9, 30, 2, false, true, null).Pass);
-        Assert.False(AutoplayScripts.Check(sudden, DuelOutcome.Draw, 10, 0, 0, false, false, null).Pass);
-        Assert.True(AutoplayScripts.Check(sudden, DuelOutcome.Draw, 24, 0, 0, false, false, null).Pass);
+        Assert.True(AutoplayScripts.Check(win, DuelOutcome.Player0Wins, 3, 20, 10, 0, false, false, null).Pass);
+        Assert.False(AutoplayScripts.Check(win, DuelOutcome.Player1Wins, 3, 20, 10, 0, false, false, null).Pass);
+        Assert.False(AutoplayScripts.Check(win, DuelOutcome.Ongoing, 3, 20, 10, 0, false, false, null).Pass);
+        Assert.False(AutoplayScripts.Check(win, DuelOutcome.Player0Wins, 3, 20, 10, 0, false, false, "Desync").Pass);
+        Assert.True(AutoplayScripts.Check(potion, DuelOutcome.Player0Wins, 9, 20, 40 - 15 - 12, 2, false, true, null).Pass);
+        Assert.False(AutoplayScripts.Check(potion, DuelOutcome.Player0Wins, 9, 20, 30, 2, false, true, null).Pass);
+        Assert.False(AutoplayScripts.Check(sudden, DuelOutcome.Draw, 10, 20, 0, 0, false, false, null).Pass);
+        Assert.True(AutoplayScripts.Check(sudden, DuelOutcome.Draw, 24, 20, 0, 0, false, false, null).Pass);
     }
 }

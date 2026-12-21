@@ -6,7 +6,7 @@ Refuses (and reports FAIL) if the profile has a saved run: autoplay never touche
 Logs are copied to tests\autoplay\out\<scenario>.log (the game overwrites godot.log on every launch).
 #>
 param(
-  [string[]]$Scenarios = @('win','loss','draw','potion','sudden','timer'),
+  [string[]]$Scenarios = @('win','loss','draw','potion','sudden','timer')  # add 'relic' on a build with relic triggers,
   [switch]$Net,
   [string]$GameDir = 'C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2'
 )

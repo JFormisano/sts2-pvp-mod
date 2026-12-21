@@ -9,7 +9,11 @@ public sealed record AutoStep(StepKind Kind, string Id = "");
 public sealed record HandCard(string Id, int Cost);
 
 /// <summary>A scripted, click-free duel for unattended checks. Pure data and rules: the game layer only executes the steps.</summary>
-public sealed record AutoplayScenario(string Name, string Description, int Hp, string[] StartPotions, DuelOutcome? ExpectedOutcome);
+public sealed record AutoplayScenario(string Name, string Description, int Hp, string[] StartPotions, DuelOutcome? ExpectedOutcome)
+{
+    /// <summary>Relic ids (e.g. ANCHOR) granted before the fight, so they are held when turn 1 begins.</summary>
+    public string[] StartRelics { get; init; } = Array.Empty<string>();
+}
 
 public sealed record AutoVerdict(bool Pass, string Reason);
 
@@ -23,6 +27,7 @@ public static class AutoplayScripts
         new AutoplayScenario("sudden", "Defend only until sudden death (turn 15+) ends it", 40, Array.Empty<string>(), null),
         new AutoplayScenario("timer", "Play one Strike, then let the 120 s planning timer end turn 1; then attack", 20, Array.Empty<string>(), null),
         new AutoplayScenario("potion", "Use a Fire Potion then Strikes on turn 1 (free, queued in order)", 40, new[] { "FIRE_POTION" }, null),
+        new AutoplayScenario("relic", "Anchor + Bag of Marbles on turn 1 (needs the relic-trigger build): Anchor's 10 block absorbs the bot's Strike", 20, Array.Empty<string>(), DuelOutcome.Player0Wins) { StartRelics = new[] { "ANCHOR", "BAG_OF_MARBLES" } },
         new AutoplayScenario("net", "Network duel (STS2PVP_DUEL=host or join:<ip>): attack every turn; compare hashes across both logs", 20, Array.Empty<string>(), null),
     };
 
@@ -58,9 +63,10 @@ public static class AutoplayScripts
         return steps;
     }
 
+    /// <param name="hp0AfterTurn1">My HP after turn 1 resolved.</param>
     /// <param name="hp1AfterTurn1">The opponent's HP after turn 1 resolved.</param>
     /// <param name="strikesTurn1">Strikes played on turn 1 (potion scenario).</param>
-    public static AutoVerdict Check(AutoplayScenario sc, DuelOutcome outcome, int lastTurn, int hp1AfterTurn1, int strikesTurn1, bool timerFired, bool potionUsed, string? fault)
+    public static AutoVerdict Check(AutoplayScenario sc, DuelOutcome outcome, int lastTurn, int hp0AfterTurn1, int hp1AfterTurn1, int strikesTurn1, bool timerFired, bool potionUsed, string? fault)
     {
         if (fault != null) return new(false, "fault: " + fault);
         if (outcome == DuelOutcome.Ongoing) return new(false, "duel did not finish");
@@ -69,6 +75,8 @@ public static class AutoplayScripts
         {
             case "sudden" when lastTurn < new DuelRules().SuddenDeathStartTurn:
                 return new(false, $"ended on turn {lastTurn}, before sudden death");
+            case "relic" when hp0AfterTurn1 != sc.Hp:
+                return new(false, $"my HP after turn 1 was {hp0AfterTurn1}, expected {sc.Hp} (Anchor's 10 block should absorb the bot's Strike of 6)");
             case "timer" when !timerFired:
                 return new(false, "the planning timer never fired");
             case "potion":

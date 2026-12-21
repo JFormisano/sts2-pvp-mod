@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Encounters;
 using MegaCrit.Sts2.Core.Models.Potions;
+using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Rooms;
@@ -37,7 +38,7 @@ public static class Autoplay
     private static int _actedTurn = -1;
     private static bool _acting, _finished, _timerFired, _potionUsed;
     private static string? _fault;
-    private static int _hp1AfterTurn1 = -1, _strikesTurn1, _lastTurn;
+    private static int _hp0AfterTurn1 = -1, _hp1AfterTurn1 = -1, _strikesTurn1, _lastTurn;
     private static double _idle;
 
     /// <summary>Called once from the mod entry: reads the environment and prepares the duel settings.</summary>
@@ -63,8 +64,15 @@ public static class Autoplay
                 return;
             }
             Log("starting an unsaved Ironclad run");
-            await NGame.Instance!.StartNewSingleplayerRun(ModelDb.Character<Ironclad>(), shouldSave: false, ActModel.GetDefaultList(),
+            var runState = await NGame.Instance!.StartNewSingleplayerRun(ModelDb.Character<Ironclad>(), shouldSave: false, ActModel.GetDefaultList(),
                 Array.Empty<ModifierModel>(), "STS2PVP-AUTOPLAY", GameMode.Standard);
+            var player = runState.Players[0];
+            foreach (var id in Scenario!.StartRelics)
+            {
+                if (id == "ANCHOR") await RelicCmd.Obtain<Anchor>(player);
+                else if (id == "BAG_OF_MARBLES") await RelicCmd.Obtain<BagOfMarbles>(player);
+                Log($"granted relic {id}");
+            }
             await RunManager.Instance.EnterRoomDebug(RoomType.Monster, model: ModelDb.Encounter<BowlbugsWeak>().ToMutable());
             Log("entered the fight");
         }
@@ -77,13 +85,13 @@ public static class Autoplay
     internal static void OnResolved(DuelState state)
     {
         _lastTurn = state.Turn;
-        if (state.Turn == 1) _hp1AfterTurn1 = state[1 - DuelBridge.Me].Hp;
+        if (state.Turn == 1) { _hp0AfterTurn1 = state[DuelBridge.Me].Hp; _hp1AfterTurn1 = state[1 - DuelBridge.Me].Hp; }
     }
 
     internal static void OnDuelOver(DuelOutcome outcome)
     {
         var sc = Scenario!;
-        var v = AutoplayScripts.Check(sc, outcome, _lastTurn, _hp1AfterTurn1, _strikesTurn1, _timerFired, _potionUsed, _fault);
+        var v = AutoplayScripts.Check(sc, outcome, _lastTurn, _hp0AfterTurn1, _hp1AfterTurn1, _strikesTurn1, _timerFired, _potionUsed, _fault);
         Finish(v.Pass, v.Reason, outcome);
     }
 
