@@ -12,7 +12,7 @@ Independent tests for card, power, potion and relic coverage in duels. Run: `dot
 
 ## Status (builder commit 1d2da01)
 CardCoverage 1991 tests, 1 fails: the Ambergris table row heals a flat 50 instead of 50% of max HP. DuelCore 280, GameAdapter.Core 96, GameAdapter 135, MatchFlow 115, NetLink 75 and NetLink.Specs 19 all pass.
-`Real/CalculatedCardTests.cs` plays each calculated card after one that changes its number (Stack and Squeeze use the game's number). `Real/AmbergrisTests.cs` covers the extra turn; WHEN it comes (after this turn or the next) is unsettled and deliberately not tested.
+`Real/CalculatedCardTests.cs` plays each calculated card after one that changes its number (Stack and Squeeze use the game's number). `Real/AmbergrisTests.cs` covers the extra turn; It comes right after the drink turn (Jacob); those timing tests fail until the engine changes.
 
 `Real/BuiltItemsTests.cs` checks new relics and powers against `docs/data/v0.111.1-rules.json`. `Real/NewRulingsTests.cs` holds the latest rulings.
 

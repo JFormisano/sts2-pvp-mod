@@ -3,8 +3,8 @@ using Xunit;
 
 namespace CardCoverage.Tests.Real;
 
-/// <summary>Ambergris: heal, then one extra turn alone while the opponent keeps their block. Nothing here depends on WHEN the
-/// extra turn comes (after this turn or the next), which is not settled.</summary>
+/// <summary>Ambergris: heal, then one extra turn alone right after the turn you drink it (Jacob 2026-12-21, as the base game),
+/// while the opponent waits and keeps their block. Weak and Vulnerable don't tick down between the two turns.</summary>
 public class AmbergrisTests : SessionPlays
 {
     static Play Amber => Potion("AMBERGRIS");
@@ -68,5 +68,41 @@ public class AmbergrisTests : SessionPlays
     {
         var s = Start(); s.State[0].Hp = 10; Turn(s, new[] { Amber }, None);
         Assert.Equal(50, s.State[0].Hp);
+    }
+
+    [Fact] public void The_extra_turn_comes_right_after_the_drink_turn()
+    {
+        var s = Start(); Turn(s, new[] { Amber }, None); s.Continue();
+        Assert.True(s.State.IsExtraTurn); Assert.True(s.State.Takes(0)); Assert.False(s.State.Takes(1));
+    }
+
+    [Fact] public void The_turn_after_the_extra_turn_is_normal()
+    {
+        var s = Start(); Turn(s, new[] { Amber }, None); Turn(s, None, None); s.Continue();
+        Assert.False(s.State.IsExtraTurn);
+    }
+
+    [Fact] public void The_waiter_keeps_the_block_from_the_drink_turn_and_the_drinker_does_not()
+    {
+        var s = Start(); Turn(s, new[] { Amber, Defend }, new[] { Defend }); s.Continue();
+        Assert.Equal((0, 5), (s.State[0].Block, s.State[1].Block));
+    }
+
+    [Theory]
+    [InlineData(true, 76)]     // drinker's Weak: Strike deals 4
+    [InlineData(false, 71)]    // waiter's Vulnerable: Strike deals 9
+    public void Weak_and_Vulnerable_do_not_tick_between_the_two_turns(bool weakOnDrinker, int waiterHp)
+    {
+        var s = Start();
+        if (weakOnDrinker) s.State[0].Set(Powers.Weak, 1); else s.State[1].Set(Powers.Vulnerable, 1);
+        Turn(s, new[] { Amber }, None); Turn(s, new[] { Strike }, None);
+        Assert.Equal(waiterHp, s.State[1].Hp);
+    }
+
+    [Fact] public void The_drinkers_Poison_ticks_again_at_the_extra_turn_start()
+    {
+        var s = Start(); s.State[0].Set(Powers.Poison, 5); Turn(s, new[] { Amber }, None);
+        int before = s.State[0].Hp; s.Continue();
+        Assert.Equal(before - s.State[0].Poison - 1, s.State[0].Hp);
     }
 }
