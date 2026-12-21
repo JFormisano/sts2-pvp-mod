@@ -23,13 +23,18 @@ internal static class BossSkip
         if (hit10) { if (fight != null) { fight.Players[0].Creature.SetCurrentHpInternal(1); MatchFlow.Log("test: player on 1 HP"); } return; }
         if (fight != null)
         {
-            foreach (var e in fight.Enemies.ToList()) if (e.CurrentHp > 1) e.SetCurrentHpInternal(1);
+            Weaken(fight);
             MatchFlow.Log("test: enemies on 1 HP");
         }
         else if (!_travelling) _ = TravelAsync();
     }
 
-    private static async Task TravelAsync()
+    public static void Weaken(CombatState fight)
+    {
+        foreach (var e in fight.Enemies.ToList()) if (e.CurrentHp > 1) e.SetCurrentHpInternal(1);
+    }
+
+    public static async Task TravelAsync()
     {
         var run = RunManager.Instance;
         var state = run.DebugOnlyGetState();

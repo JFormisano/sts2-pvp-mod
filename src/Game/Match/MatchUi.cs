@@ -16,7 +16,7 @@ internal static class MatchUi
     private static Control? _modal;
     private static Label? _live;            // line of the open modal that is refreshed every frame
     private static Func<string>? _liveText;
-    private static Button? _ready;
+    private static Button? _ready, _primary;
     private static double _noticeUntil;
     private static string _address = "127.0.0.1", _seed = "";
     private static int _character;
@@ -136,7 +136,7 @@ internal static class MatchUi
             _ => ("The duel is a draw", "Nobody gets a reward. Your run goes on."),
         };
         var box = Modal(title, text + "\nYour HP is back to what it was before the duel.");
-        box.AddChild(Buttons(MakeButton("Continue", onContinue)));
+        box.AddChild(Buttons(_primary = MakeButton("Continue", onContinue)));
     }
 
     public static void ShowMatchResult(MatchResult r, Action toMenu)
@@ -199,7 +199,15 @@ internal static class MatchUi
     public static void CloseModal()
     {
         if (_modal != null && GodotObject.IsInstanceValid(_modal)) _modal.QueueFree();
-        _modal = null; _live = null; _liveText = null; _ready = null;
+        _modal = null; _live = null; _liveText = null; _ready = null; _primary = null;
+    }
+
+    /// <summary>For the test driver: press the open result screen's Continue button.</summary>
+    public static bool PressPrimary()
+    {
+        if (_primary == null) return false;
+        _primary.EmitSignal(BaseButton.SignalName.Pressed);
+        return true;
     }
 
     public static void CloseAll()

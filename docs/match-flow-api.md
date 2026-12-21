@@ -1,6 +1,6 @@
 # Match flow API (M5, game-free part)
 
-Source: `src/GameAdapter.Core/Match/` (`IMatchSession`, `NetMatchSession`, types). No game dependency. The Harmony hooks are not written yet.
+Source: `src/GameAdapter.Core/Match/` (`IMatchSession`, `NetMatchSession`, types). No game dependency. The game side is `src/Game/Match/` (`MatchFlow` drives the session, `MatchPatches` reports the run, `MatchUi` draws the screens, `Tiebreaker` deals the whole deck). How to launch a match: `docs/m5-verification.md`.
 
 ```csharp
 var net = new NetSession(transport, isHost, new SessionOptions { Seed = seed /* host */, ... });

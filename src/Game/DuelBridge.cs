@@ -163,7 +163,7 @@ public static class DuelBridge
     {
         var s = Session;
         var before = s?.Phase;
-        if (MatchFlow.Current is { } match) match.Tick();
+        if (MatchFlow.Current is { } match) match.Tick(delta);
         else if (Active) s!.Tick(TimeSpan.FromSeconds(delta));
         if (s == null || s != Session || !Active) return;
         if (before == AdapterPhase.Planning && s.Phase != AdapterPhase.Planning && Local?.Player != null)

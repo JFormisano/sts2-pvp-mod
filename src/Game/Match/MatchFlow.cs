@@ -127,14 +127,17 @@ internal sealed class MatchFlow
     // ---------------------------------------------------------------- per frame
 
     /// <summary>The only place that pumps the link during a match. Runs on loading screens too.</summary>
-    internal void Tick()
+    internal void Tick(double delta)
     {
         Match.Tick();
         if (_autoReady && !_readied && Match.CanReady) Ready();
         MatchUi.Refresh(this);
         if (BossSkip.Enabled) BossSkip.Frame(this);
+        if (MatchAutoplay.Enabled) MatchAutoplay.Frame(this, delta);
     }
 
+    /// <summary>Between leaving the act boss's rewards and the start of the next act.</summary>
+    internal bool Holding => _holding;
     private bool _readied;
     public bool Readied => _readied;
     public void Ready() { if (_readied || !Match.CanReady) return; _readied = true; Log("ready"); Match.Ready(); }

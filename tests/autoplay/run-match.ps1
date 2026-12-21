@@ -1,0 +1,40 @@
+<#
+Plays one full match hands-free between two copies of the game on this PC, using the INSTALLED mod.
+Usage:  powershell -File tests\autoplay\run-match.ps1 [-HostMode win] [-ClientMode lose] [-Seed ABC123]
+Modes: win, lose, draw (draw on both sides reaches the act 3 tiebreaker), die (dies at the act 1 boss). See docs/m5-verification.md.
+Logs:  tests\autoplay\out\match-host.log and match-client.log ([match] and [duel] lines only).
+#>
+param(
+  [ValidateSet('win','lose','draw','die')][string]$HostMode = 'win',
+  [ValidateSet('win','lose','draw','die')][string]$ClientMode = 'lose',
+  [string]$Seed = '',
+  [int]$TimeoutMinutes = 40,
+  [string]$GameDir = 'C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2'
+)
+$exe = Join-Path $GameDir 'SlayTheSpire2.exe'
+$out = Join-Path $PSScriptRoot 'out'; New-Item -ItemType Directory -Force $out | Out-Null
+$hostLog = Join-Path $out 'match-host.log'; $clientLog = Join-Path $out 'match-client.log'
+Remove-Item $hostLog, $clientLog -ErrorAction SilentlyContinue
+try {
+  if ($Seed) { $env:STS2PVP_SEED = $Seed }
+  $env:STS2PVP_MATCH = 'host'; $env:STS2PVP_AUTOMATCH = $HostMode; $env:STS2PVP_LOGFILE = $hostLog
+  $h = Start-Process $exe -WorkingDirectory $GameDir -PassThru
+  Start-Sleep -Seconds 25
+  $env:STS2PVP_MATCH = 'join:127.0.0.1'; $env:STS2PVP_AUTOMATCH = $ClientMode; $env:STS2PVP_LOGFILE = $clientLog
+  $c = Start-Process $exe -WorkingDirectory $GameDir -PassThru
+  $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
+  foreach ($p in $h, $c) {
+    $left = [int][Math]::Max(1000, ($deadline - (Get-Date)).TotalMilliseconds)
+    if (-not $p.WaitForExit($left)) { $p.Kill(); Write-Output "Stopped copy $($p.Id): still running after $TimeoutMinutes minutes" }
+  }
+} finally {
+  'STS2PVP_MATCH','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
+}
+foreach ($f in $hostLog, $clientLog) {
+  Write-Output "== $f"
+  if (Test-Path $f) { Select-String -Path $f -Pattern '\[match\] (seed|duel result|RewardEarned|match over|RESULT|ERROR)' | ForEach-Object Line } else { Write-Output 'no log' }
+}
+# Both sides must have resolved every duel turn to the same state.
+$hashes = foreach ($f in $hostLog, $clientLog) { if (Test-Path $f) { ,@(Select-String -Path $f -Pattern 'RESOLVED.*hash=(\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value }) } else { ,@() } }
+$same = ($hashes[0].Count -gt 0) -and (($hashes[0] -join ',') -eq ($hashes[1] -join ','))
+Write-Output "duel turns: host $($hashes[0].Count), client $($hashes[1].Count); hashes match: $same"

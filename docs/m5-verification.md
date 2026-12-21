@@ -1,12 +1,44 @@
 # M5 in-game verification checklist (full match)
 
-For Jacob's PC, STABLE v0.111.1. **Run this only once the match hooks exist** (they are not written yet). Automated rule tests are in `tests/MatchFlow.Tests`; this list covers what only the real game can show. API: `docs/match-flow-api.md`.
-Log: `%APPDATA%\SlayTheSpire2\logs\godot.log`.
+For Jacob's PC, STABLE v0.111.1. Automated rule tests are in `tests/MatchFlow.Tests`; this list covers what only the real game can show. API: `docs/match-flow-api.md`.
+Status: the hooks are written and build. **Nothing on this list has been run in the game yet.**
 
-The hooks thread must fill these in before this list can be run:
-- How to start a match as host and as client (two separate solo runs, not base co-op).
-- The log lines for: match phase changes, the seed, each duel result, `RewardEarned`, and the final `Verdict` and `Reason`.
-- How to reach each act boss quickly. A test-only autoplay or skip is fine, as long as the boss kill goes through the real hook.
+## How to run it
+
+**By hand.** Main menu, "PVP Match" (top right). One player picks a character and presses Host; the other enters the host's address and presses Join; both press Ready. Port 33772 (TCP). Two copies on one PC: join `127.0.0.1`.
+
+**From the environment** (connects and readies up without clicks). Set these before starting `SlayTheSpire2.exe`:
+
+| Variable | Value |
+|---|---|
+| `STS2PVP_MATCH` | `host` or `join:<ip>` |
+| `STS2PVP_CHARACTER` | optional: `IRONCLAD` (default), `SILENT`, ... |
+| `STS2PVP_SEED` | optional, host only |
+| `STS2PVP_LOGFILE` | full path; a second log with only the `[match]`, `[duel]` lines. Two copies share `godot.log`, so give each its own |
+| `STS2PVP_BOSS_SKIP` | `1` turns on F9 and F10 (test only) |
+| `STS2PVP_AUTOMATCH` | `win`, `lose`, `draw` or `die`: plays the whole match hands-free (test only) |
+
+**Reaching a boss quickly** (`STS2PVP_BOSS_SKIP=1`, window focused). F9 outside a fight travels to the act boss. F9 in the fight puts every enemy on 1 HP: finish it with any attack. F10 in the fight puts you on 1 HP, for the death checks. The kill or death itself is played out, so it goes through the real hooks.
+
+**Hands-free match.** `powershell -File tests\autoplay\run-match.ps1 -HostMode win -ClientMode lose` starts two copies, plays all three acts and prints both sides' results. Use `-HostMode draw -ClientMode draw` for the tiebreaker, and `-HostMode die -ClientMode win` for a run death.
+
+**Log lines** (`%APPDATA%\SlayTheSpire2\logs\godot.log`, or `STS2PVP_LOGFILE`):
+
+| Line | When |
+|---|---|
+| `[match] phase <phase>` | every phase change |
+| `[match] seed <seed>` | match started; must be equal on both sides |
+| `[match] floor entered: act A floor F` / `opponent act A floor F` | your progress / theirs |
+| `[match] boss defeated: act A ... max HP .. run HP .. Osty ..` | last boss of the act killed |
+| `[match] duel ready: act A final=.. max HP X (Osty ..) vs Y (Osty ..)` | both bosses beaten |
+| `[duel] RESOLVED turn=N hp0=.. hp1=.. hash=..` | each duel turn; hashes must be equal on both sides |
+| `[duel] tiebreaker: N of N deck cards in hand, energy E` | tiebreaker turn dealt |
+| `[match] duel result: act A Verdict=.. final=.. tiebreaker=.. reward=..` | each duel |
+| `[match] run restored: HP .., gold ..` | after an act 1 or 2 duel |
+| `[match] RewardEarned act A` | elite reward offered |
+| `[match] match over: Verdict=.. Reason=.. Detail=..` | final result |
+
+**Known behaviour, not bugs.** Match runs are never saved and do not count towards the profile's progress. All content is unlocked for both players, at ascension 0. Potions used in a duel stay used. Duel max HP is taken at the boss kill, before the boss rewards. Closing the window or saving and quitting is a forfeit; a crash or lost link is no result.
 
 Before starting: check the game version (not public beta), and ask Jacob before touching any saved run. Both instances write the same log file, so copy each log aside before the next launch.
 
