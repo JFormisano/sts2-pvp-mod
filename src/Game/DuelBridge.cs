@@ -111,7 +111,6 @@ public static class DuelBridge
         if (s.Phase == AdapterPhase.Handoff && Bot != null) s.ConfirmHandoff(); // bot duel: no cover screen needed
         while (s.Phase == AdapterPhase.NotStarted || s.Phase == AdapterPhase.WaitingForOpponent) { s.Tick(TimeSpan.FromMilliseconds(50)); await Task.Delay(50); }
         await StateSync.ApplyTruthAsync(s.State);
-        ReadyTurn = s.Turn;
         Log($"turn {s.Turn} planning (phase {s.Phase})");
         if (s.Phase == AdapterPhase.Planning && Local?.Player != null)
         {
@@ -123,6 +122,7 @@ public static class DuelBridge
             }
             await StateSync.ApplyPreviewAsync();
         }
+        ReadyTurn = s.Turn;
         if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
     }
 
