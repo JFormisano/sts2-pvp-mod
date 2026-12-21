@@ -133,10 +133,10 @@ public class OstyTests
     }
 
     [Fact]
-    public void Direct_hits_on_Osty_ignore_the_owners_block()
+    public void Owners_block_is_spent_first_on_direct_hits_at_Osty()
     {
         var d = WithOsty(); Resolve(d, L(Defend, Defend), L(new Play("Hit Osty", new Damage(6, Target: DamageTarget.OpponentOsty))));
-        Assert.Equal(14, d.A().OstyHp);
+        Assert.Equal(20, d.A().OstyHp); Assert.Equal(4, d.A().Block);
     }
 
     static Play Area(int n) => new("Area", new Damage(n, Target: DamageTarget.Both));
