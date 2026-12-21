@@ -25,25 +25,25 @@ Feature: Osty
     Then Osty has 19 HP
     And Alice has 80 HP
 
-  Scenario: Area attack hits Osty directly and Alice's share is soaked by Osty too
+  Scenario: Area attack hits only Alice and Osty soaks it once
     Given Bob plays an area attack for 5 damage on Alice's side
-    When both players end turn
-    Then Osty has 10 HP
-    And Alice has 80 HP
-
-  Scenario: Area attack - Alice's block is spent before her share is redirected
-    Given Alice plays Defend on herself
-    And Bob plays an area attack for 5 damage on Alice's side
     When both players end turn
     Then Osty has 15 HP
     And Alice has 80 HP
 
-  Scenario: Area attack that kills Osty does not spill over to Alice
-    Given Osty has 6 HP
+  Scenario: Area attack - Alice's block is spent before the redirect
+    Given Alice plays Defend on herself
+    And Bob plays an area attack for 5 damage on Alice's side
+    When both players end turn
+    Then Osty has 20 HP
+    And Alice has 80 HP
+
+  Scenario: Area attack excess past Osty reaches Alice
+    Given Osty has 4 HP
     And Bob plays an area attack for 5 damage on Alice's side
     When both players end turn
     Then Osty is dead
-    And Alice has 80 HP
+    And Alice has 79 HP
 
   Scenario: Osty cannot soak damage that Alice's block already absorbed fully
     Given Alice plays Defend on herself

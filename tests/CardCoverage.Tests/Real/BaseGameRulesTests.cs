@@ -85,7 +85,8 @@ public class BaseGameRulesTests
     [Fact] public void Block_is_spent_once_before_the_redirect()
     {
         var d = New(); d.ResolveTurn(new[] { C("BODYGUARD"), Defend }, new[] { C("BASH"), Strike });
-        Assert.Equal(80 - (8 + 6 - 5 - 5), d.State[0].Hp);
+        // Bash 8: block takes 5, Osty takes 3 (2 left). Bash's Vulnerable makes Strike 9: Osty takes 2, the owner 7.
+        Assert.Equal(73, d.State[0].Hp);
     }
     [Fact] public void Excess_from_an_attack_aimed_at_Osty_is_dropped()
     {

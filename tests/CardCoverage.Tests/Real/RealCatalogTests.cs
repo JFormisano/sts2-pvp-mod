@@ -27,7 +27,12 @@ public class RealCatalogTests
         // costs and play counts
         "Confused Corruption FreeAttack FreeSkill VoidForm Veilpiercer Burst Duplication EchoForm OneTwoPunch SignalBoost",
         // your own orb, shiv and card-damage stats, which the game bakes into the recorded amounts
-        "Accuracy Automation Focus BiasedCognition FocusedStrike Hotfix Synchronize HyperbeamFocusDown");
+        "Accuracy Automation Focus BiasedCognition FocusedStrike Hotfix Synchronize HyperbeamFocusDown",
+        // card-triggered powers: the game runs them, and what they issue while a card resolves is recorded from that card
+        "Afterimage Rage Panache SerpentForm FeelNoPain DanseMacabre SpiritOfAsh Haunt Smokestack PillarOfCreation Arsenal " +
+        "BlackHole ChildOfTheStars DevourLife Speedster",
+        // forge, stars, card and cost powers (FreePower is what Synthesis grants)
+        "Furnace SwordSage SentryMode Feral FreePower Pagestorm Juggling TheSealedThrone Subroutine BorrowedTime Pyre FanOfKnives SeekingEdge");
     static HashSet<string> Powers(params string[] groups) =>
         groups.SelectMany(g => g.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Select(x => x + "Power").ToHashSet(StringComparer.OrdinalIgnoreCase);
     static bool IsNow(GameCommand c) => c.Kind == Cmd.Now || (c.Kind == Cmd.ApplyPower && c.Target == CommandTarget.Self && c.PowerId != null && PassThrough.Contains(c.PowerId));

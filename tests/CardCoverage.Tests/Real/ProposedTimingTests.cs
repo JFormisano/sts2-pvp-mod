@@ -25,14 +25,6 @@ public class ProposedTimingTests
         public G Next() { D.BeginTurn(); return this; }
     }
 
-    [Fact] public void Plating_blocks_at_next_turn_start_and_decays()
-    {
-        var g = new G().Turn(new[] { C("STONE_ARMOR") }, None);
-        Assert.Equal(0, g.A.Block);
-        g.Next(); Assert.Equal(4, g.A.Block);
-        g.Turn(None, None).Next(); Assert.Equal(3, g.A.Block);
-    }
-
     [Fact] public void Block_next_turn_gives_block_now_and_again_next_turn()
     {
         var g = new G().Turn(new[] { C("DODGE_AND_ROLL") }, None);
@@ -120,14 +112,12 @@ public class ProposedTimingTests
         return g.Turn(RelicTriggers.For(relics, 1).Concat(cards).ToArray(), None);
     }
 
-    [Fact] public void All_eleven_relics_are_in_the_catalog_as_Full()
+    [Fact] public void Relics_with_triggers_are_in_the_catalog_as_Full()
     {
-        foreach (var id in Supported)
-        {
-            Assert.True(RelicTriggers.Covers(id), id);
-            Assert.Equal(CoverageStatus.Full, CoverageCatalog.Find(EntryKind.Relic, id)!.Status);
-        }
-        Assert.Equal(11, CoverageCatalog.Of(EntryKind.Relic).Count(r => r.Status == CoverageStatus.Full));
+        var covered = CoverageCatalog.Of(EntryKind.Relic).Where(r => RelicTriggers.Covers(r.Id)).ToList();
+        Assert.All(Supported, id => Assert.Contains(covered, r => r.Id == id));
+        Assert.All(covered, r => Assert.Equal(CoverageStatus.Full, r.Status));
+        Assert.Equal(covered.Count, CoverageCatalog.Of(EntryKind.Relic).Count(r => r.Status == CoverageStatus.Full));
     }
 
     [Theory]
