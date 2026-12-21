@@ -10255,7 +10255,7 @@
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 2,
+     "amount": -2,
      "hits": 1,
      "target": "Self",
      "powerId": "StrengthPower",
@@ -10266,7 +10266,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 2,
+     "amount": -2,
      "hits": 1,
      "target": "Opponent",
      "powerId": "StrengthPower",
