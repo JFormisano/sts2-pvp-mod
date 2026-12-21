@@ -89,6 +89,48 @@ internal static class RecordPowerPatch
     }
 }
 
+// Summons and heals are recorded but still run in the game: the next StateSync overwrites HP with DuelCore's result.
+// Parameters are read from __args so these don't depend on the exact overloads.
+
+/// <summary>2d. Record Osty summons made by a card or potion.</summary>
+[HarmonyPatch]
+internal static class RecordSummonPatch
+{
+    /// <summary>True inside OstyCmd.Summon (it flows into the async method), so its own heals aren't counted twice.</summary>
+    internal static readonly AsyncLocal<bool> InSummon = new();
+
+    static IEnumerable<MethodBase> TargetMethods() => AccessTools.GetDeclaredMethods(typeof(OstyCmd)).Where(m => m.Name == nameof(OstyCmd.Summon));
+
+    static void Prefix(object[] __args, out bool __state)
+    {
+        __state = InSummon.Value;
+        InSummon.Value = true;
+        if (DuelBridge.Recording == null || __state) return;
+        var amount = __args.FirstOrDefault(a => a is decimal or int);
+        if (amount != null) DuelBridge.Recording.Add(new GameCommand(CommandKind.SummonOsty, Convert.ToInt32(amount), Target: CommandTarget.Self));
+    }
+
+    static void Finalizer(bool __state) => InSummon.Value = __state;
+}
+
+/// <summary>2e. Record heals on yourself or your Osty.</summary>
+[HarmonyPatch]
+internal static class RecordHealPatch
+{
+    static IEnumerable<MethodBase> TargetMethods() => AccessTools.GetDeclaredMethods(typeof(CreatureCmd)).Where(m => m.Name == nameof(CreatureCmd.Heal));
+
+    static void Prefix(object[] __args)
+    {
+        if (DuelBridge.Recording == null || RecordSummonPatch.InSummon.Value) return;
+        var target = __args.OfType<Creature>().FirstOrDefault();
+        var amount = __args.FirstOrDefault(a => a is decimal or int);
+        if (target == null || amount == null) return;
+        var who = target == DuelBridge.Local ? CommandTarget.Self
+            : target.PetOwner != null && target.PetOwner == DuelBridge.Local?.Player ? CommandTarget.SelfOsty : (CommandTarget?)null;
+        if (who != null) DuelBridge.Recording.Add(new GameCommand(CommandKind.Heal, Convert.ToInt32(amount), Target: who.Value));
+    }
+}
+
 /// <summary>3. Wrap each card play: start recording before OnPlay, turn the recording into a DuelCore Play afterwards.</summary>
 [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnPlayWrapper))]
 internal static class CardPlayPatch
