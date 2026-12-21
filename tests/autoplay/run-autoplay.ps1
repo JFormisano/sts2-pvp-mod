@@ -10,6 +10,8 @@ param(
   [switch]$Net,
   [string]$GameDir = 'C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2'
 )
+# `powershell -File x.ps1 -Scenarios win,relic` passes ONE string "win,relic"; split it so both ways work.
+$Scenarios = @($Scenarios | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $exe = Join-Path $GameDir 'SlayTheSpire2.exe'
 $log = Join-Path $env:APPDATA 'SlayTheSpire2\logs\godot.log'
 $out = Join-Path $PSScriptRoot 'out'; New-Item -ItemType Directory -Force $out | Out-Null
