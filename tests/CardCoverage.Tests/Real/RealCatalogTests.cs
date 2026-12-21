@@ -75,6 +75,8 @@ public class RealCatalogTests
         // Phases, in command order, for commands that mapped (dropped ones carry a warning).
         var expected = row.Commands!.Where(c => !IsNow(c)).Select(Expect).ToList();
         var actual = effects.Where(e => e.Timing == Timing.Later).Select(e => (e.Timing, e.Phase)).ToList();
+        // Sacrifice also kills your Osty (its own table note), which the table has no command for.
+        if (id == "SACRIFICE") expected.Add((Timing.Later, Phase.SelfPower));
         if (mapped.Warnings.Count == 0) Assert.Equal(expected, actual);
         else Assert.True(actual.Count <= expected.Count);
     }
