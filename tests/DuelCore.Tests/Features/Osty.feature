@@ -53,10 +53,10 @@ Feature: Osty
     Then Osty has 20 HP
     And Alice has 80 HP
 
-  Scenario: Osty dies and later damage reaches Alice (overflow past Osty is lost)
+  Scenario: Osty dies and later damage reaches Alice (overflow past Osty carries through)
     Given Osty has 4 HP
     And Bob plays Strike on Alice
     And Bob plays Strike on Alice
     When both players end turn
     Then Osty is dead
-    And Alice has 74 HP
+    And Alice has 72 HP

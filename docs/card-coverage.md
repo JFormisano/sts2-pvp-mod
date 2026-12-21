@@ -30,16 +30,29 @@ Per turn, from the turn after they are applied (in `Duel.BeginTurn`, after the P
 Relics (`RelicTriggers`): Anchor, Bag of Marbles, Red Mask, Akabeko, Vajra, Oddly Smooth Stone, Bronze Scales, Blood Vial (turn 1), Horn Cleat (turn 2), Captain's Wheel (turn 3), Mercury Hourglass (every turn). The game layer adds them as the first plays of the turn (`DuelBridge.BeginNextTurnAsync`); their self effects apply before block. Relic damage and block are "unpowered": no Strength, Dexterity, Weak, Vulnerable or Frail (sudden death still doubles damage).
 
 ## Dispositions (no-unknowns goal)
-Every catalog entry has a `Disposition`: Works, NoDuelEffect, NeedsRule (the only open state) or ProposedBan. It is computed in `Coverage/Disposition.cs` from the mapper, the relic list and each entry's hook names, and is the last column of coverage-table.md. NeedsRule ids are in [needs-rule.txt](needs-rule.txt). Verdicts for relics come from hook names, not from reading their text, and none are verified in game.
-| Kind | Works | NoDuelEffect | NeedsRule |
-|---|---|---|---|
-| Card | 501 | 0 | 95 |
-| Potion | 61 | 0 | 4 |
-| Relic | 100 | 113 | 86 |
-| Power | 75 | 74 | 98 |
-No bans proposed yet: that needs each item's rule first.
+Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or NotBuilt (rule known from `docs/data/v0.111.1-rules.json`, not built; the only open state). Computed in `Coverage/Disposition.cs`; last column of coverage-table.md; NotBuilt ids are in [not-built.txt](not-built.txt).
+| Kind | Works | NoDuelEffect | ProposedBan | NotBuilt |
+|---|---|---|---|---|
+| Card | 555 | 17 | 0 | 24 |
+| Potion | 64 | 0 | 1 | 0 |
+| Relic | 145 | 129 | 4 | 21 |
+| Power | 133 | 88 | 1 | 25 |
 
-More duel powers: temporary Strength (Setup Strike, Feeding Frenzy) and Dexterity (Speed Potion, Anticipate; applied before block), Strength sap on the opponent's next turn (Dark Shackles, Piercing Wail, Shackling Potion, Enfeebling Touch, Mangle, Crush Under, Dying Star), Blur, Regen, Flame Barrier, Envenom, SummonNextTurn. Card-generation, draw, cost, energy and replay powers pass through to the game.
+"Works" for game-run powers and relics (triggers during a card play) relies on the game layer recording what those hooks issue. None of that is verified in game.
+
+### Proposed bans (awaiting Jacob; not enforced)
+| Item | Why |
+|---|---|
+| Lizard Tail (relic) | revives once per run, which a duel can't track |
+| Undying Sigil (relic) | changes when Doom triggers |
+| Beating Remnant (relic) | a 20 HP per turn cap |
+| Pael's Legion (relic) | a pet with its own cooldown |
+| Ambergris (potion) | an extra turn has no meaning with simultaneous turns |
+
+### Not built yet
+Orb triggers (game layer must capture orbs first); card-specific damage or block bonuses (Strike Dummy, Miniature Cannon, Mystic Lighter, Vitruvian Minion, Fasten, Hang, Phantom Blades, Parry, Conqueror, Calcify, Pen Nib, Vambrace, Unmovable, Unsettling Lamp); end-of-turn relics that read your hand or cards played (Cloak Clasp, Ripple Basin, Screaming Flagon, Toasty Mittens); and others in not-built.txt.
+
+The game layer also filters relic commands by card source; `DuelBridge.IsRecordingFor` now accepts commands with no card source during a play.
 
 ## Orbs (Defect): game-free side
 The game keeps the orb queue, slots and Focus. The duel only receives what an orb does, as **Unpowered** damage and block with Focus already applied: no Strength, Dexterity, Weak, Vulnerable, Frail, Vigor or Thorns, and Osty does not soak it. Channels and evokes made by a card join that card's play; end-of-turn passives are one play with `TurnEnd` (`CardInfo.TurnEnd`), whose block protects this turn and whose damage is last in the chain. Plasma energy is a "now" effect the game applies.
@@ -52,9 +65,9 @@ The game keeps the orb queue, slots and Focus. The duel only receives what an or
 6. Emotion Chip reacts to damage taken, so it needs a signal from the duel's turn result.
 
 ## M3 status / next steps (for a fresh session)
-PR #9 (claude/project-thread-pyolxl) is frozen for testing except bug fixes. Follow-up work is on claude/project-thread-pyolxl-m3b, stacked on it, no PR yet.
-NOT verified in game: pass-through powers (does an auto-played card get recorded?), relic triggers, summon and heal recording.
-Open: (1) plain-English rules for needs-rule.txt from the decompile, then implement or propose bans; (2) **orbs** (Defect): orb damage and block are not card commands, so they are not recorded at all; they are not catalog entries either; (3) Osty HP on screen is not synced; (4) formula-computed cards in the catalog.
+#9 is merged. Follow-up is PR #15 (claude/project-thread-pyolxl-m3b).
+Base-game rules applied: Intangible caps all HP loss (also sudden death), Vigor covers every hit of one card, redirected Osty overkill reaches the owner, block is spent before a hit on Osty, sudden death doubles card damage only.
+Open: the NotBuilt list; area attacks (the game's only hit players; ours hit Osty too until Jacob decides); orb capture in the game layer; Osty HP on screen is not synced; game verification of everything in src/Game.
 
 ## Effects table schema (input for the catalog)
 `EffectsTable.Parse(json)` reads `docs/data/v0.111.1-effects.json`: `{ "version", "entries": [ { "id", "kind": Card|Power|Relic|Potion, "character", "rarity", "notes", "commands": [ { "kind": Damage|GainBlock|ApplyPower|LoseHp|Heal|SummonOsty|Now, "amount", "hits", "target": Self|Opponent|OpponentOsty|Both, "powerId", "unblockable", "nowKind", "source": Fixed|OwnBlock, "strengthMultiplier" } ] } ] }`.

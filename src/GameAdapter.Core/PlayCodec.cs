@@ -33,6 +33,8 @@ public static class PlayCodec
         LoseHp l => new E("lose", l.Amount),
         Heal h => new E("heal", h.Amount),
         HealOsty h => new E("healosty", h.Amount),
+        BlockIfNone b => new E("blockifnone", b.Amount),
+        DamageIfBlock c => new E("dmgifblock", c.MinBlock, c.Amount),
         SummonOsty s => new E("osty", s.Hp),
         _ => throw new NotSupportedException(e.GetType().Name),
     };
@@ -46,6 +48,8 @@ public static class PlayCodec
         "lose" => new LoseHp(e.A),
         "heal" => new Heal(e.A),
         "healosty" => new HealOsty(e.A),
+        "blockifnone" => new BlockIfNone(e.A),
+        "dmgifblock" => new DamageIfBlock(e.A, e.B),
         "osty" => new SummonOsty(e.A),
         _ => throw new FormatException("unknown effect " + e.K),
     };

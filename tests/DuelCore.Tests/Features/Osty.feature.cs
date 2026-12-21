@@ -414,14 +414,14 @@ namespace DuelCore.Tests.Features
             await this.ScenarioCleanupAsync();
         }
         
-        [Xunit.SkippableFactAttribute(DisplayName="Osty dies and later damage reaches Alice (overflow past Osty is lost)")]
+        [Xunit.SkippableFactAttribute(DisplayName="Osty dies and later damage reaches Alice (overflow past Osty carries through)")]
         [Xunit.TraitAttribute("FeatureTitle", "Osty")]
-        [Xunit.TraitAttribute("Description", "Osty dies and later damage reaches Alice (overflow past Osty is lost)")]
-        public async global::System.Threading.Tasks.Task OstyDiesAndLaterDamageReachesAliceOverflowPastOstyIsLost()
+        [Xunit.TraitAttribute("Description", "Osty dies and later damage reaches Alice (overflow past Osty carries through)")]
+        public async global::System.Threading.Tasks.Task OstyDiesAndLaterDamageReachesAliceOverflowPastOstyCarriesThrough()
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Osty dies and later damage reaches Alice (overflow past Osty is lost)", null, tagsOfScenario, argumentsOfScenario, featureTags);
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Osty dies and later damage reaches Alice (overflow past Osty carries through)", null, tagsOfScenario, argumentsOfScenario, featureTags);
 #line 56
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
@@ -451,7 +451,7 @@ namespace DuelCore.Tests.Features
     await testRunner.ThenAsync("Osty is dead", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
 #line 62
-    await testRunner.AndAsync("Alice has 74 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+    await testRunner.AndAsync("Alice has 72 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();

@@ -64,6 +64,71 @@ namespace Sts2Pvp.DuelCore
         /// <summary>M3: the opponent's Poison ticks up to this many extra times each turn start.</summary>
         public const string Accelerant = "Accelerant";
 
+        /// <summary>M3: opponent gains this much Doom each turn start.</summary>
+        public const string Countdown = "Countdown";
+        /// <summary>M3: gain this much Vigor each turn start.</summary>
+        public const string PrepTime = "PrepTime";
+        /// <summary>M3: gain this much Doom each turn start.</summary>
+        public const string Neurosurge = "Neurosurge";
+        /// <summary>M3: each turn start lose 1 HP and gain this much block.</summary>
+        public const string CrimsonMantle = "CrimsonMantle";
+        /// <summary>M3: each turn start lose 1 HP and deal this much to the opponent.</summary>
+        public const string Inferno = "Inferno";
+        /// <summary>M3: each turn start deal this much, then it grows by 5.</summary>
+        public const string RollingBoulder = "RollingBoulder";
+        /// <summary>M3: next turn start becomes DoubleDamage.</summary>
+        public const string ShadowStep = "ShadowStep";
+        /// <summary>M3: next attack card deals double.</summary>
+        public const string DoubleDamage = "DoubleDamage";
+        /// <summary>M3: next attack card deals triple.</summary>
+        public const string Gigantification = "Gigantification";
+        /// <summary>M3: first attack card each turn deals this percent more.</summary>
+        public const string Lethality = "Lethality";
+        /// <summary>M3: the opponent's Vulnerable is this many percent stronger for you.</summary>
+        public const string Cruelty = "Cruelty";
+        /// <summary>M3: this percent more damage to a Weak target.</summary>
+        public const string Tracking = "Tracking";
+        /// <summary>M3: owner's attacks deal 30% less.</summary>
+        public const string Shrink = "Shrink";
+        /// <summary>M3: Vulnerable and Weak on the owner count double.</summary>
+        public const string Debilitate = "Debilitate";
+        /// <summary>M3: halves damage from Vulnerable attackers.</summary>
+        public const string Colossus = "Colossus";
+        /// <summary>M3: card block is 0.</summary>
+        public const string NoBlock = "NoBlock";
+        /// <summary>M3: block gained is doubled per stack this turn.</summary>
+        public const string Shadowmeld = "Shadowmeld";
+        /// <summary>M3: blocked attack damage goes back to the attacker.</summary>
+        public const string Reflect = "Reflect";
+        /// <summary>M3: die on the first unblocked attack damage.</summary>
+        public const string TheGambit = "TheGambit";
+        /// <summary>M3: attack damage also applies Doom.</summary>
+        public const string ReaperForm = "ReaperForm";
+        /// <summary>M3: attack damage also saps Strength.</summary>
+        public const string MonarchsGaze = "MonarchsGaze";
+        /// <summary>M3: breaking block applies 2 Vulnerable.</summary>
+        public const string HandDrill = "HandDrill";
+        /// <summary>M3: taking unblocked damage gives 3 block next turn.</summary>
+        public const string SelfFormingClay = "SelfFormingClay";
+        /// <summary>M3: 3 extra Strength at half HP or less.</summary>
+        public const string RedSkull = "RedSkull";
+        /// <summary>M3: owner takes this much for each later card the applier plays this turn.</summary>
+        public const string Strangle = "Strangle";
+        /// <summary>M3: owner gains this much Doom for each later card the applier plays this turn.</summary>
+        public const string Oblivion = "Oblivion";
+        /// <summary>M3: applying a debuff deals this much damage.</summary>
+        public const string SleightOfFlesh = "SleightOfFlesh";
+        /// <summary>M3: applying Doom gives this much block.</summary>
+        public const string Shroud = "Shroud";
+        /// <summary>M3: losing HP to your own card gives this much Strength.</summary>
+        public const string Rupture = "Rupture";
+        /// <summary>M3: each block gain deals this much damage.</summary>
+        public const string Juggernaut = "Juggernaut";
+        /// <summary>M3: owner loses this much HP at end of turn.</summary>
+        public const string Demise = "Demise";
+        /// <summary>M3: turns left; deals 40 to the opponent when it runs out.</summary>
+        public const string TheBomb = "TheBomb";
+
         /// <summary>Debuffs that count down by 1 at end of turn.</summary>
         public static bool IsDurationDebuff(string power) =>
             power == Vulnerable || power == Weak || power == Frail;

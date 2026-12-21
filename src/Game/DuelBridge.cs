@@ -39,7 +39,8 @@ public static class DuelBridge
     public static void Log(string msg) => ModEntry.Log.Info("[duel] " + msg);
 
     public static bool IsRecordingFor(CardModel? card) =>
-        Recording != null && (RecordingPotion != null ? card == null : card != null && ReferenceEquals(card, RecordingCard));
+        // Relic and power hooks that fire during a card or potion have no card source; they belong to that play.
+        Recording != null && (card == null || ReferenceEquals(card, RecordingCard));
 
     /// <summary>Called when a card's OnPlay finished: turn what it issued into a DuelCore Play and queue it.</summary>
     internal static void CommitRecording(CardModel card)

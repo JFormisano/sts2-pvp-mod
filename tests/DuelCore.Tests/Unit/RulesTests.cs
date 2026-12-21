@@ -133,10 +133,10 @@ public class OstyTests
     }
 
     [Fact]
-    public void Direct_hits_on_Osty_ignore_the_owners_block()
+    public void Direct_hits_on_Osty_spend_the_owners_block_first()
     {
         var d = WithOsty(); Resolve(d, L(Defend, Defend), L(new Play("Hit Osty", new Damage(6, Target: DamageTarget.OpponentOsty))));
-        Assert.Equal(14, d.A().OstyHp);
+        Assert.Equal(20, d.A().OstyHp); Assert.Equal(4, d.A().Block);
     }
 
     static Play Area(int n) => new("Area", new Damage(n, Target: DamageTarget.Both));
@@ -195,17 +195,17 @@ public class OstyTests
     }
 
     [Fact]
-    public void Overkill_on_Osty_does_not_carry_over_to_the_owner()
+    public void Redirected_overkill_on_Osty_reaches_the_owner()
     {
         var d = WithOsty(4); Resolve(d, None, L(Strike));
-        Assert.False(d.A().OstyAlive); Assert.Equal(80, d.A().Hp);
+        Assert.False(d.A().OstyAlive); Assert.Equal(78, d.A().Hp);
     }
 
     [Fact]
     public void Once_Osty_is_dead_later_hits_reach_the_owner()
     {
         var d = WithOsty(4); Resolve(d, None, L(Strike, Strike));
-        Assert.False(d.A().OstyAlive); Assert.Equal(74, d.A().Hp);
+        Assert.False(d.A().OstyAlive); Assert.Equal(72, d.A().Hp);
     }
 
     [Fact]

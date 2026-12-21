@@ -18,7 +18,8 @@ public sealed class CommandMapper : ICommandMapper
         ["DarkShackles"] = Powers.StrengthSap, ["PiercingWail"] = Powers.StrengthSap, ["ShacklingPotion"] = Powers.StrengthSap,
         ["EnfeeblingTouch"] = Powers.StrengthSap, ["Mangle"] = Powers.StrengthSap, ["CrushUnder"] = Powers.StrengthSap, ["DyingStar"] = Powers.StrengthSap,
         ["Blur"] = Powers.Blur, ["Regen"] = Powers.Regen, ["FlameBarrier"] = Powers.FlameBarrier, ["Envenom"] = Powers.Envenom,
-        ["SummonNextTurn"] = Powers.SummonNextTurn, ["Accelerant"] = Powers.Accelerant,
+        ["SummonNextTurn"] = Powers.SummonNextTurn,
+        ["Countdown"] = Powers.Countdown, ["PrepTime"] = Powers.PrepTime, ["Neurosurge"] = Powers.Neurosurge, ["CrimsonMantle"] = Powers.CrimsonMantle, ["Inferno"] = Powers.Inferno, ["RollingBoulder"] = Powers.RollingBoulder, ["ShadowStep"] = Powers.ShadowStep, ["Gigantification"] = Powers.Gigantification, ["Lethality"] = Powers.Lethality, ["Cruelty"] = Powers.Cruelty, ["Tracking"] = Powers.Tracking, ["Shrink"] = Powers.Shrink, ["Debilitate"] = Powers.Debilitate, ["Colossus"] = Powers.Colossus, ["NoBlock"] = Powers.NoBlock, ["Shadowmeld"] = Powers.Shadowmeld, ["Reflect"] = Powers.Reflect, ["TheGambit"] = Powers.TheGambit, ["ReaperForm"] = Powers.ReaperForm, ["MonarchsGaze"] = Powers.MonarchsGaze, ["Strangle"] = Powers.Strangle, ["Oblivion"] = Powers.Oblivion, ["SleightOfFlesh"] = Powers.SleightOfFlesh, ["Shroud"] = Powers.Shroud, ["Rupture"] = Powers.Rupture, ["Juggernaut"] = Powers.Juggernaut, ["Demise"] = Powers.Demise, ["TheBomb"] = Powers.TheBomb, ["SelfFormingClay"] = Powers.SelfFormingClay, ["Accelerant"] = Powers.Accelerant,
     };
 
     /// <summary>
@@ -35,6 +36,12 @@ public sealed class CommandMapper : ICommandMapper
         "InfiniteBlades", "Iteration", "MachineLearning", "MasterPlanner", "Mayhem", "Nightmare", "Nostalgia", "OneTwoPunch",
         "Orbit", "Radiance", "Rebound", "SignalBoost", "SpectrumShift", "Stampede", "Stratagem", "ToolsOfTheTrade", "Tyranny",
         "Veilpiercer", "VoidForm", "WellLaidPlans",
+        // Card-triggered powers: the game runs them, and the damage, block and powers they issue during a card are recorded.
+        "Afterimage", "Rage", "Panache", "SerpentForm", "FeelNoPain", "DanseMacabre", "SpiritOfAsh", "Haunt", "Smokestack",
+        "PillarOfCreation", "Arsenal", "BlackHole", "ChildOfTheStars", "DevourLife", "Speedster",
+        // Forge, stars, card and cost powers.
+        "Furnace", "SwordSage", "SentryMode", "Feral", "FreePower", "Pagestorm", "Juggling", "TheSealedThrone", "Subroutine",
+        "BorrowedTime", "Pyre", "FanOfKnives", "SeekingEdge",
     };
 
     private static string Normalize(string id)

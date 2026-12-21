@@ -89,6 +89,20 @@ namespace Sts2Pvp.DuelCore
         public override Phase Phase => Phase.SelfPower;
     }
 
+    /// <summary>End-of-turn block only if you have none (Orichalcum). Use in a TurnEnd play.</summary>
+    public sealed record BlockIfNone(int Amount) : Effect
+    {
+        public override Timing Timing => Timing.Later;
+        public override Phase Phase => Phase.Block;
+    }
+
+    /// <summary>End-of-turn damage only if you hold at least this much block (Parrying Shield). Use in a TurnEnd play.</summary>
+    public sealed record DamageIfBlock(int MinBlock, int Amount) : Effect
+    {
+        public override Timing Timing => Timing.Later;
+        public override Phase Phase => Phase.Chain;
+    }
+
     /// <summary>One card or potion played, in play order. Potions are Plays too and sit in the chain where they were used.</summary>
     public sealed record Play(string Label, IReadOnlyList<Effect> Effects)
     {
