@@ -254,14 +254,14 @@ namespace DuelCore.Tests.Features
             await this.ScenarioCleanupAsync();
         }
         
-        [Xunit.SkippableFactAttribute(DisplayName="Area attack hits both Alice and Osty")]
+        [Xunit.SkippableFactAttribute(DisplayName="Area attack hits Osty directly and Alice\'s share is soaked by Osty too")]
         [Xunit.TraitAttribute("FeatureTitle", "Osty")]
-        [Xunit.TraitAttribute("Description", "Area attack hits both Alice and Osty")]
-        public async global::System.Threading.Tasks.Task AreaAttackHitsBothAliceAndOsty()
+        [Xunit.TraitAttribute("Description", "Area attack hits Osty directly and Alice\'s share is soaked by Osty too")]
+        public async global::System.Threading.Tasks.Task AreaAttackHitsOstyDirectlyAndAlicesShareIsSoakedByOstyToo()
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Area attack hits both Alice and Osty", null, tagsOfScenario, argumentsOfScenario, featureTags);
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Area attack hits Osty directly and Alice\'s share is soaked by Osty too", null, tagsOfScenario, argumentsOfScenario, featureTags);
 #line 28
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
@@ -281,8 +281,91 @@ namespace DuelCore.Tests.Features
 #line 30
     await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 33
-    await testRunner.ThenAsync("Osty has at most 15 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line 31
+    await testRunner.ThenAsync("Osty has 10 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 32
+    await testRunner.AndAsync("Alice has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [Xunit.SkippableFactAttribute(DisplayName="Area attack - Alice\'s block is spent before her share is redirected")]
+        [Xunit.TraitAttribute("FeatureTitle", "Osty")]
+        [Xunit.TraitAttribute("Description", "Area attack - Alice\'s block is spent before her share is redirected")]
+        public async global::System.Threading.Tasks.Task AreaAttack_AlicesBlockIsSpentBeforeHerShareIsRedirected()
+        {
+            string[] tagsOfScenario = ((string[])(null));
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Area attack - Alice\'s block is spent before her share is redirected", null, tagsOfScenario, argumentsOfScenario, featureTags);
+#line 34
+  this.ScenarioInitialize(scenarioInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                testRunner.SkipScenario();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 5
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 35
+    await testRunner.GivenAsync("Alice plays Defend on herself", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 36
+    await testRunner.AndAsync("Bob plays an area attack for 5 damage on Alice\'s side", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 37
+    await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 38
+    await testRunner.ThenAsync("Osty has 15 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 39
+    await testRunner.AndAsync("Alice has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [Xunit.SkippableFactAttribute(DisplayName="Area attack that kills Osty does not spill over to Alice")]
+        [Xunit.TraitAttribute("FeatureTitle", "Osty")]
+        [Xunit.TraitAttribute("Description", "Area attack that kills Osty does not spill over to Alice")]
+        public async global::System.Threading.Tasks.Task AreaAttackThatKillsOstyDoesNotSpillOverToAlice()
+        {
+            string[] tagsOfScenario = ((string[])(null));
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Area attack that kills Osty does not spill over to Alice", null, tagsOfScenario, argumentsOfScenario, featureTags);
+#line 41
+  this.ScenarioInitialize(scenarioInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                testRunner.SkipScenario();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 5
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 42
+    await testRunner.GivenAsync("Osty has 6 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 43
+    await testRunner.AndAsync("Bob plays an area attack for 5 damage on Alice\'s side", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 44
+    await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 45
+    await testRunner.ThenAsync("Osty is dead", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 46
+    await testRunner.AndAsync("Alice has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();
@@ -296,7 +379,7 @@ namespace DuelCore.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Osty cannot soak damage that Alice\'s block already absorbed fully", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 35
+#line 48
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -309,22 +392,22 @@ namespace DuelCore.Tests.Features
 #line 5
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 36
+#line 49
     await testRunner.GivenAsync("Alice plays Defend on herself", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 37
+#line 50
     await testRunner.AndAsync("Alice plays Defend on herself", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 38
+#line 51
     await testRunner.AndAsync("Bob plays Strike on Alice", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 39
+#line 52
     await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 40
+#line 53
     await testRunner.ThenAsync("Osty has 20 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
-#line 41
+#line 54
     await testRunner.AndAsync("Alice has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
@@ -339,7 +422,7 @@ namespace DuelCore.Tests.Features
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Osty dies and later damage reaches Alice (overflow past Osty is lost)", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 43
+#line 56
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -352,22 +435,22 @@ namespace DuelCore.Tests.Features
 #line 5
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 44
+#line 57
     await testRunner.GivenAsync("Osty has 4 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
-#line 45
+#line 58
     await testRunner.AndAsync("Bob plays Strike on Alice", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 46
+#line 59
     await testRunner.AndAsync("Bob plays Strike on Alice", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-#line 47
+#line 60
     await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 48
+#line 61
     await testRunner.ThenAsync("Osty is dead", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
-#line 49
+#line 62
     await testRunner.AndAsync("Alice has 74 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
