@@ -54,6 +54,9 @@ public static class EffectsTable
         {
             var cmds = (r.Commands ?? new()).Select(c => new GameCommand(c.Kind, c.Amount, c.Hits, c.Target, c.PowerId,
                 c.Unblockable, c.NowKind ?? Sts2Pvp.DuelCore.NowKind.Other, c.Source ?? Sts2Pvp.DuelCore.DamageSource.Fixed, c.StrengthMultiplier)).ToList();
+            // In 1v1 "any player" / "any ally" means yourself, so non-damage commands aimed there are self commands.
+            if (r.Notes != null && (r.Notes.Contains("target AnyPlayer") || r.Notes.Contains("target AnyAlly")))
+                cmds = cmds.Select(c => c.Kind == CommandKind.Damage ? c : c with { Target = CommandTarget.Self }).ToList();
             var status = CoverageStatus.Full; var notes = r.Notes ?? "";
             if (r.Kind is EntryKind.Card or EntryKind.Potion)
             {

@@ -1,21 +1,26 @@
 namespace Sts2Pvp.GameAdapter.Coverage;
 
 /// <summary>
-/// Catalog of every card, power, relic and potion of game v0.111.1 and how duels handle it.
-/// Entries are registered by the per-character data files (CatalogData.*.cs). Use <see cref="Mapped"/> to turn a card entry into a Play.
+/// Catalog of every card, power, relic and potion of game v0.111.1 and how duels handle it, loaded from the
+/// embedded docs/data/v0.111.1-effects.json. Use <see cref="Mapped"/> to turn a card or potion entry into a Play.
 /// </summary>
 public static class CoverageCatalog
 {
-    private static readonly List<CatalogEntry> Entries = new();
-    private static readonly Dictionary<string, CatalogEntry> ById = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Lazy<IReadOnlyList<CatalogEntry>> Entries = new(Load);
+    private static readonly Lazy<Dictionary<string, CatalogEntry>> ById =
+        new(() => Entries.Value.ToDictionary(e => $"{e.Kind}:{e.Id}", StringComparer.OrdinalIgnoreCase));
 
-    static CoverageCatalog() { CatalogData.Register(Add); }
+    private static IReadOnlyList<CatalogEntry> Load()
+    {
+        using var stream = typeof(CoverageCatalog).Assembly.GetManifestResourceStream("sts2pvp.effects.json")
+            ?? throw new InvalidOperationException("The effects table is not embedded in this assembly.");
+        using var reader = new StreamReader(stream);
+        return EffectsTable.Parse(reader.ReadToEnd());
+    }
 
-    private static void Add(CatalogEntry e) { Entries.Add(e); ById[$"{e.Kind}:{e.Id}"] = e; }
-
-    public static IReadOnlyList<CatalogEntry> All => Entries;
-    public static IEnumerable<CatalogEntry> Of(EntryKind kind) => Entries.Where(e => e.Kind == kind);
-    public static CatalogEntry? Find(EntryKind kind, string id) => ById.TryGetValue($"{kind}:{id}", out var e) ? e : null;
+    public static IReadOnlyList<CatalogEntry> All => Entries.Value;
+    public static IEnumerable<CatalogEntry> Of(EntryKind kind) => All.Where(e => e.Kind == kind);
+    public static CatalogEntry? Find(EntryKind kind, string id) => ById.Value.TryGetValue($"{kind}:{id}", out var e) ? e : null;
 
     /// <summary>Maps a Card or Potion entry that carries Commands through the real mapper.</summary>
     public static MappedPlay Mapped(CatalogEntry e, ICommandMapper? mapper = null)

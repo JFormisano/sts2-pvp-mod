@@ -272,3 +272,25 @@ public class M3MapperTests
     [InlineData("MetallicizePower", "Metallicize")] [InlineData("PlatingPower", "Plating")] [InlineData("BufferPower", "Buffer")]
     public void New_powers_map(string id, string name) => Assert.Equal(name, new Sts2Pvp.GameAdapter.CommandMapper().MapPower(id));
 }
+
+public class M3CatalogTests
+{
+    private static Sts2Pvp.GameAdapter.MappedPlay Mapped(Sts2Pvp.GameAdapter.Coverage.EntryKind kind, string id) =>
+        Sts2Pvp.GameAdapter.Coverage.CoverageCatalog.Mapped(Sts2Pvp.GameAdapter.Coverage.CoverageCatalog.Find(kind, id)!);
+
+    [Fact] public void Catalog_loads_the_whole_table() => Assert.Equal(1207, Sts2Pvp.GameAdapter.Coverage.CoverageCatalog.All.Count);
+
+    [Fact] public void Body_Slam_uses_block_even_when_the_game_recorded_a_number()
+    {
+        var m = new Sts2Pvp.GameAdapter.CommandMapper().Map(new Sts2Pvp.GameAdapter.CardInfo("CARD.BODY_SLAM", "Body Slam",
+            new[] { new Sts2Pvp.GameAdapter.GameCommand(Sts2Pvp.GameAdapter.CommandKind.Damage, 5) }));
+        var d = Assert.IsType<Sts2Pvp.DuelCore.Damage>(Assert.Single(m.Play.Effects));
+        Assert.Equal(Sts2Pvp.DuelCore.DamageSource.OwnBlock, d.Source);
+    }
+
+    [Fact] public void A_potion_aimed_at_any_player_is_used_on_yourself()
+    {
+        var p = Assert.IsType<Sts2Pvp.DuelCore.ApplyPower>(Assert.Single(Mapped(Sts2Pvp.GameAdapter.Coverage.EntryKind.Potion, "STRENGTH_POTION").Play.Effects));
+        Assert.Equal(Sts2Pvp.DuelCore.PowerTarget.Self, p.Target);
+    }
+}

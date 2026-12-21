@@ -6,7 +6,7 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Rare",
-   "notes": "cost 3, Power, target Self; keywords: Sly; some amounts are computed at play time and shown as 0",
+   "notes": "cost 3, Power, target Self; keywords: Sly",
    "commands": [
     {
      "kind": "ApplyPower",
@@ -21,7 +21,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 4,
      "hits": 1,
      "target": "Self",
      "powerId": "ThornsPower",
@@ -77,11 +77,11 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 4,
      "hits": 1,
      "target": "Self",
      "powerId": "AccuracyPower",
@@ -201,11 +201,11 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Rare",
-   "notes": "cost 1, Power, target Self; keywords: Innate; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self; keywords: Innate",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "AfterimagePower",
@@ -221,11 +221,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Common",
-   "notes": "cost 1, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self; keywords: Exhaust",
    "commands": [
     {
      "kind": "SummonOsty",
-     "amount": 0,
+     "amount": 6,
      "hits": 1,
      "target": "Self",
      "powerId": null,
@@ -387,11 +387,11 @@
    "kind": "Card",
    "character": "Event",
    "rarity": "Ancient",
-   "notes": "cost 1, Skill, target Self; keywords: Ethereal, Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self; keywords: Ethereal, Exhaust",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "IntangiblePower",
@@ -427,11 +427,11 @@
    "kind": "Card",
    "character": "Regent",
    "rarity": "Rare",
-   "notes": "cost 1, Power, target Self; keywords: Innate; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self; keywords: Innate",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "ArsenalPower",
@@ -455,7 +455,7 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Uncommon",
-   "notes": "cost 1, Attack, target AnyEnemy; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; keywords: Exhaust; formula: 6 + 3 per card in your exhaust pile",
    "commands": [
     {
      "kind": "Damage",
@@ -874,11 +874,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Ancient",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 5,
      "hits": 1,
      "target": "Self",
      "powerId": "FocusPower",
@@ -889,7 +889,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "BiasedCognitionPower",
@@ -936,11 +936,11 @@
    "kind": "Card",
    "character": "Regent",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Self",
      "powerId": "BlackHolePower",
@@ -1000,7 +1000,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Common",
-   "notes": "cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; Damage 8, then applies Doom equal to the damage actually dealt (amount computed)",
    "commands": [
     {
      "kind": "Damage",
@@ -1144,7 +1144,7 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Common",
-   "notes": "cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; formula: 0 + 1 per point of your current block",
    "commands": [
     {
      "kind": "Damage",
@@ -1154,7 +1154,7 @@
      "powerId": null,
      "unblockable": false,
      "nowKind": null,
-     "source": "Fixed",
+     "source": "OwnBlock",
      "strengthMultiplier": 1
     }
    ]
@@ -1164,11 +1164,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Basic",
-   "notes": "cost 1, Skill, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self",
    "commands": [
     {
      "kind": "SummonOsty",
-     "amount": 0,
+     "amount": 5,
      "hits": 1,
      "target": "Self",
      "powerId": null,
@@ -1317,11 +1317,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Uncommon",
-   "notes": "cost 1, Skill, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self; gain 4 energy, and your next card costs 1 more (Borrowed Time stacks 1)",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "BorrowedTimePower",
@@ -1523,11 +1523,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Rare",
-   "notes": "cost 2, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "BufferPower",
@@ -1594,7 +1594,7 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Uncommon",
-   "notes": "cost 0, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 0, Attack, target AnyEnemy; formula: 4 + 2 per Vulnerable stack on the target",
    "commands": [
     {
      "kind": "Damage",
@@ -1801,11 +1801,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 4,
      "hits": 1,
      "target": "Self",
      "powerId": "CalcifyPower",
@@ -1861,11 +1861,11 @@
    "kind": "Card",
    "character": "Event",
    "rarity": "Event",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Self",
      "powerId": "ThornsPower",
@@ -2102,11 +2102,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Uncommon",
-   "notes": "cost 1, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self; keywords: Exhaust; also exhausts one card of your choice from the draw pile",
    "commands": [
     {
      "kind": "SummonOsty",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Self",
      "powerId": null,
@@ -2367,11 +2367,11 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Uncommon",
-   "notes": "cost 0, Skill, target AnyAlly; some amounts are computed at play time and shown as 0",
+   "notes": "cost 0, Skill, target AnyAlly",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Opponent",
      "powerId": "ConcoctPower",
@@ -2469,11 +2469,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Rare",
-   "notes": "cost 2, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "ConsumingShadowPower",
@@ -2531,11 +2531,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Rare",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 2,
      "hits": 1,
      "target": "Self",
      "powerId": "CoolantPower",
@@ -2651,11 +2651,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 6,
      "hits": 1,
      "target": "Self",
      "powerId": "CountdownPower",
@@ -2722,7 +2722,7 @@
    "kind": "Card",
    "character": "Regent",
    "rarity": "Common",
-   "notes": "cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; formula: 8 + 2 per card in your deck that costs stars (or has an X star cost)",
    "commands": [
     {
      "kind": "Damage",
@@ -2742,11 +2742,11 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Rare",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 7,
      "hits": 1,
      "target": "Self",
      "powerId": "CrimsonMantlePower",
@@ -2762,11 +2762,11 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 25,
      "hits": 1,
      "target": "Self",
      "powerId": "CrueltyPower",
@@ -2883,11 +2883,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 4,
      "hits": 1,
      "target": "Self",
      "powerId": "DanseMacabrePower",
@@ -3010,7 +3010,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Uncommon",
-   "notes": "cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; formula: 8 + 4 per card drawn this turn outside the normal hand draw",
    "commands": [
     {
      "kind": "Damage",
@@ -3081,7 +3081,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Uncommon",
-   "notes": "cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy",
    "commands": [
     {
      "kind": "Damage",
@@ -3096,7 +3096,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 2,
      "hits": 1,
      "target": "Opponent",
      "powerId": "DebilitatePower",
@@ -3296,11 +3296,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Rare",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "FocusPower",
@@ -3398,11 +3398,11 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Rare",
-   "notes": "cost 3, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 3, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Self",
      "powerId": "DemonFormPower",
@@ -3418,7 +3418,7 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Uncommon",
-   "notes": "cost 0, Skill, target AnyAlly; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 0, Skill, target AnyAlly; keywords: Exhaust; Lose 1 HP (unblockable), then the target gains block equal to its current block (formula: 0 + 1 per point of its current block)",
    "commands": [
     {
      "kind": "LoseHp",
@@ -3489,11 +3489,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Rare",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "DevourLifePower",
@@ -3509,11 +3509,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Uncommon",
-   "notes": "cost 0, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 0, Skill, target Self; keywords: Exhaust; X-cost: summons Osty with 3 HP once per energy spent (X times) and adds X Soul cards to the draw pile",
    "commands": [
     {
      "kind": "SummonOsty",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Self",
      "powerId": null,
@@ -3608,7 +3608,7 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Common",
-   "notes": "cost 1, Skill, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self; Gain 4 block, then apply Block Next Turn equal to the block actually gained",
    "commands": [
     {
      "kind": "GainBlock",
@@ -3623,7 +3623,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 4,
      "hits": 1,
      "target": "Self",
      "powerId": "BlockNextTurnPower",
@@ -3639,11 +3639,11 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Rare",
-   "notes": "cost 1, Skill, target AnyEnemy; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target AnyEnemy; keywords: Exhaust; Apply 1 Vulnerable to the target, then gain Strength equal to the target's total Vulnerable stacks (amount computed)",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Opponent",
      "powerId": "VulnerablePower",
@@ -3969,7 +3969,7 @@
    "kind": "Card",
    "character": "Event",
    "rarity": "Event",
-   "notes": "cost 2, Skill, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Skill, target Self; Gains block equal to your current block (doubles it); amount computed",
    "commands": [
     {
      "kind": "GainBlock",
@@ -4009,11 +4009,11 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Rare",
-   "notes": "cost 2, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "EnvenomPower",
@@ -4111,11 +4111,11 @@
    "kind": "Card",
    "character": "Colorless",
    "rarity": "Rare",
-   "notes": "cost 3, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 3, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 9,
      "hits": 1,
      "target": "Self",
      "powerId": "PlatingPower",
@@ -4151,7 +4151,7 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Uncommon",
-   "notes": "cost 3, Skill, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 3, Skill, target Self; formula: 15 + 5 per point of Strength you have (never below 0)",
    "commands": [
     {
      "kind": "GainBlock",
@@ -4424,11 +4424,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Uncommon",
-   "notes": "cost 2, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "FeralPower",
@@ -4506,7 +4506,7 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Uncommon",
-   "notes": "cost 2, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Attack, target AnyEnemy",
    "commands": [
     {
      "kind": "Damage",
@@ -4521,7 +4521,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Self",
      "powerId": "StrengthPower",
@@ -4641,7 +4641,7 @@
    "kind": "Card",
    "character": "Colorless",
    "rarity": "Uncommon",
-   "notes": "cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; Damage 7, then gain block equal to the damage dealt including overkill (amount computed)",
    "commands": [
     {
      "kind": "Damage",
@@ -4845,7 +4845,7 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Common",
-   "notes": "cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy",
    "commands": [
     {
      "kind": "Damage",
@@ -4860,7 +4860,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "FocusedStrikePower",
@@ -4972,11 +4972,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 2,
      "hits": 1,
      "target": "Self",
      "powerId": "StrengthPower",
@@ -5124,7 +5124,7 @@
    "kind": "Card",
    "character": "Colorless",
    "rarity": "Uncommon",
-   "notes": "cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; formula: 5 + 5 per hit the target took this turn from an ally of yours (not from you)",
    "commands": [
     {
      "kind": "Damage",
@@ -5184,11 +5184,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Rare",
-   "notes": "cost 1, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self; keywords: Exhaust; Gain block equal to this card's current block, which starts at 1 and grows permanently by 3 each time it is played",
    "commands": [
     {
      "kind": "GainBlock",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": null,
@@ -5304,7 +5304,7 @@
    "kind": "Card",
    "character": "Regent",
    "rarity": "Common",
-   "notes": "cost 2, Skill, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Skill, target Self; Gain 11 block, then apply Block Next Turn of 5 (before modifiers)",
    "commands": [
     {
      "kind": "GainBlock",
@@ -5319,7 +5319,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 5,
      "hits": 1,
      "target": "Self",
      "powerId": "BlockNextTurnPower",
@@ -5397,7 +5397,7 @@
    "kind": "Card",
    "character": "Colorless",
    "rarity": "Rare",
-   "notes": "cost 1, Attack, target AnyEnemy; keywords: Retain; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; keywords: Retain; formula: 0 + 1 per card played so far this combat",
    "commands": [
     {
      "kind": "Damage",
@@ -5597,11 +5597,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 6,
      "hits": 1,
      "target": "Self",
      "powerId": "HailstormPower",
@@ -5677,7 +5677,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Rare",
-   "notes": "cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; Damage 10, then add Hang to the target: max(2, its current Hang stacks), i.e. doubles it",
    "commands": [
     {
      "kind": "Damage",
@@ -5980,11 +5980,11 @@
    "kind": "Card",
    "character": "Regent",
    "rarity": "Common",
-   "notes": "cost 1, Skill, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Self",
      "powerId": "StarNextTurnPower",
@@ -6079,11 +6079,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Common",
-   "notes": "cost 0, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 0, Skill, target Self; keywords: Exhaust",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 2,
      "hits": 1,
      "target": "Self",
      "powerId": "HotfixPower",
@@ -6127,7 +6127,7 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Rare",
-   "notes": "cost 2, Attack, target AllEnemies; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Attack, target AllEnemies",
    "commands": [
     {
      "kind": "Damage",
@@ -6142,7 +6142,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Self",
      "powerId": "HyperbeamFocusDownPower",
@@ -6206,11 +6206,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Rare",
-   "notes": "cost 1, Skill, target AnyAlly; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target AnyAlly; keywords: Exhaust",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 2,
      "hits": 1,
      "target": "Self",
      "powerId": "ImitationLearningPower",
@@ -6294,11 +6294,11 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 6,
      "hits": 1,
      "target": "Self",
      "powerId": "InfernoPower",
@@ -6334,11 +6334,11 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 2,
      "hits": 1,
      "target": "Self",
      "powerId": "StrengthPower",
@@ -6455,11 +6455,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 2,
      "hits": 1,
      "target": "Self",
      "powerId": "IterationPower",
@@ -6526,11 +6526,11 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Rare",
-   "notes": "cost 2, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 6,
      "hits": 1,
      "target": "Self",
      "powerId": "JuggernautPower",
@@ -6614,7 +6614,7 @@
    "kind": "Card",
    "character": "Colorless",
    "rarity": "Rare",
-   "notes": "cost 3, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 3, Attack, target AnyEnemy",
    "commands": [
     {
      "kind": "Damage",
@@ -6629,7 +6629,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 2,
      "hits": 1,
      "target": "Opponent",
      "powerId": "KnockdownPower",
@@ -6795,11 +6795,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Uncommon",
-   "notes": "cost 2, Skill, target AllAllies; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Skill, target AllAllies; Summons Osty with 6 HP for every living player",
    "commands": [
     {
      "kind": "SummonOsty",
-     "amount": 0,
+     "amount": 6,
      "hits": 1,
      "target": "Self",
      "powerId": null,
@@ -6815,11 +6815,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; keywords: Ethereal; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self; keywords: Ethereal",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 50,
      "hits": 1,
      "target": "Self",
      "powerId": "LethalityPower",
@@ -6855,7 +6855,7 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Common",
-   "notes": "cost 1, Skill, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self",
    "commands": [
     {
      "kind": "GainBlock",
@@ -6870,7 +6870,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 2,
      "hits": 1,
      "target": "Self",
      "powerId": "LightningRodPower",
@@ -6994,7 +6994,7 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Rare",
-   "notes": "cost 0, Skill, target AnyEnemy; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 0, Skill, target AnyEnemy; keywords: Exhaust; X-cost: target loses X Strength and gains X Weak (X = energy spent, +1 if upgraded); amounts computed",
    "commands": [
     {
      "kind": "ApplyPower",
@@ -7187,7 +7187,7 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Uncommon",
-   "notes": "cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; formula: 9 + 4 per card you discarded this turn",
    "commands": [
     {
      "kind": "Damage",
@@ -7309,7 +7309,7 @@
    "kind": "Card",
    "character": "Colorless",
    "rarity": "Rare",
-   "notes": "cost 1, Skill, target AnyAlly; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target AnyAlly; keywords: Exhaust; formula: 0 + 1 per point of the target's current block, gained as your block",
    "commands": [
     {
      "kind": "GainBlock",
@@ -7329,7 +7329,7 @@
    "kind": "Card",
    "character": "Colorless",
    "rarity": "Uncommon",
-   "notes": "cost 1, Attack, target AnyEnemy; keywords: Innate; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; keywords: Innate; formula: 0 + 1 per card in your draw pile",
    "commands": [
     {
      "kind": "Damage",
@@ -7428,7 +7428,7 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Uncommon",
-   "notes": "cost 1, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self; keywords: Exhaust; formula: 0 + 1 per Poison stack on all living enemies, gained as your block",
    "commands": [
     {
      "kind": "GainBlock",
@@ -7488,7 +7488,7 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Common",
-   "notes": "cost 1, Attack, target AnyEnemy; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; keywords: Exhaust; Damage 10, then adds Vulnerable equal to the target's current Vulnerable stacks (doubles it); amount computed",
    "commands": [
     {
      "kind": "Damage",
@@ -7587,7 +7587,7 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Rare",
-   "notes": "cost 3, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 3, Attack, target AnyEnemy; formula: 1 + 1 per card you have drawn this combat",
    "commands": [
     {
      "kind": "Damage",
@@ -7607,7 +7607,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Rare",
-   "notes": "cost 2, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
@@ -7622,7 +7622,7 @@
     },
     {
      "kind": "SummonOsty",
-     "amount": 0,
+     "amount": 5,
      "hits": 1,
      "target": "Self",
      "powerId": null,
@@ -7700,11 +7700,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Rare",
-   "notes": "cost 0, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 0, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Self",
      "powerId": "NeurosurgePower",
@@ -7773,11 +7773,11 @@
    "kind": "Card",
    "character": "Regent",
    "rarity": "Rare",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 8,
      "hits": 1,
      "target": "Self",
      "powerId": "PlatingPower",
@@ -7813,7 +7813,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Uncommon",
-   "notes": "cost 1, Skill, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target AnyEnemy; Applies Doom to the target: formula 10 + 5 per full 10 Doom the target already has",
    "commands": [
     {
      "kind": "ApplyPower",
@@ -7994,7 +7994,7 @@
    "kind": "Card",
    "character": "Colorless",
    "rarity": "Uncommon",
-   "notes": "cost 0, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 0, Attack, target AnyEnemy; Damage 8 to the target, then the same damage (including overkill) to the target's teammates as unpowered damage; in a 1v1 duel only the first part applies",
    "commands": [
     {
      "kind": "Damage",
@@ -8025,11 +8025,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Rare",
-   "notes": "cost 1, Power, target AllAllies; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target AllAllies",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Self",
      "powerId": "OneForAllPower",
@@ -8320,11 +8320,11 @@
    "kind": "Card",
    "character": "Regent",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 10,
      "hits": 1,
      "target": "Self",
      "powerId": "ParryPower",
@@ -8380,7 +8380,7 @@
    "kind": "Card",
    "character": "Regent",
    "rarity": "Common",
-   "notes": "cost 1, Skill, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self",
    "commands": [
     {
      "kind": "GainBlock",
@@ -8395,7 +8395,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 2,
      "hits": 1,
      "target": "Self",
      "powerId": "VigorPower",
@@ -8431,7 +8431,7 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Common",
-   "notes": "cost 2, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Attack, target AnyEnemy; formula: 6 + 2 per card containing Strike in your deck",
    "commands": [
     {
      "kind": "Damage",
@@ -8451,11 +8451,11 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; keywords: Retain; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self; keywords: Retain",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 9,
      "hits": 1,
      "target": "Self",
      "powerId": "PhantomBladesPower",
@@ -8734,7 +8734,7 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Uncommon",
-   "notes": "cost 0, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 0, Attack, target AnyEnemy; formula: 13 - 2 per other card in your hand (can reduce to 0 damage)",
    "commands": [
     {
      "kind": "Damage",
@@ -8785,11 +8785,11 @@
    "kind": "Card",
    "character": "Colorless",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 4,
      "hits": 1,
      "target": "Self",
      "powerId": "PrepTimePower",
@@ -8876,7 +8876,7 @@
    "kind": "Card",
    "character": "Colorless",
    "rarity": "Uncommon",
-   "notes": "cost 0, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 0, Skill, target Self; keywords: Exhaust; Apply Block Next Turn equal to your current block; amount computed",
    "commands": [
     {
      "kind": "ApplyPower",
@@ -8916,7 +8916,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Ancient",
-   "notes": "cost 1, Attack, target AnyEnemy; damage dealt by Osty; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; damage dealt by Osty; Osty attacks: formula 10 + 1 per point of Osty's max HP (0 extra if Osty is dead; requires Osty)",
    "commands": [
     {
      "kind": "Damage",
@@ -8967,7 +8967,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Common",
-   "notes": "cost 2, Skill, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Skill, target Self",
    "commands": [
     {
      "kind": "GainBlock",
@@ -8982,7 +8982,7 @@
     },
     {
      "kind": "SummonOsty",
-     "amount": 0,
+     "amount": 4,
      "hits": 1,
      "target": "Self",
      "powerId": null,
@@ -9225,11 +9225,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Rare",
-   "notes": "cost 3, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 3, Skill, target Self; keywords: Exhaust",
    "commands": [
     {
      "kind": "SummonOsty",
-     "amount": 0,
+     "amount": 20,
      "hits": 1,
      "target": "Self",
      "powerId": null,
@@ -9508,7 +9508,7 @@
    "kind": "Card",
    "character": "Colorless",
    "rarity": "Rare",
-   "notes": "cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; formula: 10 + 5 per power on the target that counts (debuff-type powers)",
    "commands": [
     {
      "kind": "Damage",
@@ -9528,11 +9528,11 @@
    "kind": "Card",
    "character": "Regent",
    "rarity": "Uncommon",
-   "notes": "cost 1, Skill, target AllEnemies; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target AllEnemies",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "StrengthPower",
@@ -9681,11 +9681,11 @@
    "kind": "Card",
    "character": "Colorless",
    "rarity": "Rare",
-   "notes": "cost 3, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 3, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 5,
      "hits": 1,
      "target": "Self",
      "powerId": "RollingBoulderPower",
@@ -9749,7 +9749,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Rare",
-   "notes": "cost 1, Skill, target Self; keywords: Retain; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self; keywords: Retain; Kills Osty and gains block: formula 0 + 3 per point of Osty's max HP (requires Osty alive)",
    "commands": [
     {
      "kind": "GainBlock",
@@ -10039,11 +10039,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Rare",
-   "notes": "cost 2, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "SentryModePower",
@@ -10059,11 +10059,11 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Rare",
-   "notes": "cost 3, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 3, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 4,
      "hits": 1,
      "target": "Self",
      "powerId": "SerpentFormPower",
@@ -10424,7 +10424,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Uncommon",
-   "notes": "cost 1, Attack, target AnyEnemy; damage dealt by Osty; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; damage dealt by Osty",
    "commands": [
     {
      "kind": "Damage",
@@ -10439,7 +10439,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Opponent",
      "powerId": "SicEmPower",
@@ -10475,11 +10475,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Rare",
-   "notes": "cost 1, Skill, target Self; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self; keywords: Exhaust",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "SignalBoostPower",
@@ -10535,11 +10535,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Uncommon",
-   "notes": "cost 2, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 9,
      "hits": 1,
      "target": "Self",
      "powerId": "SleightOfFleshPower",
@@ -10603,11 +10603,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 5,
      "hits": 1,
      "target": "Self",
      "powerId": "SmokestackPower",
@@ -10663,11 +10663,11 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Rare",
-   "notes": "cost 2, Power, target Self; keywords: Sly; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Power, target Self; keywords: Sly",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "SneakyPower",
@@ -10731,7 +10731,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Rare",
-   "notes": "cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; formula: 9 + 4 per Soul card in your exhaust pile",
    "commands": [
     {
      "kind": "Damage",
@@ -10771,7 +10771,7 @@
    "kind": "Card",
    "character": "Token",
    "rarity": "Token",
-   "notes": "cost 2, Attack, target AnyEnemy; keywords: Retain; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Attack, target AnyEnemy; keywords: Retain; Damage 10 for 1 hit (Repeat var); also scales with block formula 0 + 1 per Parry stack you have",
    "commands": [
     {
      "kind": "Damage",
@@ -10842,11 +10842,11 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Uncommon",
-   "notes": "cost 2, Power, target Self; keywords: Innate; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Power, target Self; keywords: Innate",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 2,
      "hits": 1,
      "target": "Self",
      "powerId": "SpeedsterPower",
@@ -10862,11 +10862,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Rare",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "SpinnerPower",
@@ -10978,7 +10978,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Uncommon",
-   "notes": "cost 1, Skill, target Self; keywords: Retain; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self; keywords: Retain; Summons Osty with 3 HP, then heals Osty 5 (the Heal is on Osty, not on you)",
    "commands": [
     {
      "kind": "Heal",
@@ -10993,7 +10993,7 @@
     },
     {
      "kind": "SummonOsty",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Self",
      "powerId": null,
@@ -11040,7 +11040,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Rare",
-   "notes": "cost 3, Attack, target AnyEnemy; damage dealt by Osty; some amounts are computed at play time and shown as 0",
+   "notes": "cost 3, Attack, target AnyEnemy; damage dealt by Osty; Osty attacks: formula 25 + 5 per other Osty-attack card in your deck (requires Osty)",
    "commands": [
     {
      "kind": "Damage",
@@ -11060,7 +11060,7 @@
    "kind": "Card",
    "character": "Event",
    "rarity": "Event",
-   "notes": "cost 1, Skill, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self; formula: 0 + 1 per card in your discard pile, gained as block",
    "commands": [
     {
      "kind": "GainBlock",
@@ -11171,11 +11171,11 @@
    "kind": "Card",
    "character": "Ironclad",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 4,
      "hits": 1,
      "target": "Self",
      "powerId": "PlatingPower",
@@ -11191,11 +11191,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "StormPower",
@@ -11231,7 +11231,7 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Uncommon",
-   "notes": "cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy",
    "commands": [
     {
      "kind": "Damage",
@@ -11246,7 +11246,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 2,
      "hits": 1,
      "target": "Opponent",
      "powerId": "StranglePower",
@@ -11492,7 +11492,7 @@
    "kind": "Card",
    "character": "Regent",
    "rarity": "Uncommon",
-   "notes": "cost 1, Attack, target AnyEnemy; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; formula: 5 + 3 per card you generated this combat",
    "commands": [
     {
      "kind": "Damage",
@@ -11645,11 +11645,11 @@
    "kind": "Card",
    "character": "Regent",
    "rarity": "Rare",
-   "notes": "cost 2, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "SwordSagePower",
@@ -11665,7 +11665,7 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Uncommon",
-   "notes": "cost 1, Skill, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self; Applies Synchronize to you: formula 0 + 1 per distinct orb type in your orb queue (amount computed)",
    "commands": [
     {
      "kind": "ApplyPower",
@@ -11846,11 +11846,11 @@
    "kind": "Card",
    "character": "Regent",
    "rarity": "Uncommon",
-   "notes": "cost 1, Skill, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Skill, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 7,
      "hits": 1,
      "target": "Self",
      "powerId": "VigorPower",
@@ -11988,11 +11988,11 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Rare",
-   "notes": "cost 2, Attack, target AnyEnemy; keywords: Exhaust; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Attack, target AnyEnemy; keywords: Exhaust; Damage starts at 13 and grows permanently by 5 each time it is played",
    "commands": [
     {
      "kind": "Damage",
-     "amount": 0,
+     "amount": 13,
      "hits": 1,
      "target": "Opponent",
      "powerId": null,
@@ -12107,11 +12107,11 @@
    "kind": "Card",
    "character": "Defect",
    "rarity": "Uncommon",
-   "notes": "cost 1, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 8,
      "hits": 1,
      "target": "Self",
      "powerId": "ThunderPower",
@@ -12158,7 +12158,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Rare",
-   "notes": "cost 2, Attack, target AnyEnemy; keywords: Retain; some amounts are computed at play time and shown as 0",
+   "notes": "cost 2, Attack, target AnyEnemy; keywords: Retain; formula: 0 + 1 per Doom stack on the target",
    "commands": [
     {
      "kind": "Damage",
@@ -12528,7 +12528,7 @@
    "kind": "Card",
    "character": "Necrobinder",
    "rarity": "Basic",
-   "notes": "cost 1, Attack, target AnyEnemy; damage dealt by Osty; some amounts are computed at play time and shown as 0",
+   "notes": "cost 1, Attack, target AnyEnemy; damage dealt by Osty; Osty attacks: formula 6 + 1 per point of Osty's current HP (requires Osty)",
    "commands": [
     {
      "kind": "Damage",
@@ -12756,11 +12756,11 @@
    "kind": "Card",
    "character": "Regent",
    "rarity": "Rare",
-   "notes": "cost 3, Power, target Self; keywords: Ethereal; some amounts are computed at play time and shown as 0",
+   "notes": "cost 3, Power, target Self; keywords: Ethereal",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 2,
      "hits": 1,
      "target": "Self",
      "powerId": "VoidFormPower",
@@ -12936,11 +12936,11 @@
    "kind": "Card",
    "character": "Silent",
    "rarity": "Ancient",
-   "notes": "cost 3, Power, target Self; some amounts are computed at play time and shown as 0",
+   "notes": "cost 3, Power, target Self",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 2,
      "hits": 1,
      "target": "Self",
      "powerId": "IntangiblePower",
@@ -12951,7 +12951,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Self",
      "powerId": "WraithFormPower",
@@ -13142,11 +13142,11 @@
    "kind": "Potion",
    "character": "",
    "rarity": "Uncommon",
-   "notes": "usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0",
+   "notes": "usage CombatOnly, target AnyPlayer; costs no energy",
    "commands": [
     {
      "kind": "SummonOsty",
-     "amount": 0,
+     "amount": 15,
      "hits": 1,
      "target": "Self",
      "powerId": null,
@@ -13182,11 +13182,11 @@
    "kind": "Potion",
    "character": "Shared",
    "rarity": "Uncommon",
-   "notes": "usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0",
+   "notes": "usage CombatOnly, target AnyPlayer; costs no energy",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Opponent",
      "powerId": "ClarityPower",
@@ -13412,7 +13412,7 @@
    "kind": "Potion",
    "character": "Shared",
    "rarity": "Rare",
-   "notes": "usage Automatic, target Self; costs no energy; some amounts are computed at use time and shown as 0",
+   "notes": "usage Automatic, target Self; costs no energy; Automatic when you would die: heals you for 30% of max HP (at least 1); amount computed",
    "commands": [
     {
      "kind": "Heal",
@@ -13472,11 +13472,11 @@
    "kind": "Potion",
    "character": "",
    "rarity": "Common",
-   "notes": "usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0",
+   "notes": "usage CombatOnly, target AnyPlayer; costs no energy",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 2,
      "hits": 1,
      "target": "Opponent",
      "powerId": "FocusPower",
@@ -13492,7 +13492,7 @@
    "kind": "Potion",
    "character": "Shared",
    "rarity": "Uncommon",
-   "notes": "usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0",
+   "notes": "usage CombatOnly, target AnyPlayer; costs no energy; Gains block equal to double the target's current block; amount computed",
    "commands": [
     {
      "kind": "GainBlock",
@@ -13591,11 +13591,11 @@
    "kind": "Potion",
    "character": "",
    "rarity": "Rare",
-   "notes": "usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0",
+   "notes": "usage CombatOnly, target AnyPlayer; costs no energy",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Opponent",
      "powerId": "IntangiblePower",
@@ -13611,11 +13611,11 @@
    "kind": "Potion",
    "character": "Shared",
    "rarity": "Rare",
-   "notes": "usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0",
+   "notes": "usage CombatOnly, target AnyPlayer; costs no energy",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Opponent",
      "powerId": "GigantificationPower",
@@ -13662,11 +13662,11 @@
    "kind": "Potion",
    "character": "Shared",
    "rarity": "Uncommon",
-   "notes": "usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0",
+   "notes": "usage CombatOnly, target AnyPlayer; costs no energy",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 7,
      "hits": 1,
      "target": "Opponent",
      "powerId": "PlatingPower",
@@ -13690,11 +13690,11 @@
    "kind": "Potion",
    "character": "Shared",
    "rarity": "Uncommon",
-   "notes": "usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0",
+   "notes": "usage CombatOnly, target AnyPlayer; costs no energy",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Opponent",
      "powerId": "ThornsPower",
@@ -13718,11 +13718,11 @@
    "kind": "Potion",
    "character": "Shared",
    "rarity": "Rare",
-   "notes": "usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0",
+   "notes": "usage CombatOnly, target AnyPlayer; costs no energy",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Opponent",
      "powerId": "BufferPower",
@@ -13738,11 +13738,11 @@
    "kind": "Potion",
    "character": "Shared",
    "rarity": "Rare",
-   "notes": "usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0",
+   "notes": "usage CombatOnly, target AnyPlayer; costs no energy",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Opponent",
      "powerId": "RitualPower",
@@ -13806,11 +13806,11 @@
    "kind": "Potion",
    "character": "Shared",
    "rarity": "Uncommon",
-   "notes": "usage CombatOnly, target AllEnemies; costs no energy; some amounts are computed at use time and shown as 0",
+   "notes": "usage CombatOnly, target AllEnemies; costs no energy",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Opponent",
      "powerId": "WeakPower",
@@ -13821,7 +13821,7 @@
     },
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 1,
      "hits": 1,
      "target": "Opponent",
      "powerId": "VulnerablePower",
@@ -13925,11 +13925,11 @@
    "kind": "Potion",
    "character": "Shared",
    "rarity": "Uncommon",
-   "notes": "usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0",
+   "notes": "usage CombatOnly, target AnyPlayer; costs no energy",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 3,
      "hits": 1,
      "target": "Opponent",
      "powerId": "RadiancePower",
@@ -13956,11 +13956,11 @@
    "kind": "Potion",
    "character": "Shared",
    "rarity": "Uncommon",
-   "notes": "usage CombatOnly, target AnyPlayer; costs no energy; some amounts are computed at use time and shown as 0",
+   "notes": "usage CombatOnly, target AnyPlayer; costs no energy",
    "commands": [
     {
      "kind": "ApplyPower",
-     "amount": 0,
+     "amount": 5,
      "hits": 1,
      "target": "Opponent",
      "powerId": "RegenPower",
