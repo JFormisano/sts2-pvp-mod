@@ -19,7 +19,7 @@ var s = new NetSession(transport, isHost, new SessionOptions {
     PlayerName, GameVersion, ModVersion, Seed /*host only*/,
     TurnTime = 120s, TurnGrace = 15s, PingInterval = 3s, LinkTimeout = 20s, Clock = new SystemClock() });
 ```
-`ManualClock` (with `Advance`) can be passed as `Clock` to test timers without sleeping.
+`ManualClock` (with `Advance`) can be passed as `Clock` to test timers without sleeping. Advance it in small steps and `Pump()` both sessions each step: a single jump larger than `LinkTimeout` (20 s) without pings counts as a dead link.
 
 Members: `IsHost, Phase, Seed, MatchId, OpponentName, HandshakeComplete, CurrentAct, CurrentTurn, Opponent (OpponentProgress), PendingPlays, TurnTimeRemaining, DisconnectReason`.
 
@@ -32,7 +32,7 @@ Events: `PhaseChanged, HandshakeCompleted, Rejected(reason), MatchStarted, Oppon
 1. **Lobby/handshake.** Host listens, client connects, both build a `NetSession`, client calls `Start()` (sends `Hello` with protocol, game version, mod version, name). Host verifies all three versions equal; on success replies `Welcome(seed, matchId)` and both raise `HandshakeCompleted` (client's `Seed`/`MatchId` now set). On mismatch host sends `Reject` and both disconnect (client raises `Rejected`). Each side calls `SetReady()`; when both ready: phase `Running`, `MatchStarted`.
 2. **Run.** Call `ReportProgress` per floor, `ReportDeath` on death. `Opponent` and `OpponentProgressChanged` show the other player (needed for the death-floor rule).
 3. **Waiting state.** Local boss beaten: `FinishAct(act, floor)`. If the opponent hasn't finished that act: phase `WaitingForOpponentAct`. When both finished the same act: phase `DuelStarting`, `DuelReady(act)`.
-4. **Duel start.** Adapter calls `BeginDuel(act, initialHash)`. Hashes are exchanged; equal -> `DuelBegan`; unequal -> `DesyncDetected`. Then `StartTurn(1)` (phase `DuelPlanning`, 120 s timer starts).
+4. **Duel start.** Adapter calls `BeginDuel(act, initialHash)`. Hashes are exchanged; equal -> `DuelBegan`; unequal -> `DesyncDetected`. Wait for `DuelBegan`, then `StartTurn(1)` (phase `DuelPlanning`, 120 s timer starts).
 5. **Turn exchange (hidden until both end).** `EndTurn(plays)` sends only a SHA-256 commitment (`act|turn|nonce|playsJson`); phase `DuelWaitingForOpponent`. Only once both commitments are in does each side send its plays + nonce (reveal), so nobody can see plays early or change them. Each side verifies the other's reveal against its commitment. Then `TurnRevealed(TurnReveal{Act, Turn, LocalPlays, OpponentPlays})`, phase `DuelResolving`. Play order within each list is preserved.
 6. **Desync check.** After resolving, adapter calls `ReportTurnHash(hash)`. Equal -> `TurnHashAgreed`; unequal -> `DesyncDetected` and phase `Desynced` (further messages ignored). Then `StartTurn(turn + 1)`, or at duel end `ReportDuelResult("win:A"/"draw"/...)`; results are compared too (`DuelResultAgreed` -> phase `DuelOver`) and `EndDuel()` returns to `Running`.
 7. **Timer.** If `TurnTime` passes in `DuelPlanning`: `TurnTimerExpired(turn)` fires, then NetLink auto-ends the turn with `PendingPlays` (keep them current via `SetPlays`). If we ended and the opponent has not committed by `TurnTime + TurnGrace`: `OpponentUnresponsive(turn)` (adapter decides, e.g. forfeit).
