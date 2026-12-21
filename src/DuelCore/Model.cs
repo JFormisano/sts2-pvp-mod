@@ -91,6 +91,8 @@ namespace Sts2Pvp.DuelCore
         public int Block { get; set; }
         /// <summary>Osty's HP, or null if the fighter has no Osty (or it was never summoned).</summary>
         public int? OstyHp { get; set; }
+        /// <summary>Osty's max HP: what he was summoned with, plus every summon since while alive.</summary>
+        public int OstyMaxHp { get; set; }
         public SortedDictionary<string, int> Powers { get; } = new SortedDictionary<string, int>(StringComparer.Ordinal);
         /// <summary>Stacks of duration debuffs applied during the current turn; they don't count down until next turn.</summary>
         internal Dictionary<string, int> Fresh { get; } = new Dictionary<string, int>();
@@ -98,7 +100,7 @@ namespace Sts2Pvp.DuelCore
         public Fighter(int maxHp, int? ostyHp = null)
         {
             if (maxHp <= 0) throw new ArgumentOutOfRangeException(nameof(maxHp));
-            MaxHp = maxHp; Hp = maxHp; OstyHp = ostyHp;
+            MaxHp = maxHp; Hp = maxHp; OstyHp = ostyHp; OstyMaxHp = ostyHp ?? 0;
             if (ostyHp.HasValue) Powers[DuelCore.Powers.DieForYou] = 1; // Osty always soaks, as in the base game
         }
 
@@ -135,7 +137,7 @@ namespace Sts2Pvp.DuelCore
 
         public Fighter Clone()
         {
-            var c = new Fighter(MaxHp, OstyHp) { Hp = Hp, Block = Block };
+            var c = new Fighter(MaxHp, OstyHp) { Hp = Hp, Block = Block, OstyMaxHp = OstyMaxHp };
             foreach (var kv in Powers) c.Powers[kv.Key] = kv.Value;
             foreach (var kv in Fresh) c.Fresh[kv.Key] = kv.Value;
             return c;
@@ -144,7 +146,7 @@ namespace Sts2Pvp.DuelCore
         internal void AppendCanonical(StringBuilder sb)
         {
             sb.Append("H=").Append(Hp).Append(",M=").Append(MaxHp).Append(",B=").Append(Block)
-              .Append(",O=").Append(OstyHp.HasValue ? OstyHp.Value.ToString(CultureInfo.InvariantCulture) : "-");
+              .Append(",O=").Append(OstyHp.HasValue ? OstyHp.Value.ToString(CultureInfo.InvariantCulture) : "-").Append('/').Append(OstyMaxHp);
             foreach (var kv in Powers) sb.Append(',').Append(kv.Key).Append('=').Append(kv.Value);
             sb.Append(';');
         }
