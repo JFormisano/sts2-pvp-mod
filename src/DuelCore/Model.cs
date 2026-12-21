@@ -20,9 +20,9 @@ namespace Sts2Pvp.DuelCore
         /// <summary>While &gt; 0, block is not cleared at the start of a turn.</summary>
         public const string Barricade = "Barricade";
 
-        /// <summary>M3: start-of-turn block each turn (stands in for end-of-turn block, which the simultaneous model can't use).</summary>
+        /// <summary>M3: block at the end of each of your turns, before the attacks land.</summary>
         public const string Metallicize = "Metallicize";
-        /// <summary>M3: like Metallicize, and loses 1 stack each turn.</summary>
+        /// <summary>M3: like Metallicize, and loses 1 stack after giving block.</summary>
         public const string Plating = "Plating";
         /// <summary>M3: block at the start of next turn, then gone.</summary>
         public const string BlockNextTurn = "BlockNextTurn";
@@ -129,9 +129,52 @@ namespace Sts2Pvp.DuelCore
         /// <summary>M3: turns left; deals 40 to the opponent when it runs out.</summary>
         public const string TheBomb = "TheBomb";
 
+        /// <summary>M3: Strike cards hit this much harder.</summary>
+        public const string StrikeDummy = "StrikeDummy";
+        /// <summary>M3: upgraded cards hit this much harder.</summary>
+        public const string MiniatureCannon = "MiniatureCannon";
+        /// <summary>M3: enchanted cards hit this much harder.</summary>
+        public const string MysticLighter = "MysticLighter";
+        /// <summary>M3: Minion cards deal double damage and give double block.</summary>
+        public const string Vitruvian = "Vitruvian";
+        /// <summary>M3: Defend cards give this much more block.</summary>
+        public const string Fasten = "Fasten";
+        /// <summary>M3: the first N card block gains each turn are doubled.</summary>
+        public const string Unmovable = "Unmovable";
+        /// <summary>M3: the first card block of the duel is doubled.</summary>
+        public const string Vambrace = "Vambrace";
+        /// <summary>M3: 1 + attacks played; every 10th attack deals double.</summary>
+        public const string PenNib = "PenNib";
+        /// <summary>M3: the first card that debuffs the opponent applies double.</summary>
+        public const string UnsettlingLamp = "UnsettlingLamp";
+        /// <summary>M3: the first Shiv each turn hits this much harder.</summary>
+        public const string PhantomBlades = "PhantomBlades";
+        /// <summary>M3: Osty attack cards hit this much harder.</summary>
+        public const string Calcify = "Calcify";
+        /// <summary>M3: Hang cards deal this many times damage to the owner.</summary>
+        public const string Hang = "Hang";
+        /// <summary>M3: Sovereign Blade deals double damage to the owner.</summary>
+        public const string Conqueror = "Conqueror";
+        /// <summary>M3: Sovereign Blade also gives this much block.</summary>
+        public const string Parry = "Parry";
+        /// <summary>M3: the opponent's Osty hits on the owner summon this much Osty.</summary>
+        public const string SicEm = "SicEm";
+        /// <summary>M3: when Osty loses HP the opponent loses this many times as much.</summary>
+        public const string NecroMastery = "NecroMastery";
+        /// <summary>M3: using a potion gives this much Strength for the turn.</summary>
+        public const string ReptileTrinket = "ReptileTrinket";
+        /// <summary>M3: the first HP lost to your own side each turn is healed back.</summary>
+        public const string DemonTongue = "DemonTongue";
+        /// <summary>M3: each later card this turn gives this much Strength for the turn.</summary>
+        public const string Monologue = "Monologue";
+        /// <summary>M3: block gained at the next turn start.</summary>
+        public const string ToricToughness = "ToricToughness";
+        /// <summary>M3: block gained at the turn start after that.</summary>
+        public const string ToricToughnessLater = "ToricToughnessLater";
+
         /// <summary>Debuffs that count down by 1 at end of turn.</summary>
         public static bool IsDurationDebuff(string power) =>
-            power == Vulnerable || power == Weak || power == Frail;
+            power == Vulnerable || power == Weak || power == Frail || power == Conqueror;
     }
 
     /// <summary>Tunable rules. Defaults match the agreed design.</summary>
@@ -188,6 +231,10 @@ namespace Sts2Pvp.DuelCore
         }
 
         public bool IsDead => Hp <= 0;
+        /// <summary>Osty HP lost but not yet answered by Necro Mastery. Always 0 between resolution steps.</summary>
+        internal int OstyLost { get; set; }
+        /// <summary>Demon Tongue has healed this turn.</summary>
+        internal bool TongueUsed { get; set; }
         public bool OstyAlive => OstyHp.HasValue && OstyHp.Value > 0;
         public int Get(string power) => Powers.TryGetValue(power, out var v) ? v : 0;
         public int Strength => Get(DuelCore.Powers.Strength);

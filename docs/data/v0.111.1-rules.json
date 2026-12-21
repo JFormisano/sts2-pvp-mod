@@ -1,6 +1,6 @@
 {
  "version": "0.111.1",
- "note": "One plain-English rule sentence per id, written from reading the v0.111.1 game; amounts are base values with the upgraded value in parentheses where it differs.",
+ "note": "One plain-English rule sentence per id, written from reading the v0.111.1 game; amounts are base values with the upgraded value in parentheses where it differs. Orb entries added for the orb cards and relics in docs/not-built.txt; orbs use the owner's Focus (+/-) and the orb queue passes through the start/end-of-turn triggers noted.",
  "rules": {
   "Power": {
    "ACCELERANT_POWER": "Passive marker with Amount N on the player: it does nothing itself, but the opposing creature's Poison ticks 1 plus the total Accelerant amount on its opponents times each turn (never more times than its Poison amount), each tick dealing current Poison unblockable then reducing it by 1.",
@@ -292,6 +292,13 @@
    "UNSETTLING_LAMP": "The first card each combat that applies a visible debuff to an enemy applies double the amount (once per combat).",
    "VAMBRACE": "The first block the owner gains from a card each combat is doubled.",
    "VITRUVIAN_MINION": "The owner's Minion-tagged cards deal double damage and give double block."
+  },
+  "Orb": {
+   "LIGHTNING_ORB": "Passive at the end of the owner's turn: 3 unpowered damage to one random hittable enemy; evoke: 8 unpowered damage to one random hittable enemy; both values are raised by Focus and by effects that add to orb values (e.g. Infused Core adds 1).",
+   "FROST_ORB": "Passive at the end of the owner's turn: the owner gains 2 block (unpowered); evoke: the owner gains 5 block; both scale with Focus; with Hibernate on the owner, every other player also gets the same block.",
+   "DARK_ORB": "Passive at the end of the owner's turn: its stored evoke value grows by 6 (starts at 6, passive scales with Focus); evoke: deals the stored value as unpowered damage to the hittable enemy with the lowest current HP.",
+   "PLASMA_ORB": "Passive at the start of the owner's turn: gain 1 energy; evoke: gain 2 energy; not affected by Focus.",
+   "GLASS_ORB": "Passive at the end of the owner's turn: deals its current value (starts at 4, scales with Focus) as unpowered damage to all hittable enemies, then its value drops by 1 (not below 0); evoke: deals twice its current value to all hittable enemies."
   }
  }
 }

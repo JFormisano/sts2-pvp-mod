@@ -141,11 +141,11 @@ public class ResolutionThroughAdapterTests
     }
 
     [Fact]
-    public void Area_attack_hits_osty_and_the_owners_share_is_soaked_too()
+    public void Area_attack_is_soaked_by_osty_once()
     {
         var a = Duel(); a.DebugSetOsty(1, 20);
         a.PlayTurn(new[] { "Quake" }, Array.Empty<string>());
-        Assert.Equal(80, a.Hp(1)); Assert.Equal(10, a.View(1).Self.OstyHp);
+        Assert.Equal(80, a.Hp(1)); Assert.Equal(15, a.View(1).Self.OstyHp);
     }
 
     // ------------------------------------------------------------------ sudden death

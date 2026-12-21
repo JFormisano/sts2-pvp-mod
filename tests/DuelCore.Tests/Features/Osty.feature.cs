@@ -25,7 +25,7 @@ namespace DuelCore.Tests.Features
         private static string[] featureTags = ((string[])(null));
         
         private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Osty", "  Osty can be targeted. Osty soaks damage for the Necrobinder as in the base game" +
-                ".\n  Area attacks hit both the Necrobinder and Osty.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+                ".\n  Area attacks hit the Necrobinder only, and Osty soaks them like any attack.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         
@@ -254,14 +254,14 @@ namespace DuelCore.Tests.Features
             await this.ScenarioCleanupAsync();
         }
         
-        [Xunit.SkippableFactAttribute(DisplayName="Area attack hits only Alice and Osty soaks it once")]
+        [Xunit.SkippableFactAttribute(DisplayName="Area attack on Alice is soaked by Osty once")]
         [Xunit.TraitAttribute("FeatureTitle", "Osty")]
-        [Xunit.TraitAttribute("Description", "Area attack hits only Alice and Osty soaks it once")]
-        public async global::System.Threading.Tasks.Task AreaAttackHitsOnlyAliceAndOstySoaksItOnce()
+        [Xunit.TraitAttribute("Description", "Area attack on Alice is soaked by Osty once")]
+        public async global::System.Threading.Tasks.Task AreaAttackOnAliceIsSoakedByOstyOnce()
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Area attack hits only Alice and Osty soaks it once", null, tagsOfScenario, argumentsOfScenario, featureTags);
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Area attack on Alice is soaked by Osty once", null, tagsOfScenario, argumentsOfScenario, featureTags);
 #line 28
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
@@ -291,14 +291,14 @@ namespace DuelCore.Tests.Features
             await this.ScenarioCleanupAsync();
         }
         
-        [Xunit.SkippableFactAttribute(DisplayName="Area attack - Alice\'s block is spent before the redirect")]
+        [Xunit.SkippableFactAttribute(DisplayName="Area attack - Alice\'s block is spent before her share is redirected")]
         [Xunit.TraitAttribute("FeatureTitle", "Osty")]
-        [Xunit.TraitAttribute("Description", "Area attack - Alice\'s block is spent before the redirect")]
-        public async global::System.Threading.Tasks.Task AreaAttack_AlicesBlockIsSpentBeforeTheRedirect()
+        [Xunit.TraitAttribute("Description", "Area attack - Alice\'s block is spent before her share is redirected")]
+        public async global::System.Threading.Tasks.Task AreaAttack_AlicesBlockIsSpentBeforeHerShareIsRedirected()
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Area attack - Alice\'s block is spent before the redirect", null, tagsOfScenario, argumentsOfScenario, featureTags);
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Area attack - Alice\'s block is spent before her share is redirected", null, tagsOfScenario, argumentsOfScenario, featureTags);
 #line 34
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
@@ -331,14 +331,14 @@ namespace DuelCore.Tests.Features
             await this.ScenarioCleanupAsync();
         }
         
-        [Xunit.SkippableFactAttribute(DisplayName="Area attack excess past Osty reaches Alice")]
+        [Xunit.SkippableFactAttribute(DisplayName="Area attack that kills Osty spills over to Alice")]
         [Xunit.TraitAttribute("FeatureTitle", "Osty")]
-        [Xunit.TraitAttribute("Description", "Area attack excess past Osty reaches Alice")]
-        public async global::System.Threading.Tasks.Task AreaAttackExcessPastOstyReachesAlice()
+        [Xunit.TraitAttribute("Description", "Area attack that kills Osty spills over to Alice")]
+        public async global::System.Threading.Tasks.Task AreaAttackThatKillsOstySpillsOverToAlice()
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Area attack excess past Osty reaches Alice", null, tagsOfScenario, argumentsOfScenario, featureTags);
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Area attack that kills Osty spills over to Alice", null, tagsOfScenario, argumentsOfScenario, featureTags);
 #line 41
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
@@ -353,10 +353,10 @@ namespace DuelCore.Tests.Features
   await this.FeatureBackgroundAsync();
 #line hidden
 #line 42
-    await testRunner.GivenAsync("Osty has 4 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+    await testRunner.GivenAsync("Osty has 6 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
 #line 43
-    await testRunner.AndAsync("Bob plays an area attack for 5 damage on Alice\'s side", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+    await testRunner.AndAsync("Bob plays an area attack for 8 damage on Alice\'s side", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
 #line 44
     await testRunner.WhenAsync("both players end turn", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
@@ -365,7 +365,7 @@ namespace DuelCore.Tests.Features
     await testRunner.ThenAsync("Osty is dead", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
 #line 46
-    await testRunner.AndAsync("Alice has 79 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+    await testRunner.AndAsync("Alice has 78 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();

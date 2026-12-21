@@ -141,18 +141,42 @@ public class OstyTests
 
     static Play Area(int n) => new("Area", new Damage(n, Target: DamageTarget.Both));
 
-    // Jacob 2026-12-21: area attacks hit only the Necrobinder; Osty soaks through the redirect.
-    [Theory]
-    [InlineData(20, 0, 5, 15, 80)]   // redirected once, no direct share
-    [InlineData(20, 1, 7, 18, 80)]   // block is spent first
-    [InlineData(20, 2, 5, 20, 80)]   // fully blocked: Osty untouched
-    [InlineData(4, 0, 5, 0, 79)]     // excess past Osty reaches the owner
-    [InlineData(0, 0, 5, 0, 75)]
-    public void Area_attack_hits_only_the_Necrobinder(int osty, int defends, int damage, int ostyAfter, int hp)
+    [Fact]
+    public void Area_attack_hits_the_owner_only_and_Osty_soaks_it()
     {
-        var d = WithOsty(osty);
-        Resolve(d, L(Enumerable.Repeat(Defend, defends).ToArray()), L(Area(damage)));
-        Assert.Equal(ostyAfter, d.A().OstyHp); Assert.Equal(hp, d.A().Hp);
+        var d = WithOsty(); Resolve(d, None, L(Area(5)));
+        Assert.Equal(15, d.A().OstyHp);
+        Assert.Equal(80, d.A().Hp);
+    }
+
+    [Fact]
+    public void Area_attack_owner_block_is_spent_before_the_redirect()
+    {
+        var d = WithOsty(); Resolve(d, L(Defend), L(Area(7)));
+        // owner: 7 - 5 block = 2 redirected
+        Assert.Equal(18, d.A().OstyHp);
+        Assert.Equal(80, d.A().Hp);
+    }
+
+    [Fact]
+    public void Area_attack_fully_blocked_leaves_Osty_alone()
+    {
+        var d = WithOsty(); Resolve(d, L(Defend, Defend), L(Area(5)));
+        Assert.Equal(20, d.A().OstyHp); Assert.Equal(80, d.A().Hp);
+    }
+
+    [Fact]
+    public void Area_attack_overkill_on_Osty_reaches_the_owner()
+    {
+        var d = WithOsty(6); Resolve(d, None, L(Area(8)));
+        Assert.False(d.A().OstyAlive); Assert.Equal(78, d.A().Hp);
+    }
+
+    [Fact]
+    public void Area_attack_after_Osty_is_dead_hits_only_the_owner()
+    {
+        var d = WithOsty(0); Resolve(d, None, L(Area(5)));
+        Assert.Equal(75, d.A().Hp);
     }
 
     [Fact]
@@ -163,7 +187,7 @@ public class OstyTests
     }
 
     [Fact]
-    public void Area_attack_doubles_once_in_sudden_death()
+    public void Area_attack_doubles_in_sudden_death()
     {
         var d = AtTurn(16); d.A().OstyHp = 40; d.A().Set(Powers.DieForYou, 1);
         Resolve(d, None, L(Area(5)));

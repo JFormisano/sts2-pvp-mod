@@ -24,7 +24,7 @@ public sealed record GameCommand(
     bool Unpowered = false);
 
 /// <summary>A card or potion play as the game saw it: an id, a display label, and the commands its OnPlay issued, in order.</summary>
-public sealed record CardInfo(string Id, string Label, IReadOnlyList<GameCommand> Commands, bool TurnEnd = false);
+public sealed record CardInfo(string Id, string Label, IReadOnlyList<GameCommand> Commands, bool TurnEnd = false, PlayTraits Traits = PlayTraits.None);
 
 public sealed record MappedPlay(Play Play, IReadOnlyList<string> Warnings);
 

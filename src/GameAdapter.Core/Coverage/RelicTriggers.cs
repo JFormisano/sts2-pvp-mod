@@ -56,13 +56,55 @@ public static class RelicTriggers
         ["ORICHALCUM"] = End(new BlockIfNone(6)),
         ["FAKE_ORICHALCUM"] = End(new BlockIfNone(3)),
         ["PARRYING_SHIELD"] = End(new DamageIfBlock(10, 6)),
+        ["RIPPLE_BASIN"] = End(new BlockIfNoAttack(4)),
+        ["TOASTY_MITTENS"] = Each(Self(Powers.Strength, 1)), // the game does the exhaust
+        ["STRIKE_DUMMY"] = Once(Self(Powers.StrikeDummy, 3)),
+        ["FAKE_STRIKE_DUMMY"] = Once(Self(Powers.StrikeDummy, 1)),
+        ["MINIATURE_CANNON"] = Once(Self(Powers.MiniatureCannon, 3)),
+        ["MYSTIC_LIGHTER"] = Once(Self(Powers.MysticLighter, 9)),
+        ["VITRUVIAN_MINION"] = Once(Self(Powers.Vitruvian, 1)),
+        ["VAMBRACE"] = Once(Self(Powers.Vambrace, 1)),
+        ["UNSETTLING_LAMP"] = Once(Self(Powers.UnsettlingLamp, 1)),
+        ["REPTILE_TRINKET"] = Once(Self(Powers.ReptileTrinket, 3)),
+        ["DEMON_TONGUE"] = Once(Self(Powers.DemonTongue, 1)),
     };
 
-    public static bool Covers(string relicId) => ById.ContainsKey(relicId);
+    /// <summary>Relics whose effect depends on something the game layer reads: a counter, potions held or cards in hand.</summary>
+    private static readonly string[] FromGameState = { "PEN_NIB", "GIRYA", "EMBER_TEA", "BELT_BUCKLE", "CLOAK_CLASP", "SCREAMING_FLAGON" };
+
+    public static bool Covers(string relicId) => ById.ContainsKey(relicId) || FromGameState.Contains(relicId, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The plays these relics add on the given turn (1-based), in the order the relics are held.</summary>
-    public static IReadOnlyList<Play> For(IEnumerable<string> relicIds, int turn) => relicIds
-        .Where(id => ById.TryGetValue(id, out var t) && t.OnTurn(turn))
-        .Select(id => new Play(id.ToUpperInvariant(), ById[id].Effects(turn)) { TurnStart = !ById[id].AtTurnEnd, TurnEnd = ById[id].AtTurnEnd })
-        .ToList();
+    /// <param name="counter">The number shown on a relic (Pen Nib attacks, Girya lifts, Ember Tea combats left).</param>
+    /// <param name="potions">Potions held at the start of the turn.</param>
+    public static IReadOnlyList<Play> For(IEnumerable<string> relicIds, int turn, Func<string, int>? counter = null, int potions = 0)
+    {
+        var plays = new List<Play>();
+        foreach (var raw in relicIds)
+        {
+            var id = raw.ToUpperInvariant();
+            Effect[]? effects = null;
+            bool atEnd = false;
+            if (ById.TryGetValue(id, out var t)) { if (t.OnTurn(turn)) effects = t.Effects(turn); atEnd = t.AtTurnEnd; }
+            else if (id == "PEN_NIB" && turn == 1) effects = new[] { Self(Powers.PenNib, 1 + Math.Max(0, counter?.Invoke(id) ?? 0) % 10) };
+            else if (id == "GIRYA" && turn == 1 && counter?.Invoke(id) is int lifts and > 0) effects = new[] { Self(Powers.Strength, lifts) };
+            else if (id == "EMBER_TEA" && turn == 1 && counter?.Invoke(id) > 0) effects = new[] { Self(Powers.Strength, 2) };
+            else if (id == "BELT_BUCKLE" && potions == 0) effects = new[] { Self(Powers.TempDexterity, 2) };
+            if (effects != null) plays.Add(new Play(id, effects) { TurnStart = !atEnd, TurnEnd = atEnd });
+        }
+        return plays;
+    }
+
+    /// <summary>End-of-turn relics that read your hand. Add them after your last card, before planning ends.</summary>
+    public static IReadOnlyList<Play> ForTurnEnd(IEnumerable<string> relicIds, int cardsInHand)
+    {
+        var plays = new List<Play>();
+        foreach (var raw in relicIds)
+        {
+            var id = raw.ToUpperInvariant();
+            if (id == "CLOAK_CLASP" && cardsInHand > 0) plays.Add(new Play(id, Block(cardsInHand)) { TurnEnd = true });
+            if (id == "SCREAMING_FLAGON" && cardsInHand == 0) plays.Add(new Play(id, Hit(20)) { TurnEnd = true });
+        }
+        return plays;
+    }
 }

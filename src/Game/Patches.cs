@@ -85,6 +85,11 @@ internal static class RecordPowerPatch
         // Own hand/energy/deck powers (EnergyNextTurn, RetainHand...) are "now": let the game apply them.
         if (target == DuelBridge.Local && CommandMapper.IsPassThroughPower(power.Id.Entry)) return true;
         var who = target == DuelBridge.Local ? CommandTarget.Self : target == DuelBridge.Opponent ? CommandTarget.Opponent : (CommandTarget?)null;
+        if (target == DuelBridge.Local && CommandMapper.IsAlsoAppliedInGame(power.Id.Entry))
+        {
+            DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: CommandTarget.Self, PowerId: power.Id.Entry));
+            return true;
+        }
         if (who != null) DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: who.Value, PowerId: power.Id.Entry));
         __result = Task.CompletedTask;
         return false;
@@ -169,6 +174,18 @@ internal static class TurnStartPatch
     }
 
     private static async Task Chain(Task inner) { await inner; await DuelBridge.BeginNextTurnAsync(); }
+}
+
+/// <summary>4b. End of the player's turn, while the hand is still there.</summary>
+[HarmonyPatch]
+internal static class TurnEndRelicPatch
+{
+    static IEnumerable<MethodBase> TargetMethods() => AccessTools.GetDeclaredMethods(typeof(Hook)).Where(m => m.Name == "BeforeSideTurnEnd");
+
+    static void Prefix(object[] __args)
+    {
+        if (__args.OfType<CombatSide>().FirstOrDefault() == CombatSide.Player) DuelBridge.EndOfTurnRelics();
+    }
 }
 
 internal static class FrameHook

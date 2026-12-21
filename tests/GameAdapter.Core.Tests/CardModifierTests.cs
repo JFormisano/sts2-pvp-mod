@@ -1,0 +1,108 @@
+using Sts2Pvp.DuelCore;
+using Sts2Pvp.GameAdapter;
+using Sts2Pvp.GameAdapter.Coverage;
+using Xunit;
+
+namespace Sts2Pvp.GameAdapter.Core.Tests;
+
+public class CardModifierTests
+{
+    private static Duel New(int? osty = null) { var d = new Duel(new Fighter(80, osty), new Fighter(80)); d.BeginTurn(); return d; }
+    private static Effect Self(string p, int n) => new ApplyPower(PowerTarget.Self, p, n);
+    private static Effect Foe(string p, int n) => new ApplyPower(PowerTarget.Opponent, p, n);
+    private static Play Card(PlayTraits t, params Effect[] e) => new("c", e) { Traits = t };
+    private static Play[] P(params Play[] p) => p;
+    private static readonly Play[] None = Array.Empty<Play>();
+    private static List<Play> Relics(params string[] ids) => RelicTriggers.For(ids, 1).ToList();
+
+    [Theory]
+    [InlineData("STRIKE_DUMMY", PlayTraits.Strike, 9)]
+    [InlineData("MINIATURE_CANNON", PlayTraits.Upgraded, 9)]
+    [InlineData("MYSTIC_LIGHTER", PlayTraits.Enchanted, 15)]
+    [InlineData("VITRUVIAN_MINION", PlayTraits.Minion, 12)]
+    [InlineData("STRIKE_DUMMY", PlayTraits.None, 6)]
+    public void Relics_boost_only_matching_cards(string relic, PlayTraits traits, int damage)
+    {
+        var d = New();
+        var plays = Relics(relic); plays.Add(Card(traits, new Damage(6)));
+        d.ResolveTurn(plays, None);
+        Assert.Equal(80 - damage, d.State[1].Hp);
+    }
+
+    [Fact]
+    public void Fasten_covers_only_later_Defends_and_Unmovable_doubles_the_first_block()
+    {
+        var d = New();
+        var defend = Card(PlayTraits.Defend, new GainBlock(5));
+        d.ResolveTurn(P(defend, Card(PlayTraits.None, Self(Powers.Fasten, 4)), defend), None);
+        Assert.Equal(14, d.State[0].Block);
+        d.BeginTurn();
+        d.ResolveTurn(P(Card(PlayTraits.None, Self(Powers.Unmovable, 1)), defend, defend), None);
+        Assert.Equal(27, d.State[0].Block);
+    }
+
+    [Fact]
+    public void Every_tenth_attack_is_doubled_by_Pen_Nib()
+    {
+        var d = New();
+        var plays = RelicTriggers.For(new[] { "PEN_NIB" }, 1, _ => 8).ToList();
+        plays.Add(Card(PlayTraits.None, new Damage(6))); plays.Add(Card(PlayTraits.None, new Damage(6)));
+        d.ResolveTurn(plays, None);
+        Assert.Equal(80 - 18, d.State[1].Hp);
+    }
+
+    [Fact]
+    public void Hang_doubles_its_own_later_hits()
+    {
+        var d = New();
+        var hang = Card(PlayTraits.Hang, new Damage(10), Foe(Powers.Hang, 2));
+        d.ResolveTurn(P(hang, hang, hang), None);
+        Assert.Equal(80 - 10 - 20 - 40, d.State[1].Hp);
+        Assert.Equal(8, d.State[1].Get(Powers.Hang));
+    }
+
+    [Fact]
+    public void Necro_Mastery_passes_Osty_damage_to_the_attacker()
+    {
+        var d = New(osty: 10);
+        d.ResolveTurn(P(Card(PlayTraits.None, Self(Powers.NecroMastery, 1))), P(Card(PlayTraits.None, new Damage(6))));
+        Assert.Equal(4, d.State[0].OstyHp);
+        Assert.Equal(74, d.State[1].Hp);
+    }
+
+    [Fact]
+    public void Toric_Toughness_repeats_its_block_for_two_turns()
+    {
+        var d = New();
+        d.ResolveTurn(P(Card(PlayTraits.None, new GainBlock(5), Self(Powers.ToricToughness, 2))), None);
+        foreach (var expected in new[] { 5, 5, 0 }) { d.BeginTurn(); Assert.Equal(expected, d.State[0].Block); d.ResolveTurn(None, None); }
+    }
+
+    [Fact]
+    public void Monologue_adds_Strength_after_each_later_card_this_turn_only()
+    {
+        var d = New();
+        var strike = Card(PlayTraits.None, new Damage(6));
+        d.ResolveTurn(P(Card(PlayTraits.None, Self(Powers.Monologue, 1)), strike, strike), None);
+        Assert.Equal(80 - 6 - 7, d.State[1].Hp);
+        d.BeginTurn(); d.ResolveTurn(P(strike), None);
+        Assert.Equal(80 - 6 - 7 - 6, d.State[1].Hp);
+    }
+
+    [Fact]
+    public void End_of_turn_relics_read_the_hand_and_the_attacks()
+    {
+        var d = New();
+        var plays = RelicTriggers.For(new[] { "RIPPLE_BASIN" }, 1).Concat(RelicTriggers.ForTurnEnd(new[] { "CLOAK_CLASP", "SCREAMING_FLAGON" }, 3)).ToList();
+        d.ResolveTurn(plays, None);
+        Assert.Equal(7, d.State[0].Block);
+        Assert.Equal(80, d.State[1].Hp);
+    }
+
+    [Fact]
+    public void Traits_and_id_traits_survive_the_mapper_and_codec()
+    {
+        var mapped = new CommandMapper().Map(new CardInfo("STRIKE_IRONCLAD", "Strike", new[] { new GameCommand(CommandKind.Damage, 6) }, Traits: PlayTraits.Upgraded)).Play;
+        Assert.Equal(PlayTraits.Upgraded | PlayTraits.Strike, PlayCodec.FromItem(PlayCodec.ToItem(mapped)).Traits);
+    }
+}
