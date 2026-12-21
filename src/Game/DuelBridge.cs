@@ -185,8 +185,8 @@ public static class DuelBridge
         if (s.Phase == AdapterPhase.Planning && Local?.Player != null)
         {
             // Relic effects join the turn as plays, so the preview shows them and the opponent receives them.
-            foreach (var play in RelicTriggers.For(Local.Player.Relics.Select(r => r.Id.Entry), s.Turn,
-                id => Local.Player.Relics.FirstOrDefault(r => r.Id.Entry == id) is { } relic ? (relic.IsUsedUp ? -1 : relic.DisplayAmount) : 0, Local.Player.Potions.Count(), s.State.IsExtraTurn))
+            foreach (var play in RelicTriggers.For(Local.Player.Relics.Select(r => r.Id.Entry), s.State.OwnTurn(Me),
+                id => Local.Player.Relics.FirstOrDefault(r => r.Id.Entry == id) is { } relic ? (relic.IsUsedUp ? -1 : relic.DisplayAmount) : 0, Local.Player.Potions.Count()))
             {
                 s.AddPlay(play);
                 Log($"relic {play.Label}");

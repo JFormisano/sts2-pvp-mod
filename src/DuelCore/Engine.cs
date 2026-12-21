@@ -402,14 +402,6 @@ namespace Sts2Pvp.DuelCore
                 if (f.Get(Powers.TheBomb) > 0) f.AddPower(Powers.TheBomb, -1);
             }
             SettleOsty(s, ev);
-            for (int p = 0; p < 2; p++)
-                if (s.Takes(p)) CountDown(s[p], p, ev);
-                else
-                {
-                    // Their turn didn't happen: only what ends with the other side's turn goes, and new debuffs count from their next one.
-                    foreach (var gone in new[] { Powers.Strangle, Powers.Oblivion, Powers.SicEm }) s[p].Set(gone, 0);
-                    s[p].Fresh.Clear();
-                }
             // Extra turns (Ambergris): one owed turn is played next; what was drunk this turn is owed from now on.
             for (int p = 0; p < 2; p++)
             {
@@ -418,6 +410,16 @@ namespace Sts2Pvp.DuelCore
                 f.AddPower(Powers.ExtraTurnDue, f.Get(Powers.ExtraTurnLater));
                 f.Set(Powers.ExtraTurnLater, 0);
             }
+            // Weak, Vulnerable and Frail tick once a round, so not between a turn and the extra turn that follows it.
+            bool roundOver = !s.ExtraNext(0) && !s.ExtraNext(1);
+            for (int p = 0; p < 2; p++)
+                if (s.Takes(p)) CountDown(s[p], p, ev, roundOver);
+                else
+                {
+                    // Their turn didn't happen: only what ends with the other side's turn goes.
+                    foreach (var gone in new[] { Powers.Strangle, Powers.Oblivion, Powers.SicEm }) s[p].Set(gone, 0);
+                    if (roundOver) { CountDownDebuffs(s[p], p, ev); s[p].Fresh.Clear(); }
+                }
             var final = CheckDeaths(s, new List<DuelEvent>(0));
             // Step 4 already reported anyone dead by then; report only new deaths from step 5.
             for (int p = 0; p < 2; p++)
@@ -654,7 +656,7 @@ namespace Sts2Pvp.DuelCore
             ev.Add(new DuelEvent(EventKind.DamageToOsty, idx, dmg, null, Phase.Chain));
         }
 
-        private static void CountDown(Fighter f, int p, List<DuelEvent> ev)
+        private static void CountDownDebuffs(Fighter f, int p, List<DuelEvent> ev)
         {
             foreach (var name in new[] { Powers.Weak, Powers.Vulnerable, Powers.Frail, Powers.Conqueror })
             {
@@ -668,6 +670,11 @@ namespace Sts2Pvp.DuelCore
                     if (stacks - 1 == 0) ev.Add(new DuelEvent(EventKind.PowerExpired, p, 0, name));
                 }
             }
+        }
+
+        private static void CountDown(Fighter f, int p, List<DuelEvent> ev, bool roundOver)
+        {
+            if (roundOver) CountDownDebuffs(f, p, ev);
             int regen = f.Get(Powers.Regen);
             if (regen > 0 && !f.IsDead)
             {
@@ -692,7 +699,8 @@ namespace Sts2Pvp.DuelCore
             int flex = f.Get(Powers.FlexPotion);
             if (flex > 0) { f.AddPower(Powers.Strength, -flex); f.Set(Powers.FlexPotion, 0); }
             if (f.Get(Powers.Intangible) > 0) f.Set(Powers.Intangible, f.Get(Powers.Intangible) - 1);
-            f.Fresh.Clear();
+            if (roundOver) f.Fresh.Clear();
+            else foreach (var other in f.Fresh.Keys.Where(k => !Powers.IsDurationDebuff(k)).ToList()) f.Fresh.Remove(other);
         }
     }
 }

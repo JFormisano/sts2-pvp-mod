@@ -347,6 +347,9 @@ namespace Sts2Pvp.DuelCore
         /// <summary>Extra turns so far. They don't move the sudden-death clock.</summary>
         public int ExtraTurns { get; private set; }
         public int ClockTurn => Turn - ExtraTurns;
+        private readonly int[] _own = new int[2];
+        /// <summary>This player's own turn number: extra turns count for whoever plays them. Turn-numbered relics go by it.</summary>
+        public int OwnTurn(int player) => _own[player] > 0 ? _own[player] : Turn;
         /// <summary>The current turn is an extra one (only some players, or both, play it).</summary>
         public bool IsExtraTurn => _now[0] || _now[1];
         /// <summary>Whether this player plays the current turn. In an extra turn the other side waits, keeping its block.</summary>
@@ -360,12 +363,13 @@ namespace Sts2Pvp.DuelCore
             Turn++;
             for (int p = 0; p < 2; p++) { _now[p] = _next[p]; _next[p] = false; }
             if (IsExtraTurn) ExtraTurns++;
+            for (int p = 0; p < 2; p++) if (Takes(p)) _own[p]++;
         }
 
         public DuelState Clone()
         {
             var s = new DuelState(Fighters[0].Clone(), Fighters[1].Clone()) { Turn = Turn, Outcome = Outcome, ExtraTurns = ExtraTurns };
-            for (int p = 0; p < 2; p++) { s._now[p] = _now[p]; s._next[p] = _next[p]; }
+            for (int p = 0; p < 2; p++) { s._now[p] = _now[p]; s._next[p] = _next[p]; s._own[p] = _own[p]; }
             return s;
         }
 
@@ -374,7 +378,7 @@ namespace Sts2Pvp.DuelCore
         {
             var sb = new StringBuilder();
             sb.Append("T=").Append(Turn).Append(",R=").Append((int)Outcome)
-              .Append(",X=").Append(ExtraTurns).Append(_now[0] ? '1' : '0').Append(_now[1] ? '1' : '0').Append(_next[0] ? '1' : '0').Append(_next[1] ? '1' : '0').Append('|');
+              .Append(",X=").Append(ExtraTurns).Append(_now[0] ? '1' : '0').Append(_now[1] ? '1' : '0').Append(_next[0] ? '1' : '0').Append(_next[1] ? '1' : '0').Append(',').Append(_own[0]).Append(',').Append(_own[1]).Append('|');
             foreach (var f in Fighters) f.AppendCanonical(sb);
             ulong h = 14695981039346656037UL;
             foreach (char ch in sb.ToString()) { h ^= (byte)(ch & 0xFF); h *= 1099511628211UL; h ^= (byte)(ch >> 8); h *= 1099511628211UL; }

@@ -55,9 +55,10 @@ Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or Not
 
 ### Extra turns (Ambergris)
 - Drunk in turn N: turn N+1 is normal, then the drinker plays alone, then normal turns go on.
-- In the extra turn only the drinker's start-of-turn and end-of-turn effects happen (Poison, per-turn powers, every-turn relics, debuff countdown). Sudden death's clock does not move and deals no HP loss.
-- **Both drink in the same turn:** both get the extra turn after the same turn, so it is one extra turn that both play at once (PROPOSED; the base game does not settle it for a duel). Drunk in different turns, each plays their own alone. Two potions give two extra turns in a row.
-- Open: the game's own text says both "after their next turn" (potion) and "after their turn" (power). If the game really grants it right after the current turn, the delay should go.
+- The extra turn is a normal turn for the drinker: block clears, Poison and per-turn powers happen, turn-start relics fire by their own turn number (which goes up). The opponent keeps their block and does nothing. Sudden death's clock does not move and deals no HP loss.
+- Weak, Vulnerable and Frail don't count down between a turn and the extra turn after it; they tick once, after the last extra turn.
+- **Both drink in the same turn:** one extra turn that both play at once, as in the base game. Drunk in different turns, each plays their own alone. Two potions give two extra turns in a row, and drinking during an extra turn gives another.
+- **Open timing question (Jacob):** the base game gives the extra turn right after the turn you drink it. We give it after the next turn, as first agreed.
 
 ### Still not built
 Orbs and what hangs off them (being built in the game layer on a branch from this one); Vicious (needs the game layer to draw when a card applies Vulnerable).

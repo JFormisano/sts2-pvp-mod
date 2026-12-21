@@ -249,4 +249,21 @@ public class CardModifierTests
         d.ResolveTurn(P(Formulas.Fix(Catalog("SACRIFICE"), self, d.State[1])), None);
         Assert.Equal(30, d.State[0].Block); Assert.False(d.State[0].OstyAlive);
     }
+
+    [Fact]
+    public void Debuffs_tick_once_across_a_turn_and_its_extra_turn_and_own_turns_count_up()
+    {
+        var d = New();
+        d.State[1].Set(Powers.Vulnerable, 3);
+        d.ResolveTurn(P(Card(PlayTraits.Potion, Self(Powers.ExtraTurnLater, 2))), None);
+        Assert.Equal(2, d.State[1].Vulnerable);
+        d.BeginTurn(); d.ResolveTurn(None, None);   // an extra turn follows: no tick yet
+        Assert.Equal(2, d.State[1].Vulnerable);
+        d.BeginTurn(); d.ResolveTurn(None, None);   // first of two extra turns: still the same round
+        Assert.Equal(2, d.State[1].Vulnerable);
+        d.BeginTurn(); d.ResolveTurn(None, None);   // the last one ends the round
+        Assert.Equal(1, d.State[1].Vulnerable);
+        Assert.Equal(4, d.State.OwnTurn(0));
+        Assert.Equal(2, d.State.OwnTurn(1));
+    }
 }
