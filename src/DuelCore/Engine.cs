@@ -301,7 +301,8 @@ namespace Sts2Pvp.DuelCore
                 if (!d.Unpowered && off.Weak > 0) v *= rules.WeakMultiplier;
                 if (!d.Unpowered && d.Target != DamageTarget.OpponentOsty && def.Vulnerable > 0) v *= rules.VulnerableMultiplier;
                 int dmg = Math.Max(0, (int)Math.Floor(v));
-                if (rules.IsSuddenDeath(s.Turn)) dmg *= rules.SuddenDeathDamageMultiplier;
+                // Card damage only: relic, potion and orb damage (all Unpowered) is not doubled.
+                if (rules.IsSuddenDeath(s.Turn) && !d.Unpowered) dmg *= rules.SuddenDeathDamageMultiplier;
 
                 if (d.Target == DamageTarget.Opponent || d.Target == DamageTarget.Both)
                 {

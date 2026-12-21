@@ -49,7 +49,7 @@ A `Play` is one card or potion: `new Play("Bash", new Damage(8), new ApplyPower(
 
 `BeginTurn`: block clears (unless Barricade), then Poison deals its stacks as unblockable HP loss and drops by 1, then death check.
 
-Sudden death (turn >= 15): card damage x2 (Poison not doubled, `DuelRules.SuddenDeathDoublesPoison`); end-of-turn unblockable HP loss for both of 5 on turn 15, 10 on 18, 15 on 21, ...
+Sudden death (turn >= 15): card damage x2 (not Unpowered relic, potion or orb damage; Poison not doubled, `DuelRules.SuddenDeathDoublesPoison`); end-of-turn unblockable HP loss for both of 5 on turn 15, 10 on 18, 15 on 21, ...
 
 ## Other APIs
 

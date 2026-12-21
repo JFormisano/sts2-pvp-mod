@@ -145,3 +145,13 @@ public class BaseGameTimingTests
         Assert.Equal(76, d.State[0].Hp); Assert.Equal(80, d.State[1].Hp);
     }
 }
+
+public class SuddenDeathDamageKindTests
+{
+    [Fact] public void Sudden_death_doubles_card_damage_only()
+    {
+        var d = new Duel(new Fighter(200), new Fighter(200)); d.State.Turn = 15; d.BeginTurn();   // turn 16: no HP-loss tick
+        d.ResolveTurn(new[] { new Play("card", new Damage(10)), new Play("orb", new Damage(3, Unpowered: true)) }, Array.Empty<Play>());
+        Assert.Equal(200 - 20 - 3, d.State[1].Hp);
+    }
+}
