@@ -31,7 +31,7 @@ public sealed class HotSeatSession : IAdapterSession
     public void Start()
     {
         if (Phase != AdapterPhase.NotStarted) throw new InvalidOperationException("Already started");
-        BeginTurn();
+        BeginTurn(handoffFirst: false);
     }
 
     public void AddPlay(Play play)
@@ -66,7 +66,7 @@ public sealed class HotSeatSession : IAdapterSession
     public void Continue()
     {
         if (Phase != AdapterPhase.TurnResolved) throw new InvalidOperationException("Turn is not resolved");
-        BeginTurn();
+        BeginTurn(handoffFirst: true); // player 1 holds the seat after resolving: cover the screen before player 0 plans
     }
 
     public void Tick(TimeSpan elapsed)
@@ -76,13 +76,14 @@ public sealed class HotSeatSession : IAdapterSession
         if (_remaining <= TimeSpan.Zero) { _remaining = TimeSpan.Zero; EndPlanning(); }
     }
 
-    private void BeginTurn()
+    private void BeginTurn(bool handoffFirst)
     {
         var r = _duel.BeginTurn();
         _plays[0].Clear(); _plays[1].Clear();
         if (r.Outcome != DuelOutcome.Ongoing) { LastResult = r; Finish(r); return; }
         ActivePlayer = 0;
-        BeginPlanning();
+        if (handoffFirst) SetPhase(AdapterPhase.Handoff);
+        else BeginPlanning();
     }
 
     private void BeginPlanning()

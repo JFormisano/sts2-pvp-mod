@@ -141,3 +141,27 @@ internal static class FrameHook
         };
     }
 }
+
+/// <summary>3b. Same for potions: recorded, free, queued in play order with the cards.</summary>
+[HarmonyPatch(typeof(PotionModel), nameof(PotionModel.OnUseWrapper))]
+internal static class PotionUsePatch
+{
+    static void Prefix(PotionModel __instance)
+    {
+        if (!DuelBridge.Active || __instance.Owner?.Creature != DuelBridge.Local) return;
+        DuelBridge.Recording = new List<GameCommand>();
+        DuelBridge.RecordingPotion = __instance;
+    }
+
+    static void Postfix(PotionModel __instance, ref Task __result)
+    {
+        if (!ReferenceEquals(__instance, DuelBridge.RecordingPotion)) return;
+        __result = Finish(__instance, __result);
+    }
+
+    private static async Task Finish(PotionModel potion, Task inner)
+    {
+        try { await inner; }
+        finally { DuelBridge.CommitPotion(potion); }
+    }
+}

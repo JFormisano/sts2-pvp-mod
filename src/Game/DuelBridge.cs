@@ -31,19 +31,30 @@ public static class DuelBridge
     // Commands issued by the card being played right now. Null outside a card play.
     public static List<GameCommand>? Recording { get; internal set; }
     public static CardModel? RecordingCard { get; internal set; }
+    /// <summary>Set while a potion is being used (potions issue commands with no card source).</summary>
+    public static PotionModel? RecordingPotion { get; internal set; }
 
     public static bool Active => Session != null && Local != null && Opponent != null && Session.Phase != AdapterPhase.Over;
     public static void Log(string msg) => ModEntry.Log.Info("[duel] " + msg);
 
-    public static bool IsRecordingFor(CardModel? card) => Recording != null && card != null && ReferenceEquals(card, RecordingCard);
+    public static bool IsRecordingFor(CardModel? card) =>
+        Recording != null && (RecordingPotion != null ? card == null : card != null && ReferenceEquals(card, RecordingCard));
 
     /// <summary>Called when a card's OnPlay finished: turn what it issued into a DuelCore Play and queue it.</summary>
     internal static void CommitRecording(CardModel card)
     {
-        var cmds = Recording; Recording = null; RecordingCard = null;
-        if (cmds == null || Session == null || Session.Phase != AdapterPhase.Planning) return;
         var title = card.Title;
-        var mapped = Mapper.Map(new CardInfo(card.Id.Entry, string.IsNullOrEmpty(title) ? card.Id.Entry : title, cmds));
+        Commit(card.Id.Entry, string.IsNullOrEmpty(title) ? card.Id.Entry : title);
+    }
+
+    /// <summary>Potions cost no energy and queue in the chain at the point they were used, exactly like a card.</summary>
+    internal static void CommitPotion(PotionModel potion) => Commit(potion.Id.Entry, potion.Id.Entry);
+
+    private static void Commit(string id, string label)
+    {
+        var cmds = Recording; Recording = null; RecordingCard = null; RecordingPotion = null;
+        if (cmds == null || Session == null || Session.Phase != AdapterPhase.Planning) return;
+        var mapped = Mapper.Map(new CardInfo(id, label, cmds));
         foreach (var w in mapped.Warnings) Log("mapper: " + w);
         Session.AddPlay(mapped.Play);
         Log($"queued {mapped.Play.Label}: {string.Join(", ", mapped.Play.Effects)}");
@@ -91,6 +102,7 @@ public static class DuelBridge
         if (!Active) return;
         var s = Session!;
         if (s.Phase == AdapterPhase.TurnResolved) s.Continue();
+        if (s.Phase == AdapterPhase.Handoff && Bot != null) s.ConfirmHandoff(); // bot duel: no cover screen needed
         while (s.Phase == AdapterPhase.NotStarted || s.Phase == AdapterPhase.WaitingForOpponent) { s.Tick(TimeSpan.FromMilliseconds(50)); await Task.Delay(50); }
         await StateSync.ApplyTruthAsync(s.State);
         Log($"turn {s.Turn} planning (phase {s.Phase})");
