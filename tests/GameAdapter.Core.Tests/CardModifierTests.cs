@@ -105,4 +105,48 @@ public class CardModifierTests
         var mapped = new CommandMapper().Map(new CardInfo("STRIKE_IRONCLAD", "Strike", new[] { new GameCommand(CommandKind.Damage, 6) }, Traits: PlayTraits.Upgraded)).Play;
         Assert.Equal(PlayTraits.Upgraded | PlayTraits.Strike, PlayCodec.FromItem(PlayCodec.ToItem(mapped)).Traits);
     }
+
+    [Fact]
+    public void Lizard_Tail_revives_once_and_a_used_one_does_nothing()
+    {
+        var d = New();
+        d.State[0].Hp = 5;
+        d.ResolveTurn(Relics("LIZARD_TAIL"), P(Card(PlayTraits.None, new Damage(50))));
+        Assert.Equal(40, d.State[0].Hp);
+        Assert.Equal(DuelOutcome.Ongoing, d.Outcome);
+        Assert.Empty(RelicTriggers.For(new[] { "LIZARD_TAIL" }, 1, _ => -1));
+    }
+
+    [Fact]
+    public void Beating_Remnant_caps_a_turn_at_20_but_not_Doom()
+    {
+        var d = New();
+        d.ResolveTurn(Relics("BEATING_REMNANT"), P(Card(PlayTraits.None, new Damage(15, 3))));
+        Assert.Equal(60, d.State[0].Hp);
+        d.BeginTurn();
+        d.ResolveTurn(None, P(Card(PlayTraits.None, Foe(Powers.Doom, 60))));
+        Assert.Equal(DuelOutcome.Player1Wins, d.Outcome);
+    }
+
+    [Fact]
+    public void Paels_Legion_doubles_a_card_block_every_other_turn()
+    {
+        var d = New();
+        var defend = Card(PlayTraits.Defend, new GainBlock(5));
+        var first = Relics("PAELS_LEGION"); first.Add(defend); first.Add(defend);
+        d.ResolveTurn(first, None);
+        Assert.Equal(15, d.State[0].Block);
+        foreach (var expected in new[] { 5, 10 }) { d.BeginTurn(); d.ResolveTurn(P(defend), None); Assert.Equal(expected, d.State[0].Block); }
+    }
+
+    [Fact]
+    public void Undying_Sigil_stops_the_attacks_of_a_doomed_opponent()
+    {
+        var d = New();
+        d.State[1].Hp = 10;
+        var plays = Relics("UNDYING_SIGIL"); plays.Add(Card(PlayTraits.None, Foe(Powers.Doom, 10)));
+        d.ResolveTurn(plays, P(Card(PlayTraits.None, new Damage(30))));
+        Assert.Equal(80, d.State[0].Hp);
+        Assert.Equal(DuelOutcome.Player0Wins, d.Outcome);
+    }
 }

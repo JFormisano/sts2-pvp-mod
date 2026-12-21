@@ -57,6 +57,8 @@ namespace Sts2Pvp.DuelCore
             for (int p = 0; p < 2; p++)
             {
                 var f = State[p];
+                f.LostThisTurn = 0;
+                if (f.Get(Powers.PaelsLegion) > 1) f.AddPower(Powers.PaelsLegion, -1);
                 if (f.Block > 0 && f.Get(Powers.Barricade) <= 0 && f.Get(Powers.Blur) <= 0) { ev.Add(new DuelEvent(EventKind.BlockCleared, p, f.Block)); f.Block = 0; }
                 if (f.Get(Powers.Blur) > 0) f.Set(Powers.Blur, f.Get(Powers.Blur) - 1);
                 int summon = f.Get(Powers.SummonNextTurn);
@@ -198,6 +200,7 @@ namespace Sts2Pvp.DuelCore
                             if (play.Has(PlayTraits.Defend)) bonus += f.Get(Powers.Fasten);
                             if (play.Has(PlayTraits.Minion) && f.Get(Powers.Vitruvian) > 0) times *= 2;
                             if (cardBlocks < f.Get(Powers.Unmovable)) times *= 2;
+                            if (f.Get(Powers.PaelsLegion) == 1) { times *= 2; f.Set(Powers.PaelsLegion, 3); }
                             if (f.Get(Powers.Vambrace) > 0) { times *= 2; f.Set(Powers.Vambrace, 0); }
                             cardBlocks++;
                         }
@@ -212,6 +215,8 @@ namespace Sts2Pvp.DuelCore
                             if (ap.Amount > 1) f.AddPower(Powers.ToricToughnessLater, repeat);
                         }
                         else ApplyPowerTo(f, p, ap.Power, ap.Amount, ev, Phase.Block);
+                    if (card && play.Has(PlayTraits.Shiv) && f.Get(Powers.HelicalDart) > 0)
+                        ApplySelf(f, p, new ApplyPower(PowerTarget.Self, Powers.TempDexterity, f.Get(Powers.HelicalDart)), ev);
                 }
             }
 
@@ -251,6 +256,16 @@ namespace Sts2Pvp.DuelCore
             }
             for (int p = 0; p < 2; p++)
             if (s[p].Get(Powers.RedSkull) > 0 && s[p].Hp * 2 <= s[p].MaxHp) offense[p].Str += 3;
+            // Undying Sigil: whether each side is doomed is read before either chain, counting the Doom coming this turn.
+            var cowed = new bool[2];
+            for (int p = 0; p < 2; p++)
+            {
+                if (s[p].Get(Powers.UndyingSigil) <= 0) continue;
+                var foe = s[1 - p];
+                int doom = foe.Doom + plays[p].SelectMany(x => x.Effects).OfType<ApplyPower>()
+                    .Where(x => x.Target == PowerTarget.Opponent && x.Power == Powers.Doom).Sum(x => x.Amount);
+                cowed[1 - p] = doom > 0 && foe.Hp <= doom;
+            }
             var endBlock = new[] { s[0].Block, s[1].Block };
             var attacked = new bool[2];
             var shivved = new bool[2];
@@ -315,7 +330,7 @@ namespace Sts2Pvp.DuelCore
                         if (IsDebuff(ap.Power) && s[p].Get(Powers.SleightOfFlesh) > 0) HitFighter(s[o], o, s[p].Get(Powers.SleightOfFlesh), false, true, ev);
                         if (ap.Power == Powers.Doom) s[p].Block += s[p].Get(Powers.Shroud);
                     }
-                    else if (e is Damage d)
+                    else if (e is Damage d && !(cowed[p] && !d.Unpowered))
                     {
                         int hurtOsty = s[o].OstyHp ?? 0;
                         ApplyDamageEffect(s, p, o, d, offense[p], d.Unpowered ? 0 : vigor + extra, d.Unpowered ? 1 : boost, rules, ev);
@@ -339,7 +354,7 @@ namespace Sts2Pvp.DuelCore
             for (int p = 0; p < 2; p++)
             {
                 var f = s[p];
-                if (f.DoomLethal) { ev.Add(new DuelEvent(EventKind.DoomKill, p, f.Doom)); f.Hp = 0; }
+                if (f.DoomLethal) { ev.Add(new DuelEvent(EventKind.DoomKill, p, f.Doom)); f.Kill(); }
             }
             int sd = rules.SuddenDeathHpLoss(s.Turn);
             if (sd > 0)
@@ -501,7 +516,7 @@ namespace Sts2Pvp.DuelCore
                         int blocked = blockBefore - def.Block, hurt = hpBefore - def.Hp, dealt = hurt + ostyBefore - (def.OstyHp ?? 0);
                         if (blocked > 0 && def.Get(Powers.Reflect) > 0) HitFighter(atk, attackerIdx, blocked, false, true, ev);
                         if (blockBefore > 0 && def.Block == 0 && atk.Get(Powers.HandDrill) > 0) ApplyPowerTo(def, defIdx, Powers.Vulnerable, 2, ev, Phase.Chain);
-                        if (hurt > 0 && def.Get(Powers.TheGambit) > 0) def.Hp = 0;
+                        if (hurt > 0 && def.Get(Powers.TheGambit) > 0) def.Kill();
                         if (hurt > 0 && def.Get(Powers.SelfFormingClay) > 0) def.AddPower(Powers.BlockNextTurn, 3);
                         if (dealt > 0 && atk.Get(Powers.ReaperForm) > 0) ApplyPowerTo(def, defIdx, Powers.Doom, dealt * atk.Get(Powers.ReaperForm), ev, Phase.Chain);
                         if (dealt > 0 && atk.Get(Powers.MonarchsGaze) > 0)

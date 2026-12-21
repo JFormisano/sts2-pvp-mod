@@ -27,16 +27,11 @@ public static class Dispositions
     /// <summary>Relics that act while a card is played: the game runs them and the play records what they do.</summary>
     private static readonly HashSet<string> GameRun = new(StringComparer.OrdinalIgnoreCase) { "BONE_FLUTE", "BOOK_OF_FIVE_RINGS", "CHARONS_ASHES", "DAUGHTER_OF_THE_WIND", "FORGOTTEN_SOUL", "GALACTIC_DUST", "INTIMIDATING_HELMET", "KUNAI", "KUSARIGAMA", "LETTER_OPENER", "LOST_WISP", "MINI_REGENT", "ORNAMENTAL_FAN", "PERMAFROST", "RAINBOW_RING", "REGALITE", "SHURIKEN", "THE_ABACUS", "TINGSHA", "TOUGH_BANDAGES", "TUNING_FORK", "FAKE_SNECKO_EYE", "SNECKO_EYE" };
 
-    /// <summary>Proposed to Jacob, with the reason. Not enforced anywhere.</summary>
-    public static readonly IReadOnlyDictionary<string, string> ProposedBans = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-    {
-        ["LIZARD_TAIL"] = "revives once per run, which a duel can't track",
-        ["UNDYING_SIGIL"] = "changes when Doom triggers",
-        ["BEATING_REMNANT"] = "a 20 HP per turn cap",
-        ["PAELS_LEGION"] = "a pet with its own cooldown",
-        ["AMBERGRIS"] = "an extra turn has no meaning with simultaneous turns",
-        ["AMBERGRIS_POWER"] = "an extra turn has no meaning with simultaneous turns",
-    };
+    /// <summary>Proposed to Jacob, with the reason. Empty: he chose to keep everything (2026-12-21).</summary>
+    public static readonly IReadOnlyDictionary<string, string> ProposedBans = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Waiting on the rule for an extra turn.</summary>
+    private static readonly HashSet<string> ExtraTurn = new(StringComparer.OrdinalIgnoreCase) { "AMBERGRIS", "AMBERGRIS_POWER" };
 
     private static readonly string[] BoardHooks = { "damage", "block", "power", "hp", "death", "summon", "osty", "orb", "attack", "card played", "heal" };
     private static readonly string[] CombatHooks = { "combat start", "turn", "card", "energy", "shuffle", "draw", "room entered", "flush" };
@@ -60,6 +55,7 @@ public static class Dispositions
         bool Modelled(string id) => mapper.MapPower(id) != null || CommandMapper.IsPassThroughPower(id)
             || AfterCombatOnly.Any(a => Key(id).StartsWith(a, StringComparison.OrdinalIgnoreCase));
         if (ProposedBans.ContainsKey(r.Id)) return Disposition.ProposedBan;
+        if (ExtraTurn.Contains(r.Id)) return Disposition.NotBuilt;
         if (Multiplayer.Contains(r.Kind == EntryKind.Power && r.Id.EndsWith("_POWER") ? r.Id[..^6] : r.Id)) return Disposition.NoDuelEffect;
         if (r.Kind == EntryKind.Relic && OutOfCombat.Contains(r.Id)) return Disposition.NoDuelEffect;
         if (r.Kind == EntryKind.Relic && GameRun.Contains(r.Id)) return Disposition.Works;
