@@ -34,9 +34,9 @@ Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or Not
 | Kind | Works | NoDuelEffect | ProposedBan | NotBuilt |
 |---|---|---|---|---|
 | Card | 569 | 17 | 0 | 10 |
-| Potion | 64 | 0 | 0 | 1 |
+| Potion | 65 | 0 | 0 | 0 |
 | Relic | 167 | 129 | 0 | 3 |
-| Power | 147 | 89 | 0 | 11 |
+| Power | 148 | 89 | 0 | 10 |
 
 "Works" for game-run powers and relics relies on the game layer recording what those hooks issue. None of that is verified in game.
 
@@ -82,9 +82,14 @@ The game keeps the orb queue, slots and Focus. The duel only receives what an or
 6. Emotion Chip reacts to damage taken, so it needs a signal from the duel's turn result.
 
 ## M3 status / next steps (for a fresh session)
-#9 is merged. Follow-up is PR #15 (claude/project-thread-pyolxl-m3b).
-Base-game rules applied: Intangible caps all HP loss (also sudden death), Vigor covers every hit of one card, redirected Osty overkill reaches the owner, block is spent before a hit on Osty, sudden death doubles card damage only.
-Open: the NotBuilt list; orb capture (the opponent is to see the orbs you had at the start of the turn; changes stay hidden until it resolves) in the game layer; Osty HP on screen is not synced; game verification of everything in src/Game.
+#9 is merged. Follow-up is PR #15 (claude/project-thread-pyolxl-m3b), which includes main as of 9bd7987.
+Base-game rules applied: Intangible caps all HP loss (also sudden death), Vigor covers every hit of one card, redirected Osty overkill reaches the owner, block is spent before a hit on Osty, sudden death doubles card damage only, area attacks hit the player only, Plating and Metallicize block at the end of your turn.
+Open:
+- `src/Game` changes since a3ddc5a (nested recording, outside-play triggers, calculated-card values, extra-turn loop) are not compiled or played.
+- Lizard Tail: the game side does not yet mark the real relic used after a duel.
+- Not built: orbs (game layer, separate branch), Vicious.
+- Player order must never change a result: anything that hits the attacker back, or grants the attacker something mid-chain, waits until both chains are done.
+- The CardCoverage tests on this branch are main's older copy; the current ones are on claude/m3b-card-tests (one open disagreement: Sacrifice also kills Osty).
 
 ## Effects table schema (input for the catalog)
 `EffectsTable.Parse(json)` reads `docs/data/v0.111.1-effects.json`: `{ "version", "entries": [ { "id", "kind": Card|Power|Relic|Potion, "character", "rarity", "notes", "commands": [ { "kind": Damage|GainBlock|ApplyPower|LoseHp|Heal|SummonOsty|Now, "amount", "hits", "target": Self|Opponent|OpponentOsty|Both, "powerId", "unblockable", "nowKind", "source": Fixed|OwnBlock, "strengthMultiplier" } ] } ] }`.
