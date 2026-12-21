@@ -1,3 +1,4 @@
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Commands;
@@ -46,13 +47,13 @@ public static class DuelBridge
     private static readonly List<RecordFrame> Started = new();
     private static readonly List<Play> Pending = new();
 
-    public static List<GameCommand>? Recording => Open.Count > 0 ? Open[^1].Commands : null;
+    public static List<GameCommand>? Recording => Open.Count > 0 && !StateSync.Syncing.Value ? Open[^1].Commands : null;
     public static void Log(string msg) { ModEntry.Log.Info("[duel] " + msg); TestLog.Write("[duel] " + msg); }
     public static bool Active => Session != null && Local != null && Opponent != null && Session.Phase != AdapterPhase.Over;
 
     public static bool IsRecordingFor(CardModel? card) =>
         // Relic and power hooks that fire during a card or potion have no card source; they belong to that play.
-        Open.Count > 0 && (card == null || Open.Any(f => ReferenceEquals(f.Card, card)));
+        Recording != null && (card == null || Open.Any(f => ReferenceEquals(f.Card, card)));
 
     internal static RecordFrame Begin(CardModel? card = null, PotionModel? potion = null)
     {
@@ -68,7 +69,9 @@ public static class DuelBridge
         if (!Open.Remove(frame) || Open.Count > 0) return;
         foreach (var f in Started)
         {
-            if (f.Card is { } card) Commit(card.Id.Entry, string.IsNullOrEmpty(card.Title) ? card.Id.Entry : card.Title, Traits(card), f.Commands,
+            var buckle = Local?.Player?.Relics.Any(r => r.Id.Entry == "BELT_BUCKLE") == true;
+            if (f.Card is { } card) Commit(card.Id.Entry, string.IsNullOrEmpty(card.Title) ? card.Id.Entry : card.Title, Traits(card),
+                CommandFilters.WithoutBeltBuckleLoss(f.Commands, buckle),
                 Var(card, "CalculationBase"), Var(card, "ExtraDamage") ?? Var(card, "CalculationExtra"));
             else if (f.Potion is { } potion)
             {
@@ -164,6 +167,7 @@ public static class DuelBridge
     private static async Task EndDuelAsync(DuelOutcome outcome)
     {
         Log("duel over: " + outcome);
+        MarkUsedRelics();
         if (Autoplay.Enabled) Autoplay.OnDuelOver(outcome);
         bool iWon = (outcome == DuelOutcome.Player0Wins && Me == 0) || (outcome == DuelOutcome.Player1Wins && Me == 1);
         if (outcome == DuelOutcome.Draw) await CreatureCmd.Kill(Local!, force: true);
@@ -185,8 +189,8 @@ public static class DuelBridge
         if (s.Phase == AdapterPhase.Planning && Local?.Player != null)
         {
             // Relic effects join the turn as plays, so the preview shows them and the opponent receives them.
-            foreach (var play in RelicTriggers.For(Local.Player.Relics.Select(r => r.Id.Entry), s.Turn,
-                id => Local.Player.Relics.FirstOrDefault(r => r.Id.Entry == id) is { } relic ? (relic.IsUsedUp ? -1 : relic.DisplayAmount) : 0, Local.Player.Potions.Count(), s.State.IsExtraTurn))
+            foreach (var play in RelicTriggers.For(Local.Player.Relics.Select(r => r.Id.Entry), s.State.OwnTurn(Me),
+                id => Local.Player.Relics.FirstOrDefault(r => r.Id.Entry == id) is { } relic ? (relic.IsUsedUp ? -1 : relic.DisplayAmount) : 0, Local.Player.Potions.Count()))
             {
                 s.AddPlay(play);
                 Log($"relic {play.Label}");
@@ -196,6 +200,14 @@ public static class DuelBridge
         Flush();
         ReadyTurn = s.Turn; // after relic plays and the preview sync
         if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
+    }
+
+    /// <summary>Lizard Tail works once per run: if it saved us in this duel, the real relic is used up.</summary>
+    private static void MarkUsedRelics()
+    {
+        if (Session?.State[Me].LizardTailUsed != true) return;
+        var tail = Local?.Player?.Relics.FirstOrDefault(r => r.Id.Entry == "LIZARD_TAIL");
+        if (tail != null) AccessTools.Property(tail.GetType(), "WasUsed")?.SetValue(tail, true);
     }
 
     /// <summary>Runs before the hand is discarded: relics that count the cards still in it.</summary>

@@ -249,4 +249,40 @@ public class CardModifierTests
         d.ResolveTurn(P(Formulas.Fix(Catalog("SACRIFICE"), self, d.State[1])), None);
         Assert.Equal(30, d.State[0].Block); Assert.False(d.State[0].OstyAlive);
     }
+
+    [Fact]
+    public void Debuffs_tick_once_across_a_turn_and_its_extra_turn_and_own_turns_count_up()
+    {
+        var d = New();
+        d.State[1].Set(Powers.Vulnerable, 3);
+        d.ResolveTurn(P(Card(PlayTraits.Potion, Self(Powers.ExtraTurnLater, 2))), None);
+        Assert.Equal(2, d.State[1].Vulnerable);
+        d.BeginTurn(); d.ResolveTurn(None, None);   // an extra turn follows: no tick yet
+        Assert.Equal(2, d.State[1].Vulnerable);
+        d.BeginTurn(); d.ResolveTurn(None, None);   // first of two extra turns: still the same round
+        Assert.Equal(2, d.State[1].Vulnerable);
+        d.BeginTurn(); d.ResolveTurn(None, None);   // the last one ends the round
+        Assert.Equal(1, d.State[1].Vulnerable);
+        Assert.Equal(4, d.State.OwnTurn(0));
+        Assert.Equal(2, d.State.OwnTurn(1));
+    }
+
+    [Theory]
+    [InlineData(80, 50)]
+    [InlineData(60, 40)]
+    public void Ambergris_heals_half_of_max_HP(int max, int hp)
+    {
+        var d = new Duel(new Fighter(max), new Fighter(80)); d.BeginTurn();
+        d.State[0].Hp = 10;
+        d.ResolveTurn(P(CoverageCatalog.Mapped(CoverageCatalog.Find(EntryKind.Potion, "AMBERGRIS")!).Play), None);
+        Assert.Equal(hp, d.State[0].Hp);
+    }
+
+    [Fact]
+    public void Belt_Buckles_loss_from_a_potion_gained_mid_card_is_not_recorded()
+    {
+        var loss = new GameCommand(CommandKind.ApplyPower, -2, Target: CommandTarget.Self, PowerId: "DexterityPower");
+        Assert.Empty(CommandFilters.WithoutBeltBuckleLoss(new[] { loss }, true));
+        Assert.Single(CommandFilters.WithoutBeltBuckleLoss(new[] { loss }, false));
+    }
 }

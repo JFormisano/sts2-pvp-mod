@@ -77,6 +77,7 @@ public sealed class CommandMapper : ICommandMapper
         ["SACRIFICE"] = (CommandKind.GainBlock, FormulaSource.OstyMaxHp, 0, 3, 1),
         ["PROTECTOR"] = (CommandKind.Damage, FormulaSource.OstyMaxHp, 10, 1, 1),
         ["UNLEASH"] = (CommandKind.Damage, FormulaSource.OstyHp, 6, 1, 1),
+        ["AMBERGRIS"] = (CommandKind.Heal, FormulaSource.OwnMaxHp, 0, 1, 2), // half your max HP
     };
 
     public static bool IsCalculated(string cardId) => Calculated.ContainsKey(cardId);
@@ -157,7 +158,7 @@ public sealed class CommandMapper : ICommandMapper
         {
             // The game's own number reads a board that may be stale, so the duel works it out from the card's two values.
             var formula = new Formula(calc.Source, card.FormulaBase ?? calc.Base, card.FormulaPer ?? calc.Per, calc.Step);
-            int i = effects.FindIndex(e => calc.Kind switch { CommandKind.Damage => e is Damage, CommandKind.GainBlock => e is GainBlock, _ => e is ApplyPower { Power: Powers.Doom } });
+            int i = effects.FindIndex(e => calc.Kind switch { CommandKind.Heal => e is Heal, CommandKind.Damage => e is Damage, CommandKind.GainBlock => e is GainBlock, _ => e is ApplyPower { Power: Powers.Doom } });
             if (i >= 0) effects[i] = effects[i] with { Formula = formula };
             if (Normalize(card.Id).Equals("SACRIFICE", StringComparison.OrdinalIgnoreCase)) effects.Add(new KillOsty());
         }
