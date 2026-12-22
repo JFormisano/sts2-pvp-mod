@@ -112,6 +112,8 @@ public static partial class Autoplay
     {
         "DEFECT" => ModelDb.Character<Defect>(),
         "NECROBINDER" => ModelDb.Character<Necrobinder>(),
+        "SILENT" => ModelDb.Character<Silent>(),
+        "REGENT" => ModelDb.Character<Regent>(),
         _ => ModelDb.Character<Ironclad>(),
     };
 

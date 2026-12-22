@@ -42,9 +42,9 @@ public static class AutoplayDecks
             },
             Verify = r => AutoplayChecks.Expect(r, DeckWants.Silent),
         },
-        new AutoplayScenario("deck-defect", "Defect mid-run: Cracked Core (a Lightning orb at the start), Zap, Chill, upgraded Defend, Strike and Beam Cell, then Dualcast", 200, Array.Empty<string>(), null)
+        new AutoplayScenario("deck-defect", "Defect mid-run: Cracked Core removed so the only orb comes from Zap, Zap, Chill, upgraded Defend, Strike and Beam Cell, then Dualcast", 200, Array.Empty<string>(), null)
         {
-            Character = "DEFECT",
+            Character = "DEFECT", RemoveRelics = new[] { "CRACKED_CORE" },
             Script = new[]
             {
                 Hand("ZAP+ DEFEND_DEFECT+ STRIKE_DEFECT+ BEAM_CELL+"),
@@ -53,13 +53,13 @@ public static class AutoplayDecks
             },
             Verify = r => AutoplayChecks.Expect(r, DeckWants.Defect),
         },
-        new AutoplayScenario("deck-necro", "Necrobinder mid-run (Osty from the starter relic): upgraded Defend and Strike, Scourge, Countdown, then Fear and Blight Strike", 200, Array.Empty<string>(), null)
+        new AutoplayScenario("deck-necro", "Necrobinder mid-run (Osty from the starter relic): upgraded Defend and Strike, Scourge, Countdown, then an upgraded Fear", 200, Array.Empty<string>(), null)
         {
             Character = "NECROBINDER",
             Script = new[]
             {
                 Hand("DEFEND_NECROBINDER+ STRIKE_NECROBINDER+ SCOURGE COUNTDOWN+"),
-                Hand("FEAR BLIGHT_STRIKE DEFEND_NECROBINDER"),
+                Hand("FEAR+ DEFEND_NECROBINDER"),
                 Hand("DEFEND_NECROBINDER+ STRIKE_NECROBINDER"),
             },
             Verify = r => AutoplayChecks.Expect(r, DeckWants.Necro),
@@ -126,7 +126,7 @@ public static class AutoplayDecks
         {
             StartRelics = new[] { "LIZARD_TAIL" }, Script = Passes(3), Verify = AutoplayChecks.Lizard,
         },
-        new AutoplayScenario("stonecalendar", "50 HP each with Stone Calendar and only End turn: its 52 damage on turn 7 kills the opponent through the duel, with turn 7 resolved, not by the game ahead of it", 50, Array.Empty<string>(), DuelOutcome.Player0Wins)
+        new AutoplayScenario("stonecalendar", "45 HP each with Stone Calendar and only End turn: its 52 damage on turn 7 (5 into the bot's block, 47 into its HP) kills the opponent through the duel, with turn 7 resolved, not by the game ahead of it", 45, Array.Empty<string>(), DuelOutcome.Player0Wins)
         {
             StartRelics = new[] { "STONE_CALENDAR" }, Script = Passes(7), Verify = AutoplayChecks.StoneCalendar,
         },

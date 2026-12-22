@@ -98,7 +98,7 @@ public static class AutoplayScripts
         new AutoplayScenario("netorbs", "Two-instance Defect duel (STS2PVP_DUEL=host / join:<ip>): each side must see the other's start-of-turn orbs on screen/log", 20, Array.Empty<string>(), null) { Character = "DEFECT" },
         new AutoplayScenario("necro", "Necrobinder with Osty: Bodyguard (summon), Unleash (Osty attack), then attacks", 20, Array.Empty<string>(), null) { Character = "NECROBINDER" },
         new AutoplayScenario("net", "Network duel (STS2PVP_DUEL=host or join:<ip>): attack every turn; compare hashes across both logs", 20, Array.Empty<string>(), null),
-    }.Concat(Scripted).ToArray();
+    }.Concat(Scripted).Concat(AutoplayDecks.All).ToArray();
 
     public static AutoplayScenario? Find(string? name) =>
         All.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));

@@ -54,9 +54,8 @@ public class ScenarioSimTests
             "DUALCAST" => Card(id, u, Hit(8), Hit(8)),
             "SCOURGE" => Card(id, u, Foe(Powers.Doom, U(13, 16)), new NowEffect(NowKind.Draw, 1)),
             "COUNTDOWN" => Card(id, u, Self(Powers.Countdown, U(6, 9))),
-            "FEAR" => Card(id, attack, Hit(U(7, 10)), Foe(Powers.Vulnerable, U(1, 2))),
-            "BLIGHT_STRIKE" => Card(id, attack, Hit(U(8, 10)), Foe(Powers.Doom, 0)),
-            "KINGLY_PUNCH" => Card(id, attack, Hit(U(8, 10))),
+            "FEAR" => Card(id, attack, Hit(U(7, 8)), Foe(Powers.Vulnerable, U(1, 2))),
+                        "KINGLY_PUNCH" => Card(id, attack, Hit(U(8, 10))),
             "NO_ESCAPE" => new Play(id, new ApplyPower(PowerTarget.Opponent, Powers.Doom, 0) { Formula = new Formula(FormulaSource.TargetDoom, U(10, 15), U(5, 5), 10) }) { Traits = u },
             "TIMES_UP" => new Play(id, new Damage(0) { Formula = new Formula(FormulaSource.TargetDoom, 0, 1, 1) }) { Traits = attack },
             "BULLY" => new Play(id, new Damage(0) { Formula = new Formula(FormulaSource.TargetVulnerable, U(4, 7), U(2, 3), 1) }) { Traits = attack },
@@ -79,27 +78,33 @@ public class ScenarioSimTests
         ["NECROBINDER"] = new[] { "BOUND_PHYLACTERY" }, ["REGENT"] = new[] { "DIVINE_RIGHT" },
     };
 
-    /// <summary>Runs a scenario's script against the bot and returns what the run would record.</summary>
-    internal static RunRecord Run(AutoplayScenario sc, Func<int, IEnumerable<Play>>? extraPlays = null)
+    /// <summary>Runs a scenario's script against the bot through a hot-seat session (which works out calculated amounts as each card is added, like the real duel) and returns what the run would record.</summary>
+    internal static RunRecord Run(AutoplayScenario sc)
     {
-        var d = new Duel(new Fighter(sc.Hp), new Fighter(sc.Hp));
-        var rec = new RunRecord();
+        var s = new HotSeatSession(new Fighter(sc.Hp), new Fighter(sc.Hp));
+        s.Start();
+        var rec = new RunRecord { Start = sc.Hp };
         var relics = Starter[sc.Character].Concat(sc.StartRelics).Where(r => !sc.RemoveRelics.Contains(r)).ToList();
         int potions = sc.StartPotions.Length;
         for (int turn = 1; turn <= sc.Script!.Length; turn++)
         {
-            d.BeginTurn();
             var st = sc.Script[turn - 1];
-            var mine = new List<Play>(RelicTriggers.For(relics, turn, null, potions));
+            foreach (var play in RelicTriggers.For(relics, turn, null, potions)) s.AddPlay(play);
             potions += st.GivePotions.Length;
-            foreach (var id in st.Play) mine.Add(Book(id));
-            if (extraPlays != null) mine.AddRange(extraPlays(turn));
-            d.ResolveTurn(mine, new[] { Cards.Strike(), Cards.Defend() });
-            rec.Turn(turn).Plays.AddRange(mine);
-            rec.Turn(turn).After = d.State.Clone();
-            if (d.State.Outcome != DuelOutcome.Ongoing) break;
+            foreach (var id in st.Play)
+            {
+                s.AddPlay(Book(id));
+                if (id == "ALCHEMIZE") potions++; // it puts a potion on the belt
+            }
+            s.EndPlanning(); s.ConfirmHandoff();
+            s.AddPlay(Cards.Strike()); s.AddPlay(Cards.Defend());
+            s.EndPlanning();
+            rec.Turn(turn).After = s.State.Clone();
+            if (s.State.Outcome != DuelOutcome.Ongoing) break;
+            s.Continue(); s.ConfirmHandoff();
         }
-        rec.Outcome = d.State.Outcome;
+        rec.Outcome = s.State.Outcome;
+        if (relics.Contains("LIZARD_TAIL")) rec.LizardTailUsed = s.State[0].LizardTailUsed;
         return rec;
     }
 
@@ -115,6 +120,9 @@ public class ScenarioSimTests
 
     [Theory]
     [InlineData("deck-ironclad")]
+    [InlineData("deck-defect")]
+    [InlineData("lizard")]
+    [InlineData("stonecalendar")]
     [InlineData("deck-silent")]
     [InlineData("deck-necro")]
     [InlineData("deck-regent")]

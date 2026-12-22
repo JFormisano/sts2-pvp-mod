@@ -34,6 +34,8 @@ public sealed class RunRecord
     private readonly Dictionary<int, TurnRecord> _turns = new();
     public HashSet<string> Hooks { get; } = new();
     public bool Networked { get; set; }
+    /// <summary>My HP before turn 1 (the scenario's duel HP).</summary>
+    public int Start { get; set; }
     /// <summary>The duel's final outcome, once it is over.</summary>
     public DuelOutcome Outcome { get; set; } = DuelOutcome.Ongoing;
     /// <summary>The real Lizard Tail relic's WasUsed when the duel ended (null: no Lizard Tail held).</summary>
@@ -51,9 +53,124 @@ public sealed record Want(int Turn, int? MyHp = null, int? OppHp = null, int? My
 public static class AutoplayChecks
 {
     /// <summary>The duel's state after each listed turn against the numbers worked out by hand from the cards (see the scenario's comments).</summary>
+
+    private static int Loss(RunRecord r, int turn) => (turn == 1 ? r.Start : r.Turn(turn - 1).After![0].Hp) - r.Turn(turn).After![0].Hp;
+
+    /// <summary>Ambergris: turn 2 is an extra turn (only I act: the bot does not hit me), turn 3 is a normal one; in a network duel the opponent's orbs show during the extra turn.</summary>
+    public static string? Ambergris(RunRecord r)
+    {
+        if (r.Mismatches.Count > 0) return "the screen did not match the duel: " + r.Mismatches[0];
+        if (r.Turn(3).After == null) return "turn 3 never resolved";
+        return First(
+            (r.Turn(2).Extra, "turn 2 was not an extra turn after drinking Ambergris on turn 1"),
+            (!r.Turn(3).Extra, "turn 3 was also an extra turn"),
+            (r.Networked || Loss(r, 2) == 0, $"I lost {Loss(r, 2)} HP in my extra turn: the opponent should not act in it"),
+            (r.Networked || Loss(r, 3) == 6, $"I lost {Loss(r, 3)} HP in turn 3, expected the bot's Strike of 6"),
+            (r.Turn(2).MyOrbs is { Count: > 0 }, "no orbs published during the extra turn"),
+            (!r.Networked || (r.Turn(2).OpponentOrbs != null && r.Turn(2).OpponentOrbs!.SequenceEqual(r.Turn(2).MyOrbs!)),
+                $"opponent orbs during the extra turn [{string.Join(",", r.Turn(2).OpponentOrbs ?? new())}] do not match mine [{string.Join(",", r.Turn(2).MyOrbs ?? new())}]"));
+    }
+
+    /// <summary>Havoc plays the Strike+ on top of the draw pile: two plays queued, the Strike's 9 minus the bot's 5 block (HP -4).</summary>
+    public static string? Nested(RunRecord r)
+    {
+        if (r.Mismatches.Count > 0) return "the screen did not match the duel: " + r.Mismatches[0];
+        if (r.Networked) return null; // against another copy the bot numbers do not apply; hashes are compared by the run script
+        var t = r.Turn(1);
+        if (t.After == null) return "turn 1 never resolved";
+        var cards = t.Plays.Where(p => !p.TurnStart && !p.TurnEnd).ToList();
+        return First(
+            (cards.Count == 2, $"{cards.Count} plays were queued for Havoc and the card it played, expected 2: " + string.Join(", ", cards.Select(p => p.Label))),
+            (cards.SelectMany(p => p.Effects).OfType<Damage>().Count(d => d.Base == 9) == 1, "the Strike's 9 damage was not queued exactly once"),
+            (t.After[1].Hp == t.After[1].MaxHp - 4, $"opponent HP was {t.After[1].Hp}, expected {t.After[1].MaxHp - 4} (9 damage, 5 absorbed by the bot's block)"));
+    }
+
+    /// <summary>The Abacus: the draw pile (10 cards, 5 drawn a turn) is shuffled again at the start of turn 3, and the 6 block from that hook absorbs the Strike. A turn without HP loss from turn 3 on, every other turn losing the Strike's 6 (turn 1 may also be free if the game counts the first shuffle), and the hook ran outside a card.</summary>
+    public static string? Abacus(RunRecord r)
+    {
+        if (r.Mismatches.Count > 0) return "the screen did not match the duel: " + r.Mismatches[0];
+        if (r.Networked) return null; // against another copy the bot numbers do not apply; hashes are compared by the run script
+        if (r.Turn(4).After == null) return "turn 4 never resolved";
+        var free = Enumerable.Range(1, 4).Where(t => Loss(r, t) == 0).ToList();
+        return First(
+            (r.Hooks.Contains("TheAbacus"), "The Abacus never ran outside a card"),
+            (free.Any(t => t >= 3), "turns without HP loss: " + (free.Count == 0 ? "none" : string.Join(",", free)) + "; expected one from turn 3 on, where the draw pile was shuffled"),
+            (Enumerable.Range(1, 4).Where(t => !free.Contains(t)).All(t => Loss(r, t) == 6), "a turn without the Abacus lost something other than the bot's Strike of 6"));
+    }
+
+    /// <summary>Charon's Ashes on an Ethereal card exhausted at the end of turn 1: 3 unpowered damage into the bot's 5 block leaves 2, HP untouched.</summary>
+    public static string? Ethereal(RunRecord r)
+    {
+        if (r.Mismatches.Count > 0) return "the screen did not match the duel: " + r.Mismatches[0];
+        if (r.Networked) return null; // against another copy the bot numbers do not apply; hashes are compared by the run script
+        var a = r.Turn(1).After;
+        if (a == null) return "turn 1 never resolved";
+        return First(
+            (r.Hooks.Contains("CharonsAshes"), "Charon's Ashes never ran outside a card"),
+            (a[1].Hp == a[1].MaxHp, $"opponent HP was {a[1].Hp}: the 3 damage should have gone into its block"),
+            (a[1].Block == 2, $"opponent block was {a[1].Block}, expected 2 (5 minus Charon's Ashes' 3)"));
+    }
+
+    /// <summary>12 HP, only End turn: 6 after turn 1; Lizard Tail leaves 6 in turn 2; the third Strike kills; the real relic is then used up.</summary>
+    public static string? Lizard(RunRecord r)
+    {
+        if (r.Mismatches.Count > 0) return "the screen did not match the duel: " + r.Mismatches[0];
+        if (r.Networked) return null; // against another copy the bot numbers do not apply; hashes are compared by the run script
+        if (r.Turn(3).After == null) return "turn 3 never resolved";
+        return First(
+            (r.Turn(1).After![0].Hp == 6, $"HP after turn 1 was {r.Turn(1).After![0].Hp}, expected 6"),
+            (r.Turn(2).After![0].Hp == 6, $"HP after turn 2 was {r.Turn(2).After![0].Hp}, expected 6 (a lethal Strike, then Lizard Tail leaves half of 12)"),
+            (r.Turn(3).After![0].Hp <= 0, $"HP after turn 3 was {r.Turn(3).After![0].Hp}, expected dead"),
+            (r.Outcome == DuelOutcome.Player1Wins, $"outcome was {r.Outcome}, expected Player1Wins"),
+            (r.LizardTailUsed == true, "the real Lizard Tail was not marked used after the duel (" + (r.LizardTailUsed?.ToString() ?? "no relic found") + ")"));
+    }
+
+    /// <summary>Stone Calendar's 52 on turn 7 (5 into the bot's block) kills the 45 HP opponent through the duel: turn 7 resolved, I took the bot's Strike on it, I was at 9 after turn 6.</summary>
+    public static string? StoneCalendar(RunRecord r)
+    {
+        if (r.Mismatches.Count > 0) return "the screen did not match the duel: " + r.Mismatches[0];
+        if (r.Networked) return null; // against another copy the bot numbers do not apply; hashes are compared by the run script
+        if (r.Turn(7).After == null) return "turn 7 never resolved: the game killed the stand-in before the duel did";
+        return First(
+            (r.Turn(6).After![1].Hp == 45, $"opponent HP after turn 6 was {r.Turn(6).After![1].Hp}, expected 45"),
+            (r.Turn(6).After![0].Hp == 9, $"my HP after turn 6 was {r.Turn(6).After![0].Hp}, expected 9 (45 minus six Strikes)"),
+            (r.Turn(7).After![1].Hp <= 0, $"opponent HP after turn 7 was {r.Turn(7).After![1].Hp}, expected dead"),
+            (r.Turn(7).After![0].Hp == 3, $"my HP after turn 7 was {r.Turn(7).After![0].Hp}, expected 3"),
+            (r.Outcome == DuelOutcome.Player0Wins, $"outcome was {r.Outcome}, expected Player0Wins"));
+    }
+
+    /// <summary>Belt Buckle: turn 1 Defend 5 + 2 Dexterity absorbs the Strike; gaining a potion mid-card must not leave Dexterity behind, so turn 2's Defend (5) lets 1 through.</summary>
+    public static string? BeltBuckle(RunRecord r)
+    {
+        if (r.Mismatches.Count > 0) return "the screen did not match the duel: " + r.Mismatches[0];
+        if (r.Networked) return null; // against another copy the bot numbers do not apply; hashes are compared by the run script
+        var (one, two) = (r.Turn(1).After, r.Turn(2).After);
+        if (one == null || two == null) return "turn 2 never resolved";
+        return First(
+            (!r.Turn(1).Plays.SelectMany(p => p.Effects).OfType<ApplyPower>().Any(e => e.Power == Powers.Dexterity && e.Amount < 0), "a Dexterity loss was recorded when the potion was gained"),
+            (one[0].Hp == one[0].MaxHp, $"HP after turn 1 was {one[0].Hp}: Defend 5 and the Buckle's 2 should have absorbed the Strike"),
+            (one[0].Dexterity == 0 && two[0].Dexterity == 0, $"Dexterity after turn 1 / 2 was {one[0].Dexterity} / {two[0].Dexterity}, expected 0 / 0"),
+            (two[0].Hp == two[0].MaxHp - 1, $"HP after turn 2 was {two[0].Hp}, expected {two[0].MaxHp - 1} (Defend 5 against the bot's 6)"));
+    }
+
+    /// <summary>Three No Escapes: Doom 10, 25, 45; the opponent (40 HP) dies once, at the end of turn 3, and I took 5 from each of three Strikes (Osty soaks 1).</summary>
+    public static string? DoomOnce(RunRecord r)
+    {
+        if (r.Mismatches.Count > 0) return "the screen did not match the duel: " + r.Mismatches[0];
+        if (r.Networked) return null; // against another copy the bot numbers do not apply; hashes are compared by the run script
+        if (r.Turn(3).After == null) return "turn 3 never resolved";
+        return First(
+            (r.Turn(1).After![1].Doom == 10 && r.Turn(1).After![1].Hp == 40, $"after turn 1 the opponent had Doom {r.Turn(1).After![1].Doom}, HP {r.Turn(1).After![1].Hp}; expected 10 and 40"),
+            (r.Turn(2).After![1].Doom == 25 && r.Turn(2).After![1].Hp == 40, $"after turn 2 the opponent had Doom {r.Turn(2).After![1].Doom}, HP {r.Turn(2).After![1].Hp}; expected 25 and 40"),
+            (r.Turn(3).After![1].Hp <= 0, $"opponent HP after turn 3 was {r.Turn(3).After![1].Hp}, expected dead"),
+            (r.Turn(3).After![0].Hp == 40 - 15, $"my HP after turn 3 was {r.Turn(3).After![0].Hp}, expected {40 - 15} (Osty soaks 1 of each Strike)"),
+            (r.Outcome == DuelOutcome.Player0Wins, $"outcome was {r.Outcome}, expected Player0Wins"));
+    }
+
     public static string? Expect(RunRecord r, params Want[] wants)
     {
         if (r.Mismatches.Count > 0) return "the screen did not match the duel: " + r.Mismatches[0];
+        if (r.Networked) return null; // two copies playing the same script: the numbers below are for the Strike+Defend bot; the run still passes only if both sides' hashes match (run-scenarios.ps1)
         foreach (var w in wants)
         {
             var after = r.Turn(w.Turn).After;

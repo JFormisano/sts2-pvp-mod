@@ -77,7 +77,7 @@ public class ScriptedAutoplayTests
         foreach (var sc in AutoplayScripts.All.Where(s => s.Script != null))
         {
             Assert.NotNull(sc.Verify);
-            var used = sc.Script!.SelectMany(t => t.Give.Concat(t.Play)).Concat(sc.StartRelics).Concat(sc.RemoveRelics).Concat(sc.StartPotions);
+            var used = sc.Script!.SelectMany(t => t.Give.Concat(t.Play).Concat(t.TopOfDraw).Concat(t.GivePotions)).Select(id => id.TrimEnd('+')).Concat(sc.StartRelics).Concat(sc.RemoveRelics).Concat(sc.StartPotions);
             Assert.All(used, id => Assert.Contains(id, ids));
         }
     }
