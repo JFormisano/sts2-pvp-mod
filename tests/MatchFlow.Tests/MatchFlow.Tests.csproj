@@ -19,5 +19,6 @@
     <ProjectReference Include="..\..\src\DuelCore\DuelCore.csproj" />
     <ProjectReference Include="..\..\src\NetLink\NetLink.csproj" />
     <ProjectReference Include="..\..\src\GameAdapter.Core\GameAdapter.Core.csproj" />
+    <Compile Include="..\NetLink.Tests\FakeSteam.cs" Link="Support\FakeSteam.cs" />
   </ItemGroup>
 </Project>
