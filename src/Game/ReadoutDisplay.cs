@@ -1,6 +1,7 @@
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using Sts2Pvp.DuelCore;
 using Sts2Pvp.GameAdapter;
@@ -30,6 +31,8 @@ internal static class ReadoutDisplay
             bool over = s.Phase == AdapterPhase.Over;
             Mine.Show(DuelBridge.Local!, self, opp, over);
             Theirs.Show(DuelBridge.Opponent!, opp, self, over);
+            Mine.LogIcons(DuelBridge.Local!);
+            Theirs.LogIcons(DuelBridge.Opponent!);
             ShowPlayed(s.LastPlayedAgainst(DuelBridge.Me));
         }
         catch (Exception e) { ModEntry.Log.Error("[duel] readout: " + e.Message); }
@@ -68,9 +71,26 @@ internal static class ReadoutDisplay
     private sealed class PowerRow
     {
         private HFlowContainer? _row;
-        private string _shown = "";
+        private string _shown = "", _icons = "";
 
-        public void Reset() { _row = null; _shown = ""; }
+        public void Reset() { _row = null; _shown = ""; _icons = ""; }
+
+        /// <summary>
+        /// Logs what is drawn by a fighter whenever it changes, and where each icon comes from: the game's own power icons (which can
+        /// outlive their power) or this read-out.
+        /// </summary>
+        public void LogIcons(Creature creature)
+        {
+            if (NCombatRoom.Instance?.GetCreatureNode(creature) is not { } node) return;
+            var game = Drawn(node).Select(i => $"{i.Model.Id.Entry} {i.Model.Amount}{(creature.Powers.Contains(i.Model) ? "" : " (left over, not on the creature)")}");
+            var text = $"game [{string.Join(", ", game)}], duel [{_shown}]";
+            if (text == _icons) return;
+            _icons = text;
+            DuelBridge.Log($"icons on {(creature == DuelBridge.Local ? "me" : "opponent")}: {text}");
+        }
+
+        private static IEnumerable<NPower> Drawn(Node parent) =>
+            parent.GetChildren().SelectMany(c => c is NPower power ? (power.IsQueuedForDeletion() ? Enumerable.Empty<NPower>() : new[] { power }) : Drawn(c));
 
         public void Show(Creature creature, Fighter f, Fighter foe, bool over)
         {

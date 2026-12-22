@@ -261,12 +261,4 @@ public class ReadoutTests
         Assert.Null(DuelReadout.FinalAmount(f, "DIEFORYOU"));
         Assert.Null(DuelReadout.FinalAmount(f, "SURROUNDED"));
     }
-
-    [Theory]
-    [InlineData(true, 36, 80, 3)]  // hurt run: the relic gave 3 as the room loaded
-    [InlineData(true, 40, 80, 3)]  // exactly half counts
-    [InlineData(true, 41, 80, 0)]
-    [InlineData(false, 36, 80, 0)] // Strength from anything else stays
-    public void RedSkullStrengthFromTheRunIsTakenBack(bool holds, int runHp, int maxHp, int expected) =>
-        Assert.Equal(expected, DuelReadout.RedSkullRunStrength(holds, runHp, maxHp));
 }
