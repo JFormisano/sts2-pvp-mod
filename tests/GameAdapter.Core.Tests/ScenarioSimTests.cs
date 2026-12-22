@@ -1,0 +1,134 @@
+using Sts2Pvp.DuelCore;
+using Sts2Pvp.GameAdapter;
+using Sts2Pvp.GameAdapter.Coverage;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Sts2Pvp.GameAdapter.Core.Tests;
+
+/// <summary>
+/// Runs the scripted real-deck scenarios (src/GameAdapter.Core/AutoplayDecks.cs) through DuelCore with the plays the game would record,
+/// and checks each scenario's own Verify against the result. The game run then proves the recording and mapping produce the same plays.
+/// </summary>
+public class ScenarioSimTests
+{
+    private readonly ITestOutputHelper _out;
+    public ScenarioSimTests(ITestOutputHelper output) => _out = output;
+
+    private static Effect Self(string p, int n) => new ApplyPower(PowerTarget.Self, p, n);
+    private static Effect Foe(string p, int n) => new ApplyPower(PowerTarget.Opponent, p, n);
+    private static Effect Hit(int n, int hits = 1) => new Damage(n, hits);
+    private static Effect Blk(int n) => new GainBlock(n);
+
+    private static Play Card(string label, PlayTraits t, params Effect[] e) => new(label, e) { Traits = t };
+
+    /// <summary>The play the game records for a card id ("X+" is the upgraded card). Numbers are v0.111.1 base and upgraded values.</summary>
+    internal static Play Book(string idPlus)
+    {
+        bool up = idPlus.EndsWith("+");
+        string id = up ? idPlus[..^1] : idPlus;
+        PlayTraits u = up ? PlayTraits.Upgraded : PlayTraits.None;
+        int U(int basic, int upgraded) => up ? upgraded : basic;
+        var attack = PlayTraits.Attack | u;
+        return id switch
+        {
+            "STRIKE_IRONCLAD" or "STRIKE_SILENT" or "STRIKE_DEFECT" or "STRIKE_NECROBINDER" or "STRIKE_REGENT" =>
+                Card(id, attack | PlayTraits.Strike, Hit(U(6, 9))),
+            "DEFEND_IRONCLAD" or "DEFEND_SILENT" or "DEFEND_DEFECT" or "DEFEND_NECROBINDER" or "DEFEND_REGENT" =>
+                Card(id, PlayTraits.Defend | u, Blk(U(5, 8))),
+            "BASH" => Card(id, attack, Hit(U(8, 10)), Foe(Powers.Vulnerable, U(2, 3))),
+            "INFLAME" => Card(id, u, Self(Powers.Strength, U(2, 3))),
+            "SHRUG_IT_OFF" => Card(id, u, Blk(U(8, 11)), new NowEffect(NowKind.Draw, 1)),
+            "TWIN_STRIKE" => Card(id, attack | PlayTraits.Strike, Hit(U(5, 7), 2)),
+            "UPPERCUT" => Card(id, attack, Hit(U(13, 13)), Foe(Powers.Weak, U(1, 2)), Foe(Powers.Vulnerable, U(1, 2))),
+            "IRON_WAVE" => Card(id, attack, Blk(U(5, 7)), Hit(U(5, 7))),
+            "THUNDERCLAP" => Card(id, attack, Hit(U(4, 7)), Foe(Powers.Vulnerable, 1)),
+            "FLAME_BARRIER" => Card(id, u, Blk(U(12, 16)), Self(Powers.FlameBarrier, U(4, 6))),
+            "FOOTWORK" => Card(id, u, Self(Powers.Dexterity, U(2, 3))),
+            "LEG_SWEEP" => Card(id, u, Foe(Powers.Weak, U(2, 3)), Blk(U(11, 14))),
+            "NEUTRALIZE" => Card(id, attack, Hit(U(3, 4)), Foe(Powers.Weak, U(1, 2))),
+            "DEADLY_POISON" => Card(id, u, Foe(Powers.Poison, U(5, 7))),
+            "BACKSTAB" => Card(id, attack, Hit(U(11, 15))),
+            "ZAP" => Card(id, u),
+            "BEAM_CELL" => Card(id, attack, Hit(U(3, 4)), Foe(Powers.Vulnerable, U(1, 2))),
+            "DUALCAST" => Card(id, u, Hit(8), Hit(8)),
+            "SCOURGE" => Card(id, u, Foe(Powers.Doom, U(13, 16)), new NowEffect(NowKind.Draw, 1)),
+            "COUNTDOWN" => Card(id, u, Self(Powers.Countdown, U(6, 9))),
+            "FEAR" => Card(id, attack, Hit(U(7, 10)), Foe(Powers.Vulnerable, U(1, 2))),
+            "BLIGHT_STRIKE" => Card(id, attack, Hit(U(8, 10)), Foe(Powers.Doom, 0)),
+            "KINGLY_PUNCH" => Card(id, attack, Hit(U(8, 10))),
+            "NO_ESCAPE" => new Play(id, new ApplyPower(PowerTarget.Opponent, Powers.Doom, 0) { Formula = new Formula(FormulaSource.TargetDoom, U(10, 15), U(5, 5), 10) }) { Traits = u },
+            "TIMES_UP" => new Play(id, new Damage(0) { Formula = new Formula(FormulaSource.TargetDoom, 0, 1, 1) }) { Traits = attack },
+            "BULLY" => new Play(id, new Damage(0) { Formula = new Formula(FormulaSource.TargetVulnerable, U(4, 7), U(2, 3), 1) }) { Traits = attack },
+            "REND" => new Play(id, new Damage(0) { Formula = new Formula(FormulaSource.TargetDebuffs, U(10, 15), U(5, 8), 1) }) { Traits = attack },
+            "HAVOC" => Card(id, u),
+            "ALCHEMIZE" => Card(id, u),
+            "LETHALITY" => Card(id, u),
+            // potions
+            "BLOCK_POTION" => Card(id, PlayTraits.Potion, new GainBlock(12, true)),
+            "STRENGTH_POTION" => Card(id, PlayTraits.Potion, Self(Powers.Strength, 2)),
+            "FIRE_POTION" => Card(id, PlayTraits.Potion, new Damage(20, 1, DamageTarget.Opponent, false, DamageSource.Fixed, 1, true)),
+            "VULNERABLE_POTION" => Card(id, PlayTraits.Potion, Foe(Powers.Vulnerable, 3)),
+            _ => throw new ArgumentException("no entry in the sim's card book for " + idPlus),
+        };
+    }
+
+    private static readonly Dictionary<string, string[]> Starter = new()
+    {
+        ["IRONCLAD"] = new[] { "BURNING_BLOOD" }, ["SILENT"] = new[] { "RING_OF_THE_SNAKE" }, ["DEFECT"] = new[] { "CRACKED_CORE" },
+        ["NECROBINDER"] = new[] { "BOUND_PHYLACTERY" }, ["REGENT"] = new[] { "DIVINE_RIGHT" },
+    };
+
+    /// <summary>Runs a scenario's script against the bot and returns what the run would record.</summary>
+    internal static RunRecord Run(AutoplayScenario sc, Func<int, IEnumerable<Play>>? extraPlays = null)
+    {
+        var d = new Duel(new Fighter(sc.Hp), new Fighter(sc.Hp));
+        var rec = new RunRecord();
+        var relics = Starter[sc.Character].Concat(sc.StartRelics).Where(r => !sc.RemoveRelics.Contains(r)).ToList();
+        int potions = sc.StartPotions.Length;
+        for (int turn = 1; turn <= sc.Script!.Length; turn++)
+        {
+            d.BeginTurn();
+            var st = sc.Script[turn - 1];
+            var mine = new List<Play>(RelicTriggers.For(relics, turn, null, potions));
+            potions += st.GivePotions.Length;
+            foreach (var id in st.Play) mine.Add(Book(id));
+            if (extraPlays != null) mine.AddRange(extraPlays(turn));
+            d.ResolveTurn(mine, new[] { Cards.Strike(), Cards.Defend() });
+            rec.Turn(turn).Plays.AddRange(mine);
+            rec.Turn(turn).After = d.State.Clone();
+            if (d.State.Outcome != DuelOutcome.Ongoing) break;
+        }
+        rec.Outcome = d.State.Outcome;
+        return rec;
+    }
+
+    private void Dump(string name, RunRecord r, int turns)
+    {
+        for (int t = 1; t <= turns; t++)
+        {
+            var a = r.Turn(t).After;
+            if (a == null) break;
+            _out.WriteLine($"{name} T{t}: me hp={a[0].Hp} blk={a[0].Block} str={a[0].Strength} dex={a[0].Dexterity} | opp hp={a[1].Hp} blk={a[1].Block} vuln={a[1].Vulnerable} weak={a[1].Weak} poison={a[1].Poison} doom={a[1].Doom} | {string.Join(",", a[0].Powers.Select(k => k.Key + "=" + k.Value))} / {string.Join(",", a[1].Powers.Select(k => k.Key + "=" + k.Value))}");
+        }
+    }
+
+    [Theory]
+    [InlineData("deck-ironclad")]
+    [InlineData("deck-silent")]
+    [InlineData("deck-necro")]
+    [InlineData("deck-regent")]
+    [InlineData("potions")]
+    [InlineData("calc-necro")]
+    [InlineData("calc-ironclad")]
+    [InlineData("poisononce")]
+    [InlineData("doomonce")]
+    [InlineData("beltbuckle")]
+    public void The_script_reaches_the_numbers_worked_out_by_hand(string name)
+    {
+        var sc = AutoplayScripts.Find(name)!;
+        var r = Run(sc);
+        Dump(name, r, sc.Script!.Length);
+        Assert.Null(sc.Verify!(r));
+    }
+}

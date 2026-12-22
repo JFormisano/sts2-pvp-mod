@@ -7,6 +7,10 @@ namespace Sts2Pvp.GameAdapter;
 public sealed record ScriptTurn(string[] Give, string[] Play, int Poison = 0)
 {
     public static ScriptTurn Pass => new(Array.Empty<string>(), Array.Empty<string>());
+    /// <summary>Potions put on the belt before the cards of this turn are played (a potion id in <see cref="Play"/> then uses it).</summary>
+    public string[] GivePotions { get; init; } = Array.Empty<string>();
+    /// <summary>Cards put on top of the draw pile, so a card that plays the top card (Havoc) has a known card to play.</summary>
+    public string[] TopOfDraw { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>What a scripted run saw of one turn.</summary>
@@ -18,6 +22,8 @@ public sealed class TurnRecord
     public List<(string Card, int Delta)> Hand { get; } = new();
     public List<string>? MyOrbs { get; set; }
     public List<string>? OpponentOrbs { get; set; }
+    /// <summary>The duel said this planning phase is an extra turn (Ambergris) for me.</summary>
+    public bool Extra { get; set; }
     /// <summary>The duel after this turn resolved.</summary>
     public DuelState? After { get; set; }
 }
@@ -28,12 +34,42 @@ public sealed class RunRecord
     private readonly Dictionary<int, TurnRecord> _turns = new();
     public HashSet<string> Hooks { get; } = new();
     public bool Networked { get; set; }
+    /// <summary>The duel's final outcome, once it is over.</summary>
+    public DuelOutcome Outcome { get; set; } = DuelOutcome.Ongoing;
+    /// <summary>The real Lizard Tail relic's WasUsed when the duel ended (null: no Lizard Tail held).</summary>
+    public bool? LizardTailUsed { get; set; }
+    /// <summary>Places where the creatures on screen did not show what the duel said (HP and block, checked as each turn opened).</summary>
+    public List<string> Mismatches { get; } = new();
     public TurnRecord Turn(int turn) => _turns.TryGetValue(turn, out var t) ? t : _turns[turn] = new TurnRecord();
 }
+
+/// <summary>What the duel should show after a turn resolved. A null field is not checked.</summary>
+public sealed record Want(int Turn, int? MyHp = null, int? OppHp = null, int? MyBlock = null, int? OppBlock = null, int? MyStr = null, int? MyDex = null,
+    int? OppVuln = null, int? OppWeak = null, int? OppPoison = null, int? OppDoom = null);
 
 /// <summary>The checks of the scripted scenarios. Each returns what is wrong, or null.</summary>
 public static class AutoplayChecks
 {
+    /// <summary>The duel's state after each listed turn against the numbers worked out by hand from the cards (see the scenario's comments).</summary>
+    public static string? Expect(RunRecord r, params Want[] wants)
+    {
+        if (r.Mismatches.Count > 0) return "the screen did not match the duel: " + r.Mismatches[0];
+        foreach (var w in wants)
+        {
+            var after = r.Turn(w.Turn).After;
+            if (after == null) return $"turn {w.Turn} never resolved";
+            string? Bad(string what, int? want, int got) => want.HasValue && want.Value != got ? $"turn {w.Turn}: {what} was {got}, expected {want.Value}" : null;
+            var bad = new[]
+            {
+                Bad("my HP", w.MyHp, after[0].Hp), Bad("opponent HP", w.OppHp, after[1].Hp), Bad("my block", w.MyBlock, after[0].Block), Bad("opponent block", w.OppBlock, after[1].Block),
+                Bad("my Strength", w.MyStr, after[0].Strength), Bad("my Dexterity", w.MyDex, after[0].Dexterity), Bad("opponent Vulnerable", w.OppVuln, after[1].Vulnerable),
+                Bad("opponent Weak", w.OppWeak, after[1].Weak), Bad("opponent Poison", w.OppPoison, after[1].Poison), Bad("opponent Doom", w.OppDoom, after[1].Doom),
+            }.FirstOrDefault(x => x != null);
+            if (bad != null) return bad;
+        }
+        return null;
+    }
+
     private static string? First(params (bool Ok, string What)[] checks) => checks.FirstOrDefault(c => !c.Ok).What;
 
     private static bool Hits(TurnRecord t, int amount) => t.Plays.SelectMany(p => p.Effects).Any(e => e is Damage { Unpowered: true } d && d.Base == amount);
