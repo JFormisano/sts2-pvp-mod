@@ -8,6 +8,8 @@ param(
   [ValidateSet('win','lose','draw','die')][string]$HostMode = 'win',
   [ValidateSet('win','lose','draw','die')][string]$ClientMode = 'lose',
   [string]$Seed = '',
+  [string]$HostCharacter = '',   # IRONCLAD (default), SILENT, DEFECT, NECROBINDER or REGENT
+  [string]$ClientCharacter = '',
   [int]$TimeoutMinutes = 40,
   [int]$HostDeck = 0,     # STS2PVP_DECK for the host's copy: fills its deck to this many cards (a bigger tiebreaker hand)
   [int]$ClientDeck = 0,
@@ -33,6 +35,7 @@ try {
   if ($HostMaxHp -gt 0) { $env:STS2PVP_MAXHP = $HostMaxHp } else { Remove-Item Env:STS2PVP_MAXHP -ErrorAction SilentlyContinue }
   if ($HostRelic) { $env:STS2PVP_RELIC = $HostRelic } else { Remove-Item Env:STS2PVP_RELIC -ErrorAction SilentlyContinue }
   if ($HostDeck -gt 0) { $env:STS2PVP_DECK = $HostDeck } else { Remove-Item Env:STS2PVP_DECK -ErrorAction SilentlyContinue }
+  $env:STS2PVP_CHARACTER = $HostCharacter
   $h = Start-Process $exe -WorkingDirectory $GameDir -PassThru
   Start-Sleep -Seconds 25
   $env:STS2PVP_MATCH = 'join:127.0.0.1'; $env:STS2PVP_AUTOMATCH = $ClientMode; $env:STS2PVP_LOGFILE = $clientLog
@@ -41,6 +44,7 @@ try {
   if ($ClientMaxHp -gt 0) { $env:STS2PVP_MAXHP = $ClientMaxHp } else { Remove-Item Env:STS2PVP_MAXHP -ErrorAction SilentlyContinue }
   if ($ClientRelic) { $env:STS2PVP_RELIC = $ClientRelic } else { Remove-Item Env:STS2PVP_RELIC -ErrorAction SilentlyContinue }
   if ($ClientDeck -gt 0) { $env:STS2PVP_DECK = $ClientDeck } else { Remove-Item Env:STS2PVP_DECK -ErrorAction SilentlyContinue }
+  $env:STS2PVP_CHARACTER = $ClientCharacter
   $c = Start-Process $exe -WorkingDirectory $GameDir -PassThru
   $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
   while ($DropClientAt -gt 0 -and -not $c.HasExited -and (Get-Date) -lt $deadline) {
@@ -52,7 +56,7 @@ try {
     if (-not $p.WaitForExit($left)) { $p.Kill(); Write-Output "Stopped copy $($p.Id): still running after $TimeoutMinutes minutes" }
   }
 } finally {
-  'STS2PVP_MATCH','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_DECK','STS2PVP_RELIC','STS2PVP_DUELCARDS','STS2PVP_MAXHP' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
+  'STS2PVP_MATCH','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_CHARACTER','STS2PVP_DECK','STS2PVP_RELIC','STS2PVP_DUELCARDS','STS2PVP_MAXHP' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
 }
 foreach ($f in $hostLog, $clientLog) {
   Write-Output "== $f"

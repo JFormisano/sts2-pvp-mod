@@ -13,7 +13,7 @@ public sealed record AutoplayScenario(string Name, string Description, int Hp, s
 {
     /// <summary>Relic ids (e.g. ANCHOR) granted before the fight, so they are held when turn 1 begins.</summary>
     public string[] StartRelics { get; init; } = Array.Empty<string>();
-    /// <summary>IRONCLAD (default), DEFECT or NECROBINDER.</summary>
+    /// <summary>IRONCLAD (default) or any other character id.</summary>
     public string Character { get; init; } = "IRONCLAD";
     /// <summary>Card ids generated into the hand on turn 1 (so a scenario can test cards the starter deck lacks).</summary>
     public string[] StartCards { get; init; } = Array.Empty<string>();
@@ -24,6 +24,12 @@ public sealed record AutoplayScenario(string Name, string Description, int Hp, s
     public Func<RunRecord, string?>? Verify { get; init; }
     /// <summary>Starter relics taken away before the fight.</summary>
     public string[] RemoveRelics { get; init; } = Array.Empty<string>();
+    /// <summary>The bot's character, for a bot duel. Null leaves STS2PVP_OPPONENT_CHARACTER as it is.</summary>
+    public string? OpponentCharacter { get; init; }
+    /// <summary>Scripted cards that take an enemy target are aimed at the opponent's Osty.</summary>
+    public bool AimAtOsty { get; init; }
+    /// <summary>The bot duel's opponent also summons a 5 HP Osty on this turn.</summary>
+    public int BotSummonsOnTurn { get; init; }
 }
 
 public sealed record AutoVerdict(bool Pass, string Reason);
@@ -79,6 +85,23 @@ public static class AutoplayScripts
         },
         new AutoplayScenario("readout", "For screenshots of the power icons and the opponent's list: Bronze Scales, Gorget and Akabeko, attacking until the bot dies", 30, Array.Empty<string>(), DuelOutcome.Player0Wins)
             { StartRelics = new[] { "BRONZE_SCALES", "GORGET", "AKABEKO" } },
+        new AutoplayScenario("opponent", "For screenshots of the opponent's character: one passed turn. Set STS2PVP_OPPONENT_CHARACTER", 200, Array.Empty<string>(), null)
+            { Script = Passes(1), Verify = _ => null },
+        new AutoplayScenario("aimosty", "Two Strikes aimed at the opponent's Osty: he takes them past the bot's block and the bot takes nothing", 200, Array.Empty<string>(), null)
+        {
+            OpponentCharacter = "NECROBINDER", AimAtOsty = true, Verify = AutoplayChecks.AimOsty,
+            Script = new[] { All_("STRIKE_IRONCLAD STRIKE_IRONCLAD") },
+        },
+        new AutoplayScenario("ostycycle", "The opponent's Osty is killed, summoned again and killed again, each time while the turn resolves", 200, Array.Empty<string>(), null)
+        {
+            OpponentCharacter = "NECROBINDER", AimAtOsty = true, BotSummonsOnTurn = 2, Verify = AutoplayChecks.OstyCycle,
+            Script = new[] { All_("STRIKE_IRONCLAD STRIKE_IRONCLAD STRIKE_IRONCLAD"), ScriptTurn.Pass, All_("STRIKE_IRONCLAD STRIKE_IRONCLAD"), ScriptTurn.Pass },
+        },
+        new AutoplayScenario("ostydebuffs", "Random and all-enemy cards against an opponent with Osty: every debuff and hit goes to the player", 200, Array.Empty<string>(), null)
+        {
+            OpponentCharacter = "NECROBINDER", Verify = AutoplayChecks.OstyDebuffs,
+            Script = new[] { All_("BOUNCING_FLASK THUNDERCLAP SWORD_BOOMERANG") },
+        },
     };
 
     public static readonly IReadOnlyList<AutoplayScenario> All = new AutoplayScenario[]

@@ -1,4 +1,4 @@
-using MegaCrit.Sts2.Core.Combat;
+﻿using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
@@ -16,7 +16,7 @@ internal static class DuelSetup
     /// <summary>A duel between the acts of a full match: <paramref name="match"/> is waiting for its duel to start.</summary>
     public static void RunMatch(IMatchSession match, bool host)
     {
-        PlaceOpponent();
+        PlaceOpponent(match.OpponentCharacter, match.OpponentName);
         DuelBridge.Me = host ? 0 : 1;
         DuelBridge.Match = match;
         DuelBridge.Session = match.Duel;
@@ -24,7 +24,7 @@ internal static class DuelSetup
         match.StartDuel(); // does nothing if the match ended while the room was loading
     }
 
-    private static void PlaceOpponent()
+    private static void PlaceOpponent(string? character, string? name)
     {
         DuelBridge.ResetForNewDuel(); // both the single duel and every duel of a match come through here
         var state = CombatManager.Instance.DebugOnlyGetState()!;
@@ -32,12 +32,14 @@ internal static class DuelSetup
         DuelBridge.Local = me;
 
         ModelDb.Inject(typeof(DuelOpponentMonster));
+        OpponentLook.Prepare(character, name);
         var slot = state.Enemies.FirstOrDefault()?.SlotName;
         var opp = state.CreateCreature(ModelDb.Monster<DuelOpponentMonster>().ToMutable(), CombatSide.Enemy, slot);
         var oldEnemies = state.Enemies.Where(e => e != opp).ToList();
         state.AddCreature(opp); // CreateCreature only attaches; the combat state must contain it before CombatManager sees it
         CombatManager.Instance.AddCreature(opp);
         NCombatRoom.Instance!.AddCreature(opp);
+        OpponentLook.FaceLeft(NCombatRoom.Instance.GetCreatureNode(opp)!.Visuals);
         foreach (var e in oldEnemies)
         {
             var node = NCombatRoom.Instance.GetCreatureNode(e);
@@ -55,7 +57,9 @@ internal static class DuelSetup
     /// <summary>STS2PVP_DUEL: a single duel in whatever fight was entered.</summary>
     public static void Run()
     {
-        PlaceOpponent();
+        // TEST: these duels place the opponent before any link exists, so its look comes from the environment.
+        var character = System.Environment.GetEnvironmentVariable("STS2PVP_OPPONENT_CHARACTER");
+        PlaceOpponent(character, null);
 
         var mode = DuelBridge.ModeSetting!;
         int hp = DuelBridge.DuelMaxHp;
@@ -69,7 +73,8 @@ internal static class DuelSetup
         {
             DuelBridge.Me = 0;
             DuelBridge.Bot = new BotOpponent();
-            var s = new HotSeatSession(new Fighter(hp, StartingOsty(DuelBridge.Local!.Player!)), new Fighter(hp));
+            int? osty = string.Equals(character, "NECROBINDER", StringComparison.OrdinalIgnoreCase) ? 10 : null;
+            var s = new HotSeatSession(new Fighter(hp, StartingOsty(DuelBridge.Local!.Player!)), new Fighter(hp, osty));
             DuelBridge.Session = s;
             s.Start();
             DuelBridge.Log($"bot duel started, {hp} HP each");
@@ -80,7 +85,7 @@ internal static class DuelSetup
     {
         var port = TcpTransport.DefaultPort;
         ITransport transport = host ? await TcpTransport.AcceptAsync(port) : await TcpTransport.ConnectAsync(address, port);
-        var net = new NetSession(transport, host, new SessionOptions { PlayerName = host ? "Host" : "Client", GameVersion = "0.111.1", ModVersion = MatchFlow.ModVersion, Seed = "duel" });
+        var net = new NetSession(transport, host, new SessionOptions { GameVersion = "0.111.1", ModVersion = MatchFlow.ModVersion, Seed = "duel" });
         var match = new NetMatchSession(net);
         async Task Until(Func<bool> done)
         {
