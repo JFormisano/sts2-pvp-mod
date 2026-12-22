@@ -238,6 +238,9 @@ internal static class MatchUi
         var center = new CenterContainer();
         center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         var panel = new PanelContainer();
+        var solid = new StyleBoxFlat { BgColor = new Color(0.1f, 0.12f, 0.15f) };
+        solid.SetCornerRadiusAll(12);
+        panel.AddThemeStyleboxOverride("panel", solid);
         var margin = new MarginContainer();
         foreach (var side in new[] { "margin_left", "margin_right", "margin_top", "margin_bottom" }) margin.AddThemeConstantOverride(side, 32);
         var box = new VBoxContainer { CustomMinimumSize = new Vector2(640, 0) };

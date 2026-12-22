@@ -18,7 +18,7 @@ internal static class BossSkip
         bool f9 = Input.IsKeyPressed(Key.F9), f10 = Input.IsKeyPressed(Key.F10);
         bool hit9 = f9 && !_wasF9, hit10 = f10 && !_wasF10;
         _wasF9 = f9; _wasF10 = f10;
-        if (!(hit9 || hit10) || !MatchFlow.RunActive || MatchFlow.InDuel || flow.Match.Phase != GameAdapter.MatchPhase.InRun) return;
+        if (!(hit9 || hit10) || !flow.RunLoaded || MatchFlow.InDuel || flow.Match.Phase != GameAdapter.MatchPhase.InRun) return;
         var fight = CombatManager.Instance.IsInProgress ? CombatManager.Instance.DebugOnlyGetState() : null;
         if (hit10) { if (fight != null) { fight.Players[0].Creature.SetCurrentHpInternal(1); MatchFlow.Log("test: player on 1 HP"); } return; }
         if (fight != null)

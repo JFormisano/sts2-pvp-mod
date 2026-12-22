@@ -107,8 +107,7 @@ public static class DuelBridge
         }
         catch (Exception e)
         {
-            ModEntry.Log.Error("[duel] resolve failed: " + e);
-            if (MatchFlow.InDuel) { MatchFlow.Current?.Fail("resolving a duel turn", e); AbortDuel(); }
+            FailDuel("resolving a duel turn", e);
         }
     }
 
@@ -123,6 +122,15 @@ public static class DuelBridge
         else await CreatureCmd.Kill(Local!, force: true);
     }
 
+    /// <summary>The mod broke in a duel. In a match nobody wins and the fight ends, so neither player is left stuck.</summary>
+    internal static void FailDuel(string what, Exception e)
+    {
+        ModEntry.Log.Error($"[duel] {what} failed: {e}");
+        if (!MatchFlow.InDuel) return;
+        MatchFlow.Current?.Fail(what, e);
+        AbortDuel();
+    }
+
     private static void AbortDuel()
     {
         Log("duel aborted: the match is over");
@@ -131,6 +139,12 @@ public static class DuelBridge
 
     /// <summary>Start of the player's next turn: begin the next DuelCore turn and show its (poison-ticked) state.</summary>
     internal static async Task BeginNextTurnAsync()
+    {
+        try { await BeginTurnAsync(); }
+        catch (Exception e) { FailDuel("starting a duel turn", e); }
+    }
+
+    private static async Task BeginTurnAsync()
     {
         if (Connecting != null) await Connecting;
         if (!Active) return;

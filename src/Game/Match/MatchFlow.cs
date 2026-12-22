@@ -130,15 +130,21 @@ internal sealed class MatchFlow
     /// <summary>The only place that pumps the link during a match. Runs on loading screens too.</summary>
     internal void Tick(double delta)
     {
-        Match.Tick();
-        if (_autoReady && !_readied && Match.CanReady) Ready();
-        MatchUi.Refresh(this);
-        if (BossSkip.Enabled) BossSkip.Frame(this);
-        if (MatchAutoplay.Enabled) MatchAutoplay.Frame(this, delta);
+        Try("link", Match.Tick);
+        if (_autoReady && !_readied && Match.CanReady) Try("ready", Ready);
+        try
+        {
+            MatchUi.Refresh(this);
+            if (BossSkip.Enabled) BossSkip.Frame(this);
+            if (MatchAutoplay.Enabled) MatchAutoplay.Frame(this, delta);
+        }
+        catch (Exception e) { ModEntry.Log.Error("[match] frame: " + e); } // display and test code only: the match goes on
     }
 
     /// <summary>Between leaving the act boss's rewards and the start of the next act.</summary>
     internal bool Holding => _holding;
+    /// <summary>The run is on screen and can be played (it exists for a while before that).</summary>
+    internal bool RunLoaded { get; private set; }
     private bool _readied;
     public bool Readied => _readied;
     public void Ready() { if (_readied || !Match.CanReady) return; _readied = true; Log("ready"); Match.Ready(); }
@@ -162,6 +168,7 @@ internal sealed class MatchFlow
             RunManager.Instance.SetUpNewSingleplayer(state, shouldSave: false);
             RunManager.Instance.CombatReplayWriter.IsEnabled = false;
             await (Task)AccessTools.Method(typeof(NGame), "StartRun").Invoke(NGame.Instance, new object[] { state })!;
+            RunLoaded = true;
             Log($"run started: {_character.Id.Entry}, acts {string.Join(", ", state.Acts.Select(a => a.Id.Entry))}");
         }
         catch (Exception e) { Fail("starting the run", e); }

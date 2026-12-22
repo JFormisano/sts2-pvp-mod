@@ -70,7 +70,7 @@ internal static class MatchAutoplay
             MatchFlow.Log($"RESULT mode={Mode} Verdict=none Reason=Stalled at {now}");
             return;
         }
-        if (_busy || (_wait -= dt) > 0 || state == null || !MatchFlow.RunActive) return;
+        if (_busy || (_wait -= dt) > 0 || state == null || !flow.RunLoaded) return;
         _wait = 0.5;
         _ = StepAsync(flow, state);
     }
