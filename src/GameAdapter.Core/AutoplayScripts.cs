@@ -37,6 +37,8 @@ public static class AutoplayScripts
         new AutoplayScenario("defect", "Defect with orbs: Zap, Dualcast, then attacks; orb evokes and end-of-turn passives must be recorded as plays", 20, Array.Empty<string>(), null) { Character = "DEFECT" },
         new AutoplayScenario("orbs", "Defect: generates Darkness, Glasswork, Fusion and Chill into the hand on turn 1 (plus Zap's Lightning), plays them all; Frost block, Lightning and Glass damage must show up as end-of-turn passives", 40, Array.Empty<string>(), null)
             { Character = "DEFECT", StartCards = new[] { "DARKNESS", "GLASSWORK", "FUSION", "CHILL" }, BonusEnergy = 10 },
+        new AutoplayScenario("orichalcum", "Defect with Orichalcum + a Frost orb (Chill): Orichalcum must still give its 6 block (it checks block before the Frost passive adds any), so the bot's Strike does no damage", 20, Array.Empty<string>(), null)
+            { Character = "DEFECT", StartRelics = new[] { "ORICHALCUM" }, StartCards = new[] { "CHILL" }, BonusEnergy = 5 },
         new AutoplayScenario("netorbs", "Two-instance Defect duel (STS2PVP_DUEL=host / join:<ip>): each side must see the other's start-of-turn orbs on screen/log", 20, Array.Empty<string>(), null) { Character = "DEFECT" },
         new AutoplayScenario("necro", "Necrobinder with Osty: Bodyguard (summon), Unleash (Osty attack), then attacks", 20, Array.Empty<string>(), null) { Character = "NECROBINDER" },
         new AutoplayScenario("net", "Network duel (STS2PVP_DUEL=host or join:<ip>): attack every turn; compare hashes across both logs", 20, Array.Empty<string>(), null),
@@ -57,6 +59,7 @@ public static class AutoplayScripts
             "timer" when turn == 1 => new[] { "STRIKE" },
             "draw" => new[] { "BASH", "STRIKE" },
             "defect" or "netorbs" => new[] { "ZAP", "DUALCAST", "STRIKE", "DEFEND" },
+            "orichalcum" => new[] { "CHILL" },
             "orbs" when turn == 1 => new[] { "DARKNESS", "GLASSWORK", "FUSION", "CHILL", "ZAP" },
             "orbs" => new[] { "DUALCAST", "STRIKE", "DEFEND" },
             "necro" => new[] { "BODYGUARD", "UNLEASH", "STRIKE", "DEFEND" },
@@ -96,6 +99,8 @@ public static class AutoplayScripts
                 return new(false, "no orb effect was recorded as a play");
             case "orbs" when orbKinds != 3:
                 return new(false, $"end-of-turn orb passives must include Unpowered damage (Lightning/Glass) and block (Frost); saw kinds={orbKinds}");
+            case "orichalcum" when hp0AfterTurn1 != sc.Hp:
+                return new(false, $"my HP after turn 1 was {hp0AfterTurn1}, expected {sc.Hp}: Orichalcum (6) + Frost passive (2) should absorb the bot's Strike of 6; if the orb play had been queued first Orichalcum would have given nothing");
             case "netorbs" when opponentOrbsSeen == 0:
                 return new(false, "never saw the opponent's start-of-turn orbs");
             case "necro" when summons == 0:

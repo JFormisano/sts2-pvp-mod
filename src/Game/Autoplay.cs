@@ -69,8 +69,9 @@ public static class Autoplay
             var player = runState.Players[0];
             foreach (var id in Scenario!.StartRelics)
             {
-                if (id == "ANCHOR") await RelicCmd.Obtain<Anchor>(player);
-                else if (id == "BAG_OF_MARBLES") await RelicCmd.Obtain<BagOfMarbles>(player);
+                var relic = ModelDb.AllRelics.FirstOrDefault(r => r.Id.Entry == id);
+                if (relic == null) { Log($"unknown relic {id}"); continue; }
+                await RelicCmd.Obtain(relic.ToMutable(), player);
                 Log($"granted relic {id}");
             }
             await RunManager.Instance.EnterRoomDebug(RoomType.Monster, model: ModelDb.Encounter<BowlbugsWeak>().ToMutable());
@@ -115,11 +116,31 @@ public static class Autoplay
         if (state.Turn == 1) { _hp0AfterTurn1 = state[DuelBridge.Me].Hp; _hp1AfterTurn1 = state[1 - DuelBridge.Me].Hp; }
     }
 
+    private static int _duelsPlayed;
+    private static int DuelsToPlay => int.TryParse(System.Environment.GetEnvironmentVariable("STS2PVP_AUTOPLAY_DUELS"), out var n) && n > 0 ? n : 1;
+
     internal static void OnDuelOver(DuelOutcome outcome)
     {
         var sc = Scenario!;
         var v = AutoplayScripts.Check(sc, outcome, _lastTurn, _hp0AfterTurn1, _hp1AfterTurn1, _strikesTurn1, _timerFired, _potionUsed, _fault, _orbPlays, _summons, _orbKinds, _oppOrbsSeen);
-        Finish(v.Pass, v.Reason, outcome);
+        _duelsPlayed++;
+        Log($"duel {_duelsPlayed} of {DuelsToPlay}: pass={v.Pass.ToString().ToLowerInvariant()} outcome={outcome} turns={_lastTurn} reason={v.Reason}");
+        if (!v.Pass || _duelsPlayed >= DuelsToPlay) { Finish(v.Pass, v.Reason, outcome); return; }
+        _ = NextDuelAsync();
+    }
+
+    /// <summary>Several duels in one game session: proves a later duel starts clean (no state left by the previous one).</summary>
+    private static async Task NextDuelAsync()
+    {
+        try
+        {
+            _actedTurn = -1; _acting = false; _lastTurn = 0; _hp0AfterTurn1 = _hp1AfterTurn1 = -1; _strikesTurn1 = 0;
+            _timerFired = _potionUsed = false; _orbPlays = _summons = _orbKinds = _oppOrbsSeen = 0; _idle = 0;
+            await Task.Delay(4000);
+            Log("starting the next duel in the same session");
+            await RunManager.Instance.EnterRoomDebug(RoomType.Monster, model: ModelDb.Encounter<BowlbugsWeak>().ToMutable());
+        }
+        catch (Exception e) { Finish(false, "next duel failed: " + e.Message); ModEntry.Log.Error("[autoplay] " + e); }
     }
 
     private static void Finish(bool pass, string reason, DuelOutcome? outcome = null)
