@@ -26,8 +26,8 @@ namespace GameAdapter.Tests.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Resolution order in the in-game duel", ("  Block, then powers on yourself, then each player\'s attack chain in play order,\r" +
-                "\n  then the death check, then end-of-turn effects."), global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Resolution order in the in-game duel", "  Block, then powers on yourself, then each player\'s attack chain in play order,\n" +
+                "  then the death check, then end-of-turn effects.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         
@@ -88,8 +88,8 @@ namespace GameAdapter.Tests.Features
 #line 5
   #line hidden
 #line 6
-    await testRunner.GivenAsync(("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
-                    "x HP"), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+    await testRunner.GivenAsync("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
+                    "x HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
         }
         
@@ -228,8 +228,8 @@ namespace GameAdapter.Tests.Features
   await this.FeatureBackgroundAsync();
 #line hidden
 #line 28
-    await testRunner.WhenAsync(("the turn is played out: Alice plays Body Slam, Defend, Defend and Bob plays nothi" +
-                        "ng"), ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+    await testRunner.WhenAsync("the turn is played out: Alice plays Body Slam, Defend, Defend and Bob plays nothi" +
+                        "ng", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
 #line 29
     await testRunner.ThenAsync("Bob has 70 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");

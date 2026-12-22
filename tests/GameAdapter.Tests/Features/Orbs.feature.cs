@@ -26,9 +26,9 @@ namespace GameAdapter.Tests.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Defect orbs in a duel", ("  Orb damage and block ignore Strength, Weak and Vulnerable. End-of-turn passives" +
-                " still protect this turn.\r\n  The opponent sees only the orbs held at the start o" +
-                "f the turn."), global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Defect orbs in a duel", "  Orb damage and block ignore Strength, Weak and Vulnerable. End-of-turn passives" +
+                " still protect this turn.\n  The opponent sees only the orbs held at the start of" +
+                " the turn.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         
@@ -103,17 +103,17 @@ namespace GameAdapter.Tests.Features
             await this.TestTearDownAsync();
         }
         
-        [Xunit.SkippableFactAttribute(DisplayName=("Dualcast evokes Lightning twice and the change stays hidden until the turn resolv" +
-            "es"))]
+        [Xunit.SkippableFactAttribute(DisplayName="Dualcast evokes Lightning twice and the change stays hidden until the turn resolv" +
+            "es")]
         [Xunit.TraitAttribute("FeatureTitle", "Defect orbs in a duel")]
-        [Xunit.TraitAttribute("Description", ("Dualcast evokes Lightning twice and the change stays hidden until the turn resolv" +
-            "es"))]
+        [Xunit.TraitAttribute("Description", "Dualcast evokes Lightning twice and the change stays hidden until the turn resolv" +
+            "es")]
         public async System.Threading.Tasks.Task DualcastEvokesLightningTwiceAndTheChangeStaysHiddenUntilTheTurnResolves()
         {
             string[] tagsOfScenario = ((string[])(null));
             System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo(("Dualcast evokes Lightning twice and the change stays hidden until the turn resolv" +
-                    "es"), null, tagsOfScenario, argumentsOfScenario, featureTags);
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Dualcast evokes Lightning twice and the change stays hidden until the turn resolv" +
+                    "es", null, tagsOfScenario, argumentsOfScenario, featureTags);
 #line 8
   this.ScenarioInitialize(scenarioInfo);
 #line hidden

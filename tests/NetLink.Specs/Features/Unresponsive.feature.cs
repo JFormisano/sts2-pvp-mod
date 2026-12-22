@@ -26,9 +26,9 @@ namespace NetLink.Specs.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Unresponsive opponent", ("  If the opponent never ends their turn, the waiting player is told once the time" +
-                "r plus a grace period has passed,\r\n  so the game can decide what to do (for exam" +
-                "ple forfeit)."), global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Unresponsive opponent", "  If the opponent never ends their turn, the waiting player is told once the time" +
+                "r plus a grace period has passed,\n  so the game can decide what to do (for examp" +
+                "le forfeit).", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         
