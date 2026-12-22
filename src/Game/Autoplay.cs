@@ -27,7 +27,7 @@ namespace Sts2Pvp.Game;
 /// (set STS2PVP_AUTOPLAY_QUIT=0 to keep it open).
 /// Net scenario: also set STS2PVP_DUEL=host / join:&lt;ip&gt; (both instances run their own throwaway run).
 /// </summary>
-public static class Autoplay
+public static partial class Autoplay
 {
     public static string? Setting => System.Environment.GetEnvironmentVariable("STS2PVP_AUTOPLAY");
     public static AutoplayScenario? Scenario { get; private set; }
@@ -74,6 +74,12 @@ public static class Autoplay
                 await RelicCmd.Obtain(relic.ToMutable(), player);
                 Log($"granted relic {id}");
             }
+            foreach (var relic in player.Relics.Where(r => Scenario.RemoveRelics.Contains(r.Id.Entry)).ToList())
+            {
+                await RelicCmd.Remove(relic);
+                Log($"removed relic {relic.Id.Entry}");
+            }
+            CheckPatchedByName();
             await RunManager.Instance.EnterRoomDebug(RoomType.Monster, model: ModelDb.Encounter<BowlbugsWeak>().ToMutable());
             Log("entered the fight");
         }
@@ -85,6 +91,7 @@ public static class Autoplay
     /// <summary>A play was queued: count orb-derived plays and Osty summons for the defect and necro scenarios.</summary>
     internal static void NotePlay(DuelCore.Play play)
     {
+        Record?.Turn(DuelBridge.Session!.Turn).Plays.Add(play);
         bool orbPassive = play.Label.StartsWith("Orb passives");
         if (orbPassive) _orbPlays++;
         else if (play.Effects.Any(e => e is DuelCore.SummonOsty)) _summons++;
@@ -113,7 +120,10 @@ public static class Autoplay
     internal static void OnResolved(DuelState state)
     {
         _lastTurn = state.Turn;
+        if (Record != null) Record.Turn(state.Turn).After = state.Clone();
+        Shot($"turn{state.Turn}-resolved", 1.5);
         if (state.Turn == 1) { _hp0AfterTurn1 = state[DuelBridge.Me].Hp; _hp1AfterTurn1 = state[1 - DuelBridge.Me].Hp; }
+        if (Scenario!.Script is { } script && state.Turn >= script.Length && state.Outcome == DuelOutcome.Ongoing) FinishScript(null);
     }
 
     private static int _duelsPlayed;
@@ -122,6 +132,8 @@ public static class Autoplay
     internal static void OnDuelOver(DuelOutcome outcome)
     {
         var sc = Scenario!;
+        Shot("duel-over-early", 0.5); Shot("duel-over-late", 2.5);
+        if (sc.Script != null) { FinishScript(outcome); return; }
         var v = AutoplayScripts.Check(sc, outcome, _lastTurn, _hp0AfterTurn1, _hp1AfterTurn1, _strikesTurn1, _timerFired, _potionUsed, _fault, _orbPlays, _summons, _orbKinds, _oppOrbsSeen);
         _duelsPlayed++;
         Log($"duel {_duelsPlayed} of {DuelsToPlay}: pass={v.Pass.ToString().ToLowerInvariant()} outcome={outcome} turns={_lastTurn} reason={v.Reason}");
@@ -158,6 +170,7 @@ public static class Autoplay
         if (!Enabled || _finished) return;
         var s = DuelBridge.Session;
         if (s == null || !DuelBridge.Active) { return; }
+        NoteOpponentOrbIds(s);
         if (s.Phase == AdapterPhase.Planning && s.Turn == DuelBridge.ReadyTurn && s.Turn != _actedTurn && !_acting)
         {
             _actedTurn = s.Turn; _acting = true; _idle = 0;
@@ -174,6 +187,7 @@ public static class Autoplay
         {
             var me = DuelBridge.Local!.Player!; var opp = DuelBridge.Opponent!;
             var sc = Scenario!;
+            if (sc.Script != null) { await ActScriptedAsync(s, me); return; }
             if (s.Turn == 1 && sc.StartPotions.Contains("FIRE_POTION")) await PotionCmd.TryToProcure<FirePotion>(me);
             if (s.Turn == 1 && sc.StartCards.Length > 0)
             {
@@ -214,6 +228,7 @@ public static class Autoplay
                 {
                     RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(me, me.PlayerCombatState.TurnNumber));
                 }
+                if (step.Kind == StepKind.EndTurn) { await Task.Delay(100); Shot($"turn{s.Turn}-ending", 0); }
                 // WaitForTimer: do nothing; the duel's own 120 s timer ends the turn.
             }
         }

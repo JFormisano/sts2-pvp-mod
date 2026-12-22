@@ -64,6 +64,7 @@ public sealed class NetDuelSession : IAdapterSession
     public DuelOutcome Outcome => TiebreakerPending ? DuelOutcome.Ongoing : State.Outcome;
     public TurnResult? LastResult { get; private set; }
     public IReadOnlyList<Play>? OpponentLastPlayed { get; private set; }
+    public TurnResult? LastTurnStart { get; private set; }
     public TimeSpan TimeRemaining => Phase == AdapterPhase.Planning ? _net.TurnTimeRemaining ?? TimeSpan.Zero : TimeSpan.Zero;
     public OpponentPreview? Preview => Phase == AdapterPhase.Planning ? _preview : null;
     /// <summary>Raised for a desync, disconnect or unresponsive opponent. The duel cannot continue; the caller decides (forfeit, abandon).</summary>
@@ -139,6 +140,7 @@ public sealed class NetDuelSession : IAdapterSession
     private void BeginTurn()
     {
         var r = _duel.BeginTurn();
+        LastTurnStart = r;
         _plays.Clear();
         if (r.Outcome == DuelOutcome.Draw && _tiebreakOnDraw) { LastResult = r; BeginTiebreaker(); return; }
         if (r.Outcome != DuelOutcome.Ongoing) { LastResult = r; Finish(r.Outcome); return; }

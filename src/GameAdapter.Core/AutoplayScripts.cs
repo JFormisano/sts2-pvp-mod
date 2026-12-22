@@ -19,13 +19,69 @@ public sealed record AutoplayScenario(string Name, string Description, int Hp, s
     public string[] StartCards { get; init; } = Array.Empty<string>();
     /// <summary>Extra energy given on turn 1 so every generated card can be played.</summary>
     public int BonusEnergy { get; init; }
+    /// <summary>Scripted turns. The run passes or fails on <see cref="Verify"/> once the last one resolves or the duel ends.</summary>
+    public ScriptTurn[]? Script { get; init; }
+    public Func<RunRecord, string?>? Verify { get; init; }
+    /// <summary>Starter relics taken away before the fight.</summary>
+    public string[] RemoveRelics { get; init; } = Array.Empty<string>();
 }
 
 public sealed record AutoVerdict(bool Pass, string Reason);
 
 public static class AutoplayScripts
 {
-    public static readonly IReadOnlyList<AutoplayScenario> All = new[]
+    private static ScriptTurn Turn(string give, string play, int poison = 0) =>
+        new(give.Split(' ', StringSplitOptions.RemoveEmptyEntries), play.Split(' ', StringSplitOptions.RemoveEmptyEntries), poison);
+
+    /// <summary>Give these, then play all of them in this order.</summary>
+    private static ScriptTurn All_(string cards) => Turn(cards, cards);
+
+    private static readonly ScriptTurn Guard = All_("DEFEND_DEFECT DEFEND_DEFECT");
+
+    private static ScriptTurn[] Passes(int n) => Enumerable.Repeat(ScriptTurn.Pass, n).ToArray();
+
+    private static readonly AutoplayScenario[] Scripted =
+    {
+        new AutoplayScenario("stacks", "Vicious, two Bashes and two Inflames on turn 1, the same again on turn 2 (the opponent already Vulnerable)", 200, Array.Empty<string>(), null)
+        {
+            Verify = AutoplayChecks.Stacks,
+            Script = new[] { All_("VICIOUS BASH BASH INFLAME INFLAME"), All_("BASH BASH INFLAME INFLAME") },
+        },
+        new AutoplayScenario("orbpowers", "All nine Defect orb power cards, then turns for their hooks to run", 300, Array.Empty<string>(), null)
+        {
+            Character = "DEFECT", Verify = AutoplayChecks.OrbPowers,
+            Script = new[]
+            {
+                All_("STORM THUNDER LOOP HAILSTORM CHILL"),
+                All_("COOLANT SPINNER TRASH_TO_TREASURE TURBO CONSUMING_SHADOW"),
+                All_("LIGHTNING_ROD DUALCAST"),
+            }.Concat(Passes(3)).ToArray(),
+        },
+        new AutoplayScenario("metronome", "Defect with Metronome channels seven orbs", 200, Array.Empty<string>(), null)
+        {
+            Character = "DEFECT", StartRelics = new[] { "METRONOME" }, Verify = AutoplayChecks.Metronome,
+            Script = new[] { All_("ZAP ZAP ZAP ZAP ZAP"), All_("ZAP ZAP ZAP") },
+        },
+        new AutoplayScenario("emotionchip", "Defect with Emotion Chip: hit on turn 1, then blocking, with one Poison tick at turn 4", 200, Array.Empty<string>(), null)
+        {
+            Character = "DEFECT", StartRelics = new[] { "EMOTION_CHIP" }, Verify = AutoplayChecks.EmotionChip,
+            Script = new[] { ScriptTurn.Pass, Guard, Guard with { Poison = 1 }, Guard, Guard, Guard },
+        },
+        new AutoplayScenario("redskull", "Red Skull: drop to half HP, heal above it with a Blood Potion, Strike twice", 40, new[] { "BLOOD_POTION" }, null)
+        {
+            StartRelics = new[] { "RED_SKULL" }, Verify = AutoplayChecks.RedSkull,
+            Script = Passes(4).Append(Turn("STRIKE_IRONCLAD STRIKE_IRONCLAD", "BLOOD_POTION STRIKE_IRONCLAD STRIKE_IRONCLAD")).ToArray(),
+        },
+        new AutoplayScenario("infused", "Defect with Infused Core for three turns; run as host and join to compare the opponent's orb label", 200, Array.Empty<string>(), null)
+        {
+            Character = "DEFECT", StartRelics = new[] { "INFUSED_CORE" }, RemoveRelics = new[] { "CRACKED_CORE" }, Verify = AutoplayChecks.InfusedCore,
+            Script = Passes(3),
+        },
+        new AutoplayScenario("readout", "For screenshots of the power icons and the opponent's list: Bronze Scales, Gorget and Akabeko, attacking until the bot dies", 30, Array.Empty<string>(), DuelOutcome.Player0Wins)
+            { StartRelics = new[] { "BRONZE_SCALES", "GORGET", "AKABEKO" } },
+    };
+
+    public static readonly IReadOnlyList<AutoplayScenario> All = new AutoplayScenario[]
     {
         new AutoplayScenario("win", "Attack every turn against the Strike+Defend bot", 20, Array.Empty<string>(), DuelOutcome.Player0Wins),
         new AutoplayScenario("loss", "Only end turn; the bot kills you", 20, Array.Empty<string>(), DuelOutcome.Player1Wins),
@@ -42,7 +98,7 @@ public static class AutoplayScripts
         new AutoplayScenario("netorbs", "Two-instance Defect duel (STS2PVP_DUEL=host / join:<ip>): each side must see the other's start-of-turn orbs on screen/log", 20, Array.Empty<string>(), null) { Character = "DEFECT" },
         new AutoplayScenario("necro", "Necrobinder with Osty: Bodyguard (summon), Unleash (Osty attack), then attacks", 20, Array.Empty<string>(), null) { Character = "NECROBINDER" },
         new AutoplayScenario("net", "Network duel (STS2PVP_DUEL=host or join:<ip>): attack every turn; compare hashes across both logs", 20, Array.Empty<string>(), null),
-    };
+    }.Concat(Scripted).ToArray();
 
     public static AutoplayScenario? Find(string? name) =>
         All.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));

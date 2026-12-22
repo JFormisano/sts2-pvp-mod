@@ -1,0 +1,104 @@
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Relics;
+using MegaCrit.Sts2.Core.Runs;
+using Sts2Pvp.DuelCore;
+using Sts2Pvp.GameAdapter;
+
+namespace Sts2Pvp.Game;
+
+/// <summary>TEST-ONLY. The scripted scenarios: exact cards turn by turn, checked against what the run saw.</summary>
+public static partial class Autoplay
+{
+    private static RunRecord? _record;
+    private static RunRecord? Record => Scenario?.Script == null ? null : _record ??= new RunRecord();
+
+    internal static void NoteHook(string name) { Record?.Hooks.Add(name); Log($"hook ran outside a card: {name} (turn {DuelBridge.Session?.Turn})"); }
+    internal static void NoteMyOrbs(int turn, List<string> orbs) { if (Record != null) Record.Turn(turn).MyOrbs ??= orbs.ToList(); }
+    private static void NoteOpponentOrbIds(IAdapterSession s)
+    {
+        if (Record != null && s.OpponentOrbs.Count > 0) Record.Turn(s.Turn).OpponentOrbs = s.OpponentOrbs.ToList();
+    }
+
+    /// <summary>Two patches name private members as text, so a game update would only break them at run time.</summary>
+    private static void CheckPatchedByName()
+    {
+        foreach (var (what, method) in new[]
+        {
+            ("EmotionChip.LostHpInPreviousTurn", AccessTools.PropertyGetter(typeof(EmotionChip), "LostHpInPreviousTurn")),
+            ("RedSkull.ModifyStrengthIfNecessary", AccessTools.Method(typeof(RedSkull), "ModifyStrengthIfNecessary")),
+        })
+        {
+            bool patched = method != null && Harmony.GetPatchInfo(method)?.Owners.Contains(ModEntry.ModId) == true;
+            Log($"patched {what}: {patched.ToString().ToLowerInvariant()}");
+            if (!patched) NoteFault(what + " is not patched");
+        }
+    }
+
+    private static async Task ActScriptedAsync(IAdapterSession s, Player me)
+    {
+        var sc = Scenario!;
+        if (s.Turn > sc.Script!.Length) return;
+        var turn = sc.Script[s.Turn - 1];
+        var record = Record!.Turn(s.Turn);
+        Record.Networked = DuelBridge.Bot == null;
+        if (s.Turn == 1)
+            foreach (var id in sc.StartPotions)
+            {
+                var potion = ModelDb.AllPotions.FirstOrDefault(p => p.Id.Entry == id);
+                if (potion == null) { NoteFault("unknown potion " + id); continue; }
+                await PotionCmd.TryToProcure(potion.ToMutable(), me);
+            }
+        await Task.Delay(1500); // turn-start hooks and channels finish
+        if (turn.Poison > 0) s.State[DuelBridge.Me].AddPower(Powers.Poison, turn.Poison);
+        foreach (var id in turn.Give)
+        {
+            var model = ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == id);
+            if (model == null) { NoteFault("unknown card " + id); continue; }
+            await CardPileCmd.AddGeneratedCardToCombat(me.Creature.CombatState!.CreateCard(model, me), PileType.Hand, me);
+        }
+        if (turn.Play.Length > 0) await PlayerCmd.GainEnergy(20, me);
+        await Task.Delay(1000);
+        Log($"turn {s.Turn} script: {(turn.Play.Length == 0 ? "end turn" : string.Join(", ", turn.Play))}; hand {string.Join(", ", me.PlayerCombatState!.Hand.Cards.Select(c => c.Id.Entry))}");
+        foreach (var id in turn.Play)
+        {
+            int before = s.PendingPlays(DuelBridge.Me).Count;
+            int hand = me.PlayerCombatState.Hand.Cards.Count;
+            var potion = me.Potions.FirstOrDefault(p => p.Id.Entry == id);
+            if (potion != null) potion.EnqueueManualUse(me.Creature);
+            else
+            {
+                var card = me.PlayerCombatState.Hand.Cards.FirstOrDefault(c => c.Id.Entry == id);
+                if (card == null) { NoteFault($"{id} is not in hand on turn {s.Turn}"); continue; }
+                if (!card.TryManualPlay(card.TargetType == TargetType.AnyEnemy ? DuelBridge.Opponent : null)) { NoteFault($"could not play {id} on turn {s.Turn}"); continue; }
+            }
+            if (!await Until(() => s.PendingPlays(DuelBridge.Me).Count > before, 8)) { NoteFault($"{id} never queued on turn {s.Turn}"); continue; }
+            await Task.Delay(800); // draws and channels finish
+            if (potion == null) record.Hand.Add((id, me.PlayerCombatState.Hand.Cards.Count - hand));
+        }
+        Shot($"turn{s.Turn}-planned", 0);
+        await Task.Delay(300);
+        RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(me, me.PlayerCombatState.TurnNumber));
+    }
+
+    private static void FinishScript(DuelOutcome? outcome)
+    {
+        string? wrong;
+        try { wrong = _fault ?? Scenario!.Verify!(Record!); }
+        catch (Exception e) { wrong = "check failed: " + e.Message; }
+        Finish(wrong == null, wrong ?? "ok", outcome);
+    }
+
+    /// <summary>With STS2PVP_SHOTS=&lt;folder&gt; set, saves what is on screen after a delay.</summary>
+    private static void Shot(string name, double delay)
+    {
+        if (Engine.GetMainLoop() is not SceneTree tree) return;
+        if (delay <= 0) MatchAutoplay.Shot($"{Scenario!.Name}-{name}");
+        else tree.CreateTimer(delay).Timeout += () => MatchAutoplay.Shot($"{Scenario!.Name}-{name}");
+    }
+}
