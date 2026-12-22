@@ -402,13 +402,13 @@ namespace Sts2Pvp.DuelCore
                 if (f.Get(Powers.TheBomb) > 0) f.AddPower(Powers.TheBomb, -1);
             }
             SettleOsty(s, ev);
-            // Extra turns (Ambergris): one owed turn is played next; what was drunk this turn is owed from now on.
+            // Extra turns (Ambergris): what was drunk this turn is owed now, and one owed turn is played next, as in the base game.
             for (int p = 0; p < 2; p++)
             {
                 var f = s[p];
-                if (f.Get(Powers.ExtraTurnDue) > 0 && !f.IsDead) { s.OweExtraTurn(p); f.AddPower(Powers.ExtraTurnDue, -1); }
                 f.AddPower(Powers.ExtraTurnDue, f.Get(Powers.ExtraTurnLater));
                 f.Set(Powers.ExtraTurnLater, 0);
+                if (f.Get(Powers.ExtraTurnDue) > 0 && !f.IsDead) { s.OweExtraTurn(p); f.AddPower(Powers.ExtraTurnDue, -1); }
             }
             // Weak, Vulnerable and Frail tick once a round, so not between a turn and the extra turn that follows it.
             bool roundOver = !s.ExtraNext(0) && !s.ExtraNext(1);

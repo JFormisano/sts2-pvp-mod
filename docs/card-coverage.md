@@ -51,14 +51,13 @@ Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or Not
 | Beating Remnant | at most 20 HP lost per duel turn; Doom still kills |
 | Pael's Legion | doubles the next card block, then ready again two turns later |
 | Undying Sigil | as in the base game (Jacob, 2026-12-21): a doomed opponent's powered attacks on you, not on Osty, do half damage, before block; Doom still kills at end of turn. "Doomed" counts the Doom you apply that turn |
-| Ambergris | heal, then after your next turn resolves you play one extra turn alone; the opponent waits and keeps their block (Jacob, 2026-12-21) |
+| Ambergris | heal half your max HP, then right after that turn you play one extra turn alone; the opponent waits and keeps their block (Jacob, 2026-12-21) |
 
 ### Extra turns (Ambergris)
-- Drunk in turn N: turn N+1 is normal, then the drinker plays alone, then normal turns go on.
+- Drunk in turn N: right after it the drinker plays alone, then normal turns go on (base game timing).
 - The extra turn is a normal turn for the drinker: block clears, Poison and per-turn powers happen, turn-start relics fire by their own turn number (which goes up). The opponent keeps their block and does nothing. Sudden death's clock does not move and deals no HP loss.
 - Weak, Vulnerable and Frail don't count down between a turn and the extra turn after it; they tick once, after the last extra turn.
 - **Both drink in the same turn:** one extra turn that both play at once, as in the base game. Drunk in different turns, each plays their own alone. Two potions give two extra turns in a row, and drinking during an extra turn gives another.
-- **Open timing question (Jacob):** the base game gives the extra turn right after the turn you drink it. We give it after the next turn, as first agreed.
 
 ### Still not built
 Orbs and what hangs off them (being built in the game layer on a branch from this one); Vicious (needs the game layer to draw when a card applies Vulnerable).
