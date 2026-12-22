@@ -25,6 +25,9 @@ Status rules: Card/Potion = Full if every command maps, Partial if some are drop
 ## Modelled in M3 (DuelCore)
 Metallicize and Plating (-1 after giving block): block at the END of your turn, before attacks land (Jacob, 2026-12-21). BlockNextTurn: block at the start of next turn. Intangible (each hit capped at 1 before block, -1 stack per turn). Buffer (negates next hit reaching HP). Thorns (card hits reflect). Vigor (first hit of next attack, then spent). Pass-through "Now" powers (game applies, duel ignores): EnergyNextTurn, DrawCardsNextTurn, StarNextTurn, RetainHand, NoDraw, Confused, Automation, Accuracy, Focus, BiasedCognition, Burst (`CommandMapper.IsPassThroughPower`; the PowerCmd patch lets these run in the game). PROPOSED, needs Jacob's OK: Thorns blockable, Intangible per hit before block.
 
+## Dexterity
+Dexterity you gain or lose from your own cards, potions and relics counts for the block you play after it, in the same turn, and not for block played before it (Footwork then Defend: 8; Defend then Footwork: 5).
+
 ## Lasting powers and relics
 Per turn, from the turn after they are applied (in `Duel.BeginTurn`, after the Poison tick): DemonForm and Ritual (+Strength), WraithForm (-Dexterity), NoxiousFumes (Poison on the opponent). FlexPotion: Strength removed at end of turn.
 Relics (`RelicTriggers`): Anchor, Bag of Marbles, Red Mask, Akabeko, Vajra, Oddly Smooth Stone, Bronze Scales, Blood Vial (turn 1), Horn Cleat (turn 2), Captain's Wheel (turn 3), Mercury Hourglass (every turn). The game layer adds them as the first plays of the turn (`DuelBridge.BeginNextTurnAsync`); their self effects apply before block. Relic damage and block are "unpowered": no Strength, Dexterity, Weak, Vulnerable or Frail (sudden death still doubles damage).
@@ -79,9 +82,12 @@ Nothing in the catalog is NotBuilt.
 ### Calculated amounts
 Time's Up, No Escape, Bully, Rend, Mirage, Mimic, Sacrifice, Protector and Unleash read the board. The duel works them out itself (`Formulas.Fix`) when the card is played: the start of the turn plus your own earlier plays, never the opponent's hidden ones. The game layer passes the card's base and per-stack values (upgrades included; variable names unverified). Stack and Squeeze read your own discard pile and deck, so the game's number stands. Mimic copies your own block, since a duel has no ally.
 
+### Amounts from damage dealt
+Blight Strike (Doom) and Fisticuffs (block) give something equal to the damage their attack dealt. The game records that follow-up with amount 0, because the attack is only recorded, so `CommandMapper` drops it and marks the damage (`DamageRider`); the duel pays it at resolution. It is counted as the base game counts it: what block, Osty and HP took. Fisticuffs adds overkill and Blight Strike doesn't, so damage spilling over from a dying Osty counts twice for Fisticuffs. Fisticuffs' block has to be there before either chain, so a dry run of the turn measures it first; it then counts as normal card block (Dexterity, Frail).
+
 ### Recording in the game
 - Recording is a stack, so a card that plays another card keeps both; plays join in the order they started.
-- Relics the engine models (`RelicTriggers`) are not recorded from the game. The one that fired inside a potion use, Belt Buckle, is filtered out.
+- Relics the engine models (`RelicTriggers`) are not recorded from the game. The one that fires inside a potion use, Belt Buckle, is replaced there by the duel's own one-turn `BeltBuckle` power, so drinking your last potion counts for block you play afterwards. It gives its 2 Dexterity at most once a turn.
 - Relics and card powers that can fire outside any play are recorded as their own play (`OutsidePlayTriggers`): The Abacus, Charon's Ashes, Forgotten Soul, Galactic Dust, Mini Regent, Regalite, Tingsha, Tough Bandages, and the exhaust, draw, generate and star powers. The class and hook names are unverified.
 - Snecko Eye needs nothing: its Confused and draw only touch your own hand.
 

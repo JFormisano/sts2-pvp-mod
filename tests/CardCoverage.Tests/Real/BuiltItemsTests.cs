@@ -98,14 +98,19 @@ public class BuiltRelicTests : RealPlays
 
     [Theory]
     [InlineData("BOUND_PHYLACTERY", 1, 2)]
-    [InlineData("PHYLACTERY_UNBOUND", 5, 7)]
-    public void Phylacteries_keep_summoning(string relic, int first, int second)
+    [InlineData("PHYLACTERY_UNBOUND", 7, 9)]
+    public void Osty_starts_fresh_and_phylacteries_keep_summoning(string relic, int first, int second)
     {
-        var d = New(); d.ResolveTurn(Relics(1, relic), None);
+        int? osty = RelicTriggers.StartingOsty(new[] { relic });
+        var d = new Duel(new Fighter(80, osty), new Fighter(80, osty)); d.BeginTurn();
+        Assert.Equal(first, d.State[0].OstyHp); Assert.Equal(first, d.State[1].OstyHp);
+        d.ResolveTurn(Relics(1, relic), Relics(1, relic));
         Assert.Equal(first, d.State[0].OstyHp);
-        d.BeginTurn(); d.ResolveTurn(Relics(2, relic), None);
-        Assert.Equal(second, d.State[0].OstyHp);
+        d.BeginTurn(); d.ResolveTurn(Relics(2, relic), Relics(2, relic));
+        Assert.Equal(second, d.State[0].OstyHp); Assert.Equal(second, d.State[1].OstyHp);
     }
+
+    [Fact] public void No_phylactery_no_Osty() => Assert.Null(RelicTriggers.StartingOsty(new[] { "ANCHOR" }));
 
     [Fact] public void Diamond_Diadem_block_is_kept_for_a_turn()
     {

@@ -14,7 +14,7 @@ public sealed class CommandMapper : ICommandMapper
         ["DemonForm"] = Powers.DemonForm, ["Ritual"] = Powers.Ritual, ["NoxiousFumes"] = Powers.NoxiousFumes,
         ["WraithForm"] = Powers.WraithForm, ["FlexPotion"] = Powers.FlexPotion,
         ["SetupStrike"] = Powers.FlexPotion, ["FeedingFrenzy"] = Powers.FlexPotion,
-        ["SpeedPotion"] = Powers.TempDexterity, ["Anticipate"] = Powers.TempDexterity,
+        ["SpeedPotion"] = Powers.TempDexterity, ["Anticipate"] = Powers.TempDexterity, ["BeltBuckle"] = Powers.BeltBuckle,
         ["DarkShackles"] = Powers.StrengthSap, ["PiercingWail"] = Powers.StrengthSap, ["ShacklingPotion"] = Powers.StrengthSap,
         ["EnfeeblingTouch"] = Powers.StrengthSap, ["Mangle"] = Powers.StrengthSap, ["CrushUnder"] = Powers.StrengthSap, ["DyingStar"] = Powers.StrengthSap,
         ["Blur"] = Powers.Blur, ["Regen"] = Powers.Regen, ["FlameBarrier"] = Powers.FlameBarrier, ["Envenom"] = Powers.Envenom,
@@ -80,6 +80,16 @@ public sealed class CommandMapper : ICommandMapper
         ["PROTECTOR"] = (CommandKind.Damage, FormulaSource.OstyMaxHp, 10, 1, 1),
         ["UNLEASH"] = (CommandKind.Damage, FormulaSource.OstyHp, 6, 1, 1),
         ["AMBERGRIS"] = (CommandKind.Heal, FormulaSource.OwnMaxHp, 0, 1, 2), // half your max HP
+    };
+
+    /// <summary>
+    /// Cards that give something equal to the damage they dealt. In a duel nothing has been dealt yet when the card is played, so
+    /// the game records that follow-up with amount 0; the duel drops it and works it out at resolution.
+    /// </summary>
+    private static readonly Dictionary<string, DamageRider> Riders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["BLIGHT_STRIKE"] = DamageRider.Doom,
+        ["FISTICUFFS"] = DamageRider.Block,
     };
 
     public static bool IsCalculated(string cardId) => Calculated.ContainsKey(cardId);
@@ -155,6 +165,14 @@ public sealed class CommandMapper : ICommandMapper
                 case CommandKind.SummonOsty: effects.Add(new SummonOsty(c.Amount)); break;
                 case CommandKind.Now: effects.Add(new NowEffect(c.NowKind, c.Amount)); break;
             }
+        }
+        if (Riders.TryGetValue(card.Id, out var rider))
+        {
+            // Only the card's own empty follow-up goes: block or Doom a relic or power added during the play stays.
+            effects.RemoveAll(e => rider == DamageRider.Doom ? e is ApplyPower { Power: Powers.Doom, Amount: 0 } : e is GainBlock { Amount: 0 });
+            // Every attack of the card, so a replayed card pays out twice.
+            for (int i = 0; i < effects.Count; i++)
+                if (effects[i] is Damage { Unpowered: false } hit) effects[i] = hit with { Then = rider };
         }
         if (calculated)
         {

@@ -32,8 +32,9 @@ public static class CommandFilters
     }
 
     /// <summary>
-    /// Using your last potion makes Belt Buckle give its Dexterity inside that potion's use. The duel adds Belt Buckle itself
-    /// (<see cref="Coverage.RelicTriggers"/>), so the recorded copy is dropped.
+    /// Using your last potion makes Belt Buckle give its Dexterity inside that potion's use. The recorded copy would stay for good,
+    /// so it is replaced by the duel's own one-turn Belt Buckle power, which counts for block played after the potion. From the
+    /// next turn <see cref="Coverage.RelicTriggers"/> adds it.
     /// </summary>
     public static IReadOnlyList<GameCommand> WithoutBeltBuckle(string potionId, IReadOnlyList<GameCommand> commands, bool holdsBuckle, int potionsLeft)
     {
@@ -43,9 +44,9 @@ public static class CommandFilters
         var matches = commands.Where(IsBuckle).ToList();
         // A Dexterity Potion's own gain looks the same, so keep that one.
         int keep = potionId.Equals("DEXTERITY_POTION", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
-        if (matches.Count <= keep) return commands;
         var list = commands.ToList();
-        list.RemoveAt(list.FindLastIndex(IsBuckle));
+        if (matches.Count > keep) list.RemoveAt(list.FindLastIndex(IsBuckle));
+        list.Add(new GameCommand(CommandKind.ApplyPower, 2, Target: CommandTarget.Self, PowerId: "BeltBucklePower"));
         return list;
     }
 }
