@@ -35,7 +35,7 @@ Exact cards turn by turn (`ScriptTurn`), checked against the duel state and the 
 | `ostydebuffs` | Bouncing Flask, Thunderclap and Sword Boomerang against an opponent with Osty all reach the player |
 | `opponent` | screenshots of the opponent's character, facing you, with Osty for a Necrobinder. `powershell -File tests\autoplay\run-opponents.ps1` runs it once per character (`STS2PVP_OPPONENT_CHARACTER`); needs a look by eye |
 
-All of these passed in the game on game version 0.111.1 (`ostytank` as a single run), on a test build of this branch merged with the power icons change.
+All of these but `ostytank` passed in the game on game version 0.111.1, on a test build of this branch merged with the power icons change. `ostytank` passed later as a single run, on combined build 430ab2f.
 
 Log lines: `[autoplay] turn N plan: ...`, `[duel] RESOLVED turn=N hp0=.. hp1=.. hash=.. outcome=..` (one per turn), and finally `[autoplay] RESULT scenario=.. pass=true|false outcome=.. turns=.. reason=..`. The game then quits (`STS2PVP_AUTOPLAY_QUIT=0` keeps it open; exit code 0 = pass, 1 = fail). A 240 s watchdog fails a stalled duel (the `timer` scenario's first turn idles 120 s by design, under the watchdog).
 
