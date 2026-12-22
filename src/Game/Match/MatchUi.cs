@@ -1,62 +1,63 @@
 using Godot;
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
+using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using Sts2Pvp.GameAdapter;
 
 namespace Sts2Pvp.Game;
 
 /// <summary>
-/// Match screens, built from plain Godot controls on a layer above the game: menu button and lobby, a status line during the match,
-/// and one modal at a time (waiting, spectating, results). Holds no match state.
+/// Which match screen is up: the menu screens (<see cref="MenuScreens"/>), and on a layer above the game the lobby, one popup
+/// at a time, a status line during the match and passing notices. Holds no match state.
 /// </summary>
 internal static class MatchUi
 {
     private static CanvasLayer? _layer;
     private static Label? _hud, _notice;
-    private static Control? _modal;
-    private static Label? _live;            // line of the open modal that is refreshed every frame
+    private static Control? _noticeBack;
+    private static Popup? _popup;
+    private static LobbyScreen? _lobby;
     private static Func<string>? _liveText;
-    private static Button? _ready, _primary, _invite;
     private static double _noticeUntil;
-    private static string _address = "127.0.0.1", _seed = "";
-    private static int _character;
+    private static Attempt? _attempt;
+
+    /// <summary>The connection being made: what the lobby and the error popups say about it, and how to try again.</summary>
+    private sealed record Attempt(bool Host, string? Address, string? Friend, CharacterModel Character, Action Again);
 
     private static CanvasLayer Layer()
     {
         if (_layer != null && GodotObject.IsInstanceValid(_layer)) return _layer;
         _layer = new CanvasLayer { Layer = 110, Name = "Sts2PvpMatch" };
-        _hud = OutlinedLabel(22); _hud.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop); _hud.OffsetTop = 84;
-        _notice = OutlinedLabel(28); _notice.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop); _notice.OffsetTop = 130;
-        foreach (var l in new[] { _hud, _notice }) { l.GrowHorizontal = Control.GrowDirection.Both; l.Visible = false; _layer.AddChild(l); }
+        _hud = GameUi.Text("", GameUi.SmallSize); _hud.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop); _hud.OffsetTop = 84;
+        _hud.GrowHorizontal = Control.GrowDirection.Both; _hud.Visible = false;
+        _layer.AddChild(_hud);
+
+        var notice = GameUi.Full();
+        _noticeBack = notice; notice.Visible = false;
+        GameUi.OnScreen(notice, GameUi.Backed(), 510, 120, 900, 76);
+        _notice = GameUi.Text("", GameUi.BodySize);
+        _notice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _notice.VerticalAlignment = VerticalAlignment.Center;
+        _notice.CustomMinimumSize = new Vector2(860, 0);
+        GameUi.OnScreen(notice, _notice, 530, 120, 860, 76);
+        _layer.AddChild(notice);
         ((SceneTree)Engine.GetMainLoop()).Root.CallDeferred(Node.MethodName.AddChild, _layer);
         return _layer;
     }
 
-    private static Label OutlinedLabel(int size)
-    {
-        var l = new Label { HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
-        l.AddThemeFontSizeOverride("font_size", size);
-        l.AddThemeConstantOverride("outline_size", 8);
-        l.AddThemeColorOverride("font_outline_color", Colors.Black);
-        return l;
-    }
-
     // ---------------------------------------------------------------- main menu and lobby
 
-    public static void AddMenuButton(NMainMenu menu)
+    public static void OnMainMenu(NMainMenu menu)
     {
-        var b = MakeButton("PVP Match", ShowSetup);
-        b.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);
-        b.GrowHorizontal = Control.GrowDirection.Begin;
-        b.OffsetRight = -40; b.OffsetLeft = -260; b.OffsetTop = 140; b.OffsetBottom = 200;
-        menu.AddChild(b);
-        if (menu.SubmenuStack.GetParent() == menu) menu.MoveChild(b, menu.SubmenuStack.GetIndex()); // submenus cover it
+        MenuScreens.AddMenuLine(menu);
+        Layer();
         SteamInvites.SelfTest();
         SteamInvites.OnMainMenu();
     }
-
-    private static List<CharacterModel> Characters => ModelDb.AllCharacters.ToList();
 
     /// <summary>TEST: STS2PVP_MATCH=host or join:&lt;ip&gt;, with optional STS2PVP_CHARACTER and STS2PVP_SEED. Readies up by itself.</summary>
     public static void StartFromEnvironment()
@@ -65,78 +66,70 @@ internal static class MatchUi
         bool join = setting.StartsWith("join:");
         if (!join && setting != "host") { MatchFlow.Log($"STS2PVP_MATCH={setting} not understood: use host or join:<ip>"); return; }
         var wanted = System.Environment.GetEnvironmentVariable("STS2PVP_CHARACTER");
-        var character = Characters.FirstOrDefault(c => string.Equals(c.Id.Entry, wanted, StringComparison.OrdinalIgnoreCase)) ?? Characters[0];
+        var characters = PortraitRow.Characters;
+        var character = characters.FirstOrDefault(c => string.Equals(c.Id.Entry, wanted, StringComparison.OrdinalIgnoreCase)) ?? characters[0];
         _ = ConnectSoonAsync(join ? setting[5..] : null, character, System.Environment.GetEnvironmentVariable("STS2PVP_SEED"), autoReady: true);
     }
 
     private static async Task ConnectSoonAsync(string? address, CharacterModel character, string? seed, bool autoReady)
     {
+        try { await OpenPagesAndConnectAsync(address, character, seed, autoReady); }
+        catch (Exception e) { ModEntry.Log.Error("[match] test start: " + e); }
+    }
+
+    private static async Task OpenPagesAndConnectAsync(string? address, CharacterModel character, string? seed, bool autoReady)
+    {
         await Task.Delay(4000); // the menu is still fading in
         MatchAutoplay.Shot("menu");
-        ShowSetup();
-        await Task.Delay(500);
+        MenuScreens.Show(MenuScreens.Page.Pvp);
+        await Task.Delay(1000);
+        MatchAutoplay.Shot("pvp");
+        MenuScreens.Show(address == null ? MenuScreens.Page.Host : MenuScreens.Page.Join);
+        await Task.Delay(1000);
         MatchAutoplay.Shot("setup");
         Connect(address, character, seed, autoReady);
+        await Task.Delay(1500);
+        MatchAutoplay.Shot("lobby");
     }
 
-    private static void ShowSetup()
-    {
-        var box = Modal("PVP Match", "Each player climbs their own run on the same seed. You duel after every act boss.\nThe run is not saved, and leaving it forfeits the match.\nBuild " + MatchFlow.ModVersion);
-        box.AddChild(CharacterRow());
-        var seed = Field(_seed, "random"); seed.TextChanged += t => _seed = t;
-        box.AddChild(Row("Seed (host)", seed));
-        if (SteamInvites.Available) box.AddChild(Buttons(MakeButton("Invite a Steam friend", () => HostSteam(Characters[_character], _seed))));
-        var ip = Field(_address, "host's IP address"); ip.TextChanged += t => _address = t;
-        box.AddChild(Row("Host's address", ip));
-        box.AddChild(Buttons(
-            MakeButton("Host", () => Connect(null, Characters[_character], _seed, false)),
-            MakeButton("Join", () => Connect(_address.Trim(), Characters[_character], null, false)),
-            MakeButton("Close", CloseModal)));
-    }
-
-    private static HBoxContainer CharacterRow()
-    {
-        var pick = new OptionButton();
-        pick.AddThemeFontSizeOverride("font_size", 24);
-        foreach (var c in Characters) pick.AddItem(c.Title.GetFormattedText());
-        pick.Selected = _character;
-        pick.ItemSelected += i => _character = (int)i;
-        return Row("Character", pick);
-    }
-
-    private static void Connect(string? address, CharacterModel character, string? seed, bool autoReady)
+    /// <summary>Over IP: null to host, else the host's address.</summary>
+    public static void Connect(string? address, CharacterModel character, string? seed, bool autoReady)
     {
         if (MatchFlow.Busy) return;
-        var where = address == null
-            ? $"Waiting for your opponent to join.\nYour address: {string.Join("  or  ", MatchFlow.LocalAddresses())}"
-            : $"Joining {address}...";
-        ShowLobby(where);
+        _attempt = new(address == null, address, null, character, () => Connect(address, character, seed, autoReady));
+        if (address == null) ShowLobby(new("Waiting for an opponent", "Your IP: " + string.Join("\nor ", MatchFlow.LocalAddresses()), "Copy IP",
+            () => DisplayServer.ClipboardSet(MatchFlow.LocalAddresses().FirstOrDefault() ?? "")), "Waiting for your opponent to join.");
+        else ShowJoining(address);
         _ = MatchFlow.ConnectAsync(address, character, seed, autoReady);
     }
 
-    private static void HostSteam(CharacterModel character, string? seed)
+    public static void HostSteam(CharacterModel character, string? seed)
     {
         if (MatchFlow.Busy) return;
-        var box = ShowLobby("Waiting for your friend to accept the invite.");
-        box.AddChild(Buttons(_invite = MakeButton("Open invite window", SteamInvites.OpenInviteWindow)));
+        _attempt = new(true, null, null, character, () => HostSteam(character, seed));
+        ShowLobby(new("Waiting for a friend", "Invite sent", "Invite", SteamInvites.OpenInviteWindow), "Waiting for your friend to accept.");
         _ = MatchFlow.ConnectSteamAsync(null, character, seed);
+    }
+
+    private static void JoinSteam(string friend, ulong host, CharacterModel character)
+    {
+        if (!SteamInvites.CanJoinNow) { CloseModal(); SteamInvites.Offer(host); return; } // a run began under this screen
+        if (MatchFlow.Busy) return;
+        LeaveSubmenus();
+        _attempt = new(false, null, friend, character, () => JoinSteam(friend, host, character));
+        ShowJoining(friend);
+        _ = MatchFlow.ConnectSteamAsync(host, character);
     }
 
     /// <summary>A friend's invite, waiting for this player to pick a character and join.</summary>
     public static void ShowInvite(string friend, ulong host)
     {
-        var box = Modal("PVP invite", $"{friend} invited you to a PVP match.\nThe run is not saved, and leaving it forfeits the match.\nBuild {MatchFlow.ModVersion}");
-        box.AddChild(CharacterRow());
-        box.AddChild(Buttons(
-            MakeButton("Join", () =>
-            {
-                if (!SteamInvites.CanJoinNow) { CloseModal(); SteamInvites.Offer(host); return; } // a run began under this screen
-                if (MatchFlow.Busy) return;
-                LeaveSubmenus();
-                ShowLobby($"Joining {friend}...");
-                _ = MatchFlow.ConnectSteamAsync(host, Characters[_character]);
-            }),
-            MakeButton("Decline", CloseModal)));
+        CloseModal();
+        _popup = new Popup(Layer(), "PVP invite",
+            $"{friend} invited you to a PVP match.\n\nThe run is not saved, and leaving it forfeits the match.\nBuild {MatchFlow.ModVersion}",
+            red: new("Decline", CloseModal),
+            green: new("Join", () => JoinSteam(friend, host, PortraitRow.Picked)));
+        MenuScreens.AddPortraits(_popup.Root);
     }
 
     /// <summary>The run starts from the main menu itself, so close whatever screen is open on it.</summary>
@@ -146,43 +139,81 @@ internal static class MatchUi
         while (menu?.SubmenuStack.Peek() != null) menu.SubmenuStack.Pop();
     }
 
-    private static VBoxContainer ShowLobby(string where)
+    private static void LeaveLobby()
     {
-        var box = Modal("PVP Match", "");
-        Live(box, () => MatchFlow.Current switch
-        {
-            null => where,
-            { Readied: true } f => $"Ready. Waiting for {f.FriendName ?? "your opponent"}.",
-            { Match.CanReady: true, FriendName: { } friend } => $"{friend} joined. Press Ready to start, or Cancel.",
-            { Match.CanReady: true } => "Connected. Press Ready to start.",
-            _ => "Connected. Checking versions...",
-        });
-        _ready = MakeButton("Ready", () => MatchFlow.Current?.Ready());
-        _ready.Disabled = true;
-        box.AddChild(Buttons(_ready, MakeButton("Cancel", () => { MatchFlow.CancelLobby(); CloseModal(); })));
-        return box;
+        MatchFlow.CancelLobby();
+        CloseModal();
     }
 
-    public static void ShowLobbyError(string message)
+    private static void ShowLobby(LobbyScreen.Side waiting, string status)
     {
-        var box = Modal("PVP Match", message);
-        box.AddChild(Buttons(MakeButton("Back", ShowSetup), MakeButton("Close", CloseModal)));
+        CloseModal();
+        _lobby = new LobbyScreen(Layer(), _attempt!.Character, waiting, status, () => MatchFlow.Current?.Ready(), LeaveLobby);
+        _layer!.MoveChild(_noticeBack!, -1); // notices stay on top
+    }
+
+    private static void ShowJoining(string who)
+    {
+        CloseModal();
+        _popup = new Popup(Layer(), $"Joining {who}", "Connecting, then checking that both games match.",
+            red: new("Cancel", LeaveLobby));
+    }
+
+    /// <summary>Hosting or joining failed before there was a link.</summary>
+    public static void ShowConnectFailed(string error)
+    {
+        var a = _attempt;
+        if (a == null) return;
+        var (title, text) = a.Host ? ("Could not host", error)
+            : a.Friend != null ? ($"Couldn't join {a.Friend}", $"Ask them to invite you again.\n{error}")
+            : ("Can't reach the host", $"No answer from {a.Address}.\nCheck the address, and that the host is still waiting.\n{error}");
+        ShowError(title, text, "Try again", a.Again);
+    }
+
+    /// <summary>The link was up, but the match never started.</summary>
+    public static void ShowNotStarted(string? detail, string? opponent)
+    {
+        var a = _attempt;
+        bool host = a?.Host == true;
+        var name = opponent ?? a?.Friend ?? "Your opponent";
+        if (VersionMismatch.TryParse(detail) is { } m)
+        {
+            CloseModal();
+            _popup = new Popup(Layer(),
+                m.Mod ? "Your mod builds don't match" : "Your game versions don't match",
+                m.Mod ? "You both need to install the same zip." : "You both need the same version of Slay the Spire 2.",
+                red: new("Back", CloseModal));
+            string Named(string version) => m.Mod ? "Build " + version : version;
+            _popup.Compare("You", Named(host ? m.Host : m.Guest), name, Named(host ? m.Guest : m.Host));
+        }
+        else if (detail?.StartsWith("opponent left") == true)
+            ShowError($"{name} left the lobby",
+                host ? "The match did not start.\nHost again to wait for a new opponent." : "The match did not start.",
+                host ? "Host again" : null, a?.Again);
+        else ShowError("The match did not start", detail ?? "The connection was lost.", a != null ? "Try again" : null, a?.Again);
+    }
+
+    private static void ShowError(string title, string text, string? againText, Action? again)
+    {
+        CloseModal();
+        _popup = new Popup(Layer(), title, text, red: new("Back", CloseModal),
+            green: againText != null && again != null ? new(againText, () => { CloseModal(); again(); }) : null);
     }
 
     // ---------------------------------------------------------------- during the match
 
-    public static void ShowWaiting(MatchFlow f)
-    {
-        var box = Modal("Act boss beaten", "Your duel starts as soon as your opponent beats theirs.");
-        Live(box, () => Opponent(f.Match));
-        box.AddChild(Buttons(ConfirmButton("Forfeit match", f.Match.Forfeit)));
-    }
+    public static void ShowWaiting(MatchFlow f) => ShowInRun(f, "Act boss beaten", "Your duel starts as soon as your opponent beats theirs.");
 
-    public static void ShowSpectating(MatchFlow f)
+    public static void ShowSpectating(MatchFlow f) => ShowInRun(f, "You died", "Your opponent is still climbing. They win if they get further than you did.");
+
+    private static void ShowInRun(MatchFlow f, string title, string text)
     {
-        var box = Modal("You died", "Your opponent is still climbing. They win if they get further than you did.");
-        Live(box, () => Opponent(f.Match));
-        box.AddChild(Buttons(ConfirmButton("Forfeit match", f.Match.Forfeit)));
+        CloseModal();
+        bool armed = false;
+        string Body() => text + "\n\n" + (armed ? "Press Forfeit again to give up the match." : Opponent(f.Match));
+        // No key presses it: two taps of Esc must not lose the match.
+        _popup = new Popup(Layer(), title, Body(), red: new("Forfeit", () => { if (armed) f.Match.Forfeit(); else armed = true; }, Hotkey: false));
+        _liveText = Body;
     }
 
     public static void ShowDuelResult(MatchFlow f, DuelReport r, Action onContinue)
@@ -193,8 +224,8 @@ internal static class MatchUi
             MatchVerdict.Loss => ("You lost the duel", "Your run goes on."),
             _ => ("The duel is a draw", "Nobody gets a reward. Your run goes on."),
         };
-        var box = Modal(title, text + "\nYour HP is back to what it was before the duel.");
-        box.AddChild(Buttons(_primary = MakeButton("Continue", onContinue)));
+        CloseModal();
+        _popup = new Popup(Layer(), title, text + "\nYour HP is back to what it was before the duel.", green: new("Continue", onContinue));
     }
 
     public static void ShowMatchResult(MatchResult r, Action toMenu)
@@ -216,16 +247,16 @@ internal static class MatchUi
             _ => "The match did not start.",
         };
         _hud!.Visible = false;
-        var box = Modal(title, why);
-        box.AddChild(Buttons(MakeButton("Main menu", () => { CloseModal(); toMenu(); })));
+        CloseModal();
+        _popup = new Popup(Layer(), title, why, red: new("Main menu", () => { CloseModal(); toMenu(); }));
     }
 
     /// <summary>A message at the top of the screen for a few seconds.</summary>
     public static void Notice(string text)
     {
         Layer();
-        _notice!.Text = text; _notice.Visible = true;
-        if (_notice.GetParent() == _layer) _layer!.MoveChild(_notice, -1); // above an open modal
+        _notice!.Text = text; _noticeBack!.Visible = true;
+        if (_noticeBack.GetParent() == _layer) _layer!.MoveChild(_noticeBack, -1); // above an open popup
         _noticeUntil = Time.GetTicksMsec() + 8000;
         _ = HideNoticeAsync(); // Refresh only runs during a match
     }
@@ -233,19 +264,33 @@ internal static class MatchUi
     private static async Task HideNoticeAsync()
     {
         await Task.Delay(8100);
-        if (_notice != null && GodotObject.IsInstanceValid(_notice) && Time.GetTicksMsec() > _noticeUntil) _notice.Visible = false;
+        if (_noticeBack != null && GodotObject.IsInstanceValid(_noticeBack) && Time.GetTicksMsec() > _noticeUntil) _noticeBack.Visible = false;
     }
 
     /// <summary>Every frame while a match exists.</summary>
     public static void Refresh(MatchFlow f)
     {
         Layer();
-        if (_invite != null) _invite.Visible = false; // a match exists, so the friend is here
-        if (_ready != null) _ready.Disabled = !f.Match.CanReady || f.Readied;
-        if (_live != null) _live.Text = _liveText!();
-        if (_notice!.Visible && Time.GetTicksMsec() > _noticeUntil) _notice.Visible = false;
-        _hud!.Visible = MatchFlow.RunActive && _modal == null && f.Match.Phase != MatchPhase.Over;
+        if (!MatchFlow.RunActive) RefreshLobby(f);
+        if (_popup != null && _liveText != null) _popup.SetBody(_liveText());
+        if (_noticeBack!.Visible && Time.GetTicksMsec() > _noticeUntil) _noticeBack.Visible = false;
+        _hud!.Visible = MatchFlow.RunActive && _popup == null && f.Match.Phase != MatchPhase.Over;
         if (_hud.Visible) _hud.Text = f.Match.Phase == MatchPhase.Dueling && f.Match.Duel is { } d ? DuelLine(d) : Opponent(f.Match);
+    }
+
+    private static void RefreshLobby(MatchFlow f)
+    {
+        if (f.Match.Phase != MatchPhase.Lobby || _attempt == null) return;
+        bool linked = f.Match.CanReady || f.Readied;
+        if (!linked) return;
+        // A guest has been looking at "Joining" until the two games agreed.
+        if (_lobby == null) ShowLobby(new("", ""), "");
+        var name = f.FriendName ?? "Your opponent";
+        var other = f.FriendName ?? "your opponent";
+        var status = f.Readied ? $"Ready. Waiting for {other}."
+            : _attempt.Host ? $"{name} joined. Confirm when you're ready."
+            : $"Connected to {other}. Confirm when you're ready.";
+        _lobby!.Show(status, f.FriendName ?? "Opponent", "", f.Match.CanReady && !f.Readied, f.Readied, f.Match.Seed);
     }
 
     private static string DuelLine(NetDuelSession d) => (d.IsTiebreaker ? "Tiebreaker" : $"Duel turn {d.Turn}") + d.Phase switch
@@ -262,19 +307,38 @@ internal static class MatchUi
         return $"Opponent: act {o.Act}, floor {o.Floor}" + (o.Dead ? " (died)" : o.ActFinished ? " (beat the boss)" : "");
     }
 
-    // ---------------------------------------------------------------- building blocks
+    // ---------------------------------------------------------------- closing
 
+    /// <summary>Closes the popup and the lobby, whichever are up.</summary>
     public static void CloseModal()
     {
-        if (_modal != null && GodotObject.IsInstanceValid(_modal)) _modal.QueueFree();
-        _modal = null; _live = null; _liveText = null; _ready = null; _primary = null; _invite = null;
+        _popup?.Close();
+        if (_lobby != null && GodotObject.IsInstanceValid(_lobby.Root)) _lobby.Root.QueueFree();
+        _popup = null; _lobby = null; _liveText = null;
+        MenuScreens.RefreshPortraits(); // the popup or lobby may have changed the pick
+        if (GameUi.UsingController) Callable.From(ActiveScreenContext.Instance.FocusOnDefaultControl).CallDeferred();
     }
 
-    /// <summary>For the test driver: press the open result screen's Continue button.</summary>
+    /// <summary>A popup or the lobby is over the game.</summary>
+    public static bool Covering => _popup != null || _lobby != null;
+
+    /// <summary>The run is starting: let the lobby fade away as the game's own screen goes black under it.</summary>
+    public static void FadeOutLobby()
+    {
+        if (_lobby is not { } lobby) { CloseModal(); return; }
+        _lobby = null;
+        CloseModal();
+        lobby.Root.MouseFilter = Control.MouseFilterEnum.Ignore;
+        var tween = lobby.Root.CreateTween();
+        tween.TweenProperty(lobby.Root, "modulate:a", 0f, 0.8);
+        tween.TweenCallback(Callable.From(lobby.Root.QueueFree));
+    }
+
+    /// <summary>For the test driver: press the open popup's button.</summary>
     public static bool PressPrimary()
     {
-        if (_primary == null) return false;
-        _primary.EmitSignal(BaseButton.SignalName.Pressed);
+        if (_popup?.Primary is not { } button) return false;
+        button.EmitSignal(NClickableControl.SignalName.Released, button);
         return true;
     }
 
@@ -282,88 +346,18 @@ internal static class MatchUi
     {
         CloseModal();
         if (_hud != null) _hud.Visible = false;
-        if (_notice != null) _notice.Visible = false;
+        if (_noticeBack != null) _noticeBack.Visible = false;
     }
+}
 
-    /// <summary>Opens a modal (replacing the current one) and returns the box to add rows to.</summary>
-    private static VBoxContainer Modal(string title, string text)
+/// <summary>The game does not know about our layer, so it would focus a control hidden under it.</summary>
+[HarmonyPatch(typeof(ActiveScreenContext), nameof(ActiveScreenContext.FocusOnDefaultControl))]
+internal static class CoveredFocusPatch
+{
+    static bool Prefix()
     {
-        var layer = Layer();
-        CloseModal();
-        var dim = new ColorRect { Color = new Color(0, 0, 0, 0.75f), MouseFilter = Control.MouseFilterEnum.Stop };
-        dim.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        var center = new CenterContainer();
-        center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        var panel = new PanelContainer();
-        var solid = new StyleBoxFlat { BgColor = new Color(0.1f, 0.12f, 0.15f) };
-        solid.SetCornerRadiusAll(12);
-        panel.AddThemeStyleboxOverride("panel", solid);
-        var margin = new MarginContainer();
-        foreach (var side in new[] { "margin_left", "margin_right", "margin_top", "margin_bottom" }) margin.AddThemeConstantOverride(side, 32);
-        var box = new VBoxContainer { CustomMinimumSize = new Vector2(640, 0) };
-        box.AddThemeConstantOverride("separation", 20);
-        dim.AddChild(center); center.AddChild(panel); panel.AddChild(margin); margin.AddChild(box);
-        box.AddChild(Text(title, 40));
-        if (text.Length > 0) box.AddChild(Text(text, 24));
-        layer.AddChild(dim);
-        _modal = dim;
-        return box;
-    }
-
-    private static void Live(VBoxContainer box, Func<string> text)
-    {
-        _liveText = text;
-        _live = Text(text(), 24);
-        box.AddChild(_live);
-    }
-
-    private static Label Text(string text, int size)
-    {
-        var l = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        l.AddThemeFontSizeOverride("font_size", size);
-        return l;
-    }
-
-    private static Button MakeButton(string text, Action onPressed)
-    {
-        var b = new Button { Text = text, CustomMinimumSize = new Vector2(180, 56) };
-        b.AddThemeFontSizeOverride("font_size", 26);
-        b.Pressed += () =>
-        {
-            try { onPressed(); } catch (Exception e) { ModEntry.Log.Error("[match] button: " + e); }
-        };
-        return b;
-    }
-
-    /// <summary>Needs a second press, so one stray click cannot lose the match.</summary>
-    private static Button ConfirmButton(string text, Action onConfirmed)
-    {
-        Button? b = null; bool armed = false;
-        b = MakeButton(text, () => { if (armed) onConfirmed(); else { armed = true; b!.Text = "Press again to forfeit"; } });
-        return b;
-    }
-
-    private static LineEdit Field(string text, string placeholder)
-    {
-        var e = new LineEdit { Text = text, PlaceholderText = placeholder };
-        e.AddThemeFontSizeOverride("font_size", 24);
-        return e;
-    }
-
-    private static HBoxContainer Row(string label, Control field)
-    {
-        var row = new HBoxContainer();
-        var l = Text(label, 24); l.HorizontalAlignment = HorizontalAlignment.Left; l.CustomMinimumSize = new Vector2(220, 0);
-        field.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        row.AddChild(l); row.AddChild(field);
-        return row;
-    }
-
-    private static HBoxContainer Buttons(params Button[] buttons)
-    {
-        var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        row.AddThemeConstantOverride("separation", 16);
-        foreach (var b in buttons) row.AddChild(b);
-        return row;
+        if (!MatchUi.Covering) return true;
+        GameUi.DropFocus();
+        return false;
     }
 }

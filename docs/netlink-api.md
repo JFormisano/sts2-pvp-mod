@@ -1,4 +1,4 @@
-# NetLink API (v1, protocol 1)
+# NetLink API (v1, protocol 2)
 
 Project: `src/NetLink/NetLink.csproj` (net8.0, no game DLLs). Assembly `Sts2Pvp.NetLink`, namespace `Sts2Pvp.NetLink` (+ `.Transport`).
 Branch: `claude/project-thread-85j2bm`.
@@ -40,7 +40,7 @@ Events: `PhaseChanged, HandshakeCompleted, Rejected(reason), MatchStarted, Oppon
 8. **Disconnect.** Closed socket, `Bye`, malformed frame or `LinkTimeout` of silence -> `Disconnected(reason)`, phase `Disconnected`. No auto-reconnect in v1.
 
 ## Messages
-JSON, discriminator `t`: hello, welcome, reject, ready, progress, actDone, died, duelStart, commit, reveal, hash, result, ping, bye. See `Messages.cs`.
+JSON, discriminator `t`: hello, welcome, reject, ready, progress, actDone, died, duelStart, commit, reveal, hash, result, ping, bye, decided. See `Messages.cs`.
 
 ## Not included (later)
 UDP LAN discovery (use direct IP for now), reconnect/resume, encryption.
