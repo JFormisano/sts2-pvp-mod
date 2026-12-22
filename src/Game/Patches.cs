@@ -337,7 +337,7 @@ internal static class OrbTurnStartPatch
     private static async Task Publish(Task passives)
     {
         await passives;
-        if (DuelBridge.Active) DuelBridge.PublishMyOrbs(DuelBridge.Session!);
+        DuelBridge.OrbsToPublish = true;
     }
 }
 

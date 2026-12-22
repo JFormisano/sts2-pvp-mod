@@ -64,7 +64,8 @@ The game runs them; `src/Game/DuelCardHooks.cs` records what they do to the boar
 - Vicious: draws at once when your card or potion applies Vulnerable to the opponent.
 - Loop, Coolant, Emotion Chip: a turn-start play. Hailstorm, Consuming Shadow: an end-of-turn play (block protects this turn, damage is last).
 - A channel outside a card (Spinner, Lightning Rod, Infused Core, Trash to Treasure) is a turn-start play, with whatever it evokes. Inside a card (Storm) it joins the card. Thunder and Metronome join whichever play set them off.
-- Emotion Chip: "lost HP last turn" comes from the duel's turn result (blocked hits and hits Osty took don't count).
+- Emotion Chip: "lost HP last turn" comes from the duel's turn result (blocked hits and hits Osty took don't count; a turn-start Poison tick counts at the following turn).
+- Red Skull: only DuelCore gives its Strength; the game relic is switched off in a duel.
 
 ### Still not built
 Nothing in the catalog is NotBuilt.
