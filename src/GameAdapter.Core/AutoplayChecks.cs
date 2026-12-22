@@ -20,6 +20,10 @@ public sealed class TurnRecord
     public List<string>? OpponentOrbs { get; set; }
     /// <summary>The opponent's Osty was on screen as a creature while this turn was planned.</summary>
     public bool OstyShown { get; set; }
+    /// <summary>The opponent's HP on screen once this turn's plays were queued.</summary>
+    public int? PlannedHp { get; set; }
+    /// <summary>The opponent's Osty's HP on screen once this turn's plays were queued; null if he wasn't shown.</summary>
+    public int? PlannedOstyHp { get; set; }
     /// <summary>The duel after this turn resolved.</summary>
     public DuelState? After { get; set; }
 }
@@ -49,6 +53,22 @@ public static class AutoplayChecks
             (turn.Plays.SelectMany(p => p.Effects).Count(e => e is Damage { Target: DamageTarget.OpponentOsty }) == 2, "both Strikes should be recorded against Osty"),
             (opponent.Hp == opponent.MaxHp, $"the bot lost HP ({opponent.Hp}/{opponent.MaxHp}) to hits aimed at Osty"),
             (opponent.OstyHp == 3, $"Osty has {opponent.OstyHp} HP, expected 3: 10, less 12 damage, plus the bot's 5 block"));
+    }
+
+    /// <summary>
+    /// Turn 1: one Strike at the player. Turn 2: three, which is more than Osty has left. The bot blocks 5 each turn, which planning can't see,
+    /// and planning never shows Osty below 1 HP.
+    /// </summary>
+    public static string? OstyTank(RunRecord r)
+    {
+        var (one, two) = (r.Turn(1), r.Turn(2));
+        var (a, b) = (one.After![1], two.After![1]);
+        return First(
+            (one.Plays.Concat(two.Plays).SelectMany(p => p.Effects).All(e => e is not Damage { Target: DamageTarget.OpponentOsty }), "the Strikes should be recorded against the player"),
+            (one.PlannedHp == 200 && one.PlannedOstyHp == 4, $"planning turn 1 showed {one.PlannedHp} HP and Osty {one.PlannedOstyHp}, expected 200 and 4"),
+            (a.Hp == 200 && a.OstyHp == 9, $"after turn 1 the bot has {a.Hp} HP and Osty {a.OstyHp}, expected 200 and 9"),
+            (two.PlannedHp == 191 && two.PlannedOstyHp == 1, $"planning turn 2 showed {two.PlannedHp} HP and Osty {two.PlannedOstyHp}, expected 191 and 1"),
+            (b.Hp == 196 && b.OstyHp == 0, $"after turn 2 the bot has {b.Hp} HP and Osty {b.OstyHp}, expected 196 and 0"));
     }
 
     public static string? OstyCycle(RunRecord r) => First(
