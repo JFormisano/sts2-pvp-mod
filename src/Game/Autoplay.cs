@@ -181,7 +181,7 @@ public static class Autoplay
                 {
                     var model = ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == name);
                     if (model == null) { Log($"unknown card {name}"); continue; }
-                    await CardPileCmd.AddGeneratedCardToCombat(model.ToMutable(), MegaCrit.Sts2.Core.Entities.Cards.PileType.Hand, me);
+                    await CardPileCmd.AddGeneratedCardToCombat(me.Creature.CombatState!.CreateCard(model, me), MegaCrit.Sts2.Core.Entities.Cards.PileType.Hand, me);
                     Log($"generated {name} into the hand");
                 }
                 if (sc.BonusEnergy > 0) await PlayerCmd.GainEnergy(sc.BonusEnergy, me);

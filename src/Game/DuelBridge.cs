@@ -172,7 +172,9 @@ public static class DuelBridge
             // The opponent's extra turns (Ambergris) happen while our game waits here, so we don't draw a hand for them.
             while (s.Phase == AdapterPhase.TurnResolved && s.State.ExtraNext(1 - Me) && !s.State.ExtraNext(Me))
             {
-                if (!await ContinueAsync(s) || !await ShowResolvedAsync(s)) return;
+                if (!await ContinueAsync(s)) return;
+                PublishMyOrbs(s); // the drinker still sees what we hold at the start of this (their) extra turn
+                if (!await ShowResolvedAsync(s)) return;
             }
             if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
         }
@@ -277,14 +279,21 @@ public static class DuelBridge
                 Log($"relic {play.Label}");
             }
             // The opponent sees the orbs we hold now, at the start of the turn; later changes stay hidden until it resolves.
-            var orbs = Local.Player.PlayerCombatState?.OrbQueue.Orbs.Select(o => o.Id.Entry).ToList() ?? new List<string>();
-            s.PublishOrbs(Me, orbs);
-            if (orbs.Count > 0) Log($"my orbs at turn start: {string.Join(", ", orbs)}");
+            PublishMyOrbs(s);
             await StateSync.ApplyPreviewAsync();
         }
         Flush();
         ReadyTurn = s.Turn; // after relic plays and the preview sync
         if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
+    }
+
+    /// <summary>Publishes the orbs held right now as this turn's start-of-turn snapshot (the session keeps only the first per turn).</summary>
+    private static void PublishMyOrbs(IAdapterSession s)
+    {
+        if (Local?.Player == null) return;
+        var orbs = Local.Player.PlayerCombatState?.OrbQueue.Orbs.Select(o => o.Id.Entry).ToList() ?? new List<string>();
+        s.PublishOrbs(Me, orbs);
+        if (orbs.Count > 0) Log($"my orbs at turn start: {string.Join(", ", orbs)}");
     }
 
     /// <summary>Lizard Tail works once per run: if it saved us in this duel, the real relic is used up.</summary>
