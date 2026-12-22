@@ -1,8 +1,10 @@
 using Godot;
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
+using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using Sts2Pvp.GameAdapter;
 
@@ -314,7 +316,11 @@ internal static class MatchUi
         if (_lobby != null && GodotObject.IsInstanceValid(_lobby.Root)) _lobby.Root.QueueFree();
         _popup = null; _lobby = null; _liveText = null;
         MenuScreens.RefreshPortraits(); // the popup or lobby may have changed the pick
+        if (GameUi.UsingController) Callable.From(ActiveScreenContext.Instance.FocusOnDefaultControl).CallDeferred();
     }
+
+    /// <summary>A popup or the lobby is over the game.</summary>
+    public static bool Covering => _popup != null || _lobby != null;
 
     /// <summary>The run is starting: let the lobby fade away as the game's own screen goes black under it.</summary>
     public static void FadeOutLobby()
@@ -341,5 +347,17 @@ internal static class MatchUi
         CloseModal();
         if (_hud != null) _hud.Visible = false;
         if (_noticeBack != null) _noticeBack.Visible = false;
+    }
+}
+
+/// <summary>The game does not know about our layer, so it would focus a control hidden under it.</summary>
+[HarmonyPatch(typeof(ActiveScreenContext), nameof(ActiveScreenContext.FocusOnDefaultControl))]
+internal static class CoveredFocusPatch
+{
+    static bool Prefix()
+    {
+        if (!MatchUi.Covering) return true;
+        GameUi.DropFocus();
+        return false;
     }
 }

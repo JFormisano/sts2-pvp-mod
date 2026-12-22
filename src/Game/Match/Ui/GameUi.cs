@@ -28,6 +28,11 @@ internal static class GameUi
         catch (Exception e) { ModEntry.Log.Error("[match] button: " + e); }
     }
 
+    public static bool UsingController => NControllerManager.Instance?.IsUsingDirectionalNavigation == true;
+
+    /// <summary>For a popup or the lobby: Enter must not press a button left focused underneath.</summary>
+    public static void DropFocus() => ((SceneTree)Engine.GetMainLoop()).Root.GuiReleaseFocus();
+
     // ---------------------------------------------------------------- text
 
     public static Label Text(string text, int size = BodySize, bool bold = false, Color? color = null, bool centered = true)

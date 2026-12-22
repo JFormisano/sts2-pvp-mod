@@ -19,7 +19,7 @@ internal static class MenuScreens
 
     private static readonly Dictionary<Page, NMultiplayerSubmenu> Pages = new();
     private const string ContentNode = "PvpContent";
-    public const string OursMeta = "pvp";
+    public const string OursMeta = "pvp", FocusMeta = "pvpFocus";
     private static string _address = "127.0.0.1", _seed = "";
 
     public static void AddMenuLine(NMainMenu menu)
@@ -33,7 +33,7 @@ internal static class MenuScreens
         line.Connect(NClickableControl.SignalName.Released, Callable.From<NButton>(_ => GameUi.Press(() => Show(Page.Pvp))));
         // The menu wired its own lines to the two side markers before this one existed.
         line.Connect(NClickableControl.SignalName.Focused, Callable.From<NMainMenuTextButton>(b =>
-            Callable.From(() => AccessTools.Method(typeof(NMainMenu), "MainMenuButtonFocused").Invoke(menu, new object[] { b })).CallDeferred()));
+            Callable.From(() => { AccessTools.Method(typeof(NMainMenu), "MainMenuButtonFocused").Invoke(menu, new object[] { b }); }).CallDeferred()));
         line.Connect(NClickableControl.SignalName.Unfocused, Callable.From<NMainMenuTextButton>(b =>
             AccessTools.Method(typeof(NMainMenu), "MainMenuButtonUnfocused").Invoke(menu, new object[] { b })));
     }
@@ -58,7 +58,11 @@ internal static class MenuScreens
         screen.GetNode<Control>("ButtonContainer/HostButton").Visible = true;
         screen.GetNode<Control>("ButtonContainer/LoadButton").Visible = false;
         screen.GetNode<Control>("ButtonContainer/AbandonButton").Visible = false;
-        if (page == Page.Pvp) FillPvp(screen);
+        if (page == Page.Pvp)
+        {
+            screen.SetMeta(FocusMeta, screen.GetNode("ButtonContainer/HostButton"));
+            FillPvp(screen);
+        }
         else
         {
             screen.GetNode<Control>("ButtonContainer").Visible = false;
@@ -67,6 +71,7 @@ internal static class MenuScreens
             screen.AddChild(content);
             screen.MoveChild(content, screen.GetNode("BackButton").GetIndex());
             var first = page == Page.Host ? FillHost(content) : FillJoin(content);
+            screen.SetMeta(FocusMeta, first);
             screen.VisibilityChanged += () =>
             {
                 ShowPortraits(screen, content);
@@ -93,7 +98,7 @@ internal static class MenuScreens
 
     private static void FocusForController(Control screen, Control first)
     {
-        if (screen.Visible && NControllerManager.Instance?.IsUsingDirectionalNavigation == true) Callable.From(first.GrabFocus).CallDeferred();
+        if (screen.Visible && GameUi.UsingController) Callable.From(first.GrabFocus).CallDeferred();
     }
 
     public static void AddPortraits(Control parent)
@@ -197,4 +202,19 @@ internal static class GameBannerPatch
         new[] { "OnHostPressed", "OpenJoinFriendsScreen" }.Select(name => AccessTools.Method(typeof(NMultiplayerSubmenu), name));
 
     static bool Prefix(NMultiplayerSubmenu __instance) => !__instance.HasMeta(MenuScreens.OursMeta);
+}
+
+/// <summary>
+/// What the game focuses for a controller on our copies of its screen. Its own answer is a banner that is hidden on Host
+/// and Join.
+/// </summary>
+[HarmonyPatch(typeof(NMultiplayerSubmenu), "InitialFocusedControl", MethodType.Getter)]
+internal static class PageFocusPatch
+{
+    static bool Prefix(NMultiplayerSubmenu __instance, ref Control? __result)
+    {
+        if (!__instance.HasMeta(MenuScreens.FocusMeta)) return true;
+        __result = __instance.GetMeta(MenuScreens.FocusMeta).As<Control>();
+        return false;
+    }
 }

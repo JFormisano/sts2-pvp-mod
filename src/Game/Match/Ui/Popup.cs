@@ -30,6 +30,7 @@ internal sealed class Popup
         Root.MouseFilter = Control.MouseFilterEnum.Stop;
         Root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(Root);
+        GameUi.DropFocus();
         var holder = GameUi.StonePopup();
         Root.AddChild(holder);
         _stone = holder.GetNode<NVerticalPopup>("VerticalPopup");
@@ -81,7 +82,7 @@ internal sealed class Popup
         {
             var box = GameUi.Place(_stone, GameUi.RoundBox(GameUi.DarkBox, 8), 55 + i * (width + 20), 230, width, 170);
             GameUi.TextAt(box, 0, 30, width, i == 0 ? leftName : rightName, GameUi.ButtonSize, bold: true, color: i == 0 ? GameUi.Gold : GameUi.Rival);
-            GameUi.TextAt(box, 10, 80, width - 20, i == 0 ? leftValue : rightValue, GameUi.SmallSize, bold: true);
+            GameUi.TextAt(box, 4, 80, width - 8, i == 0 ? leftValue : rightValue, GameUi.SmallSize, bold: true);
         }
     }
 

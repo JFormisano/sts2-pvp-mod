@@ -29,6 +29,7 @@ internal sealed class LobbyScreen
         Root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         Root.ClipContents = true;
         layer.AddChild(Root);
+        GameUi.DropFocus();
         AddArtAndDetails(character);
 
         float more = 30 * waiting.Text.Count(c => c == '\n'); // a PC with several addresses lists one to a line
@@ -52,6 +53,7 @@ internal sealed class LobbyScreen
         {
             _sideButton = GameUi.TealButton(text, waiting.Button!);
             GameUi.Place(Root, _sideButton, 40, 214 + more, 240, 60);
+            if (GameUi.UsingController) Callable.From(_sideButton.GrabFocus).CallDeferred();
         }
 
         GameUi.OnScreen(Root, GameUi.Backed(), 610, 30, 700, 60);
