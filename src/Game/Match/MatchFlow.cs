@@ -58,15 +58,16 @@ internal sealed class MatchFlow
     public IMatchSession Match { get; }
     /// <summary>Over Steam, the other account's Steam name, so the player sees who took the invite before readying up. Null over IP.</summary>
     public string? FriendName { get; private set; }
-    private readonly CharacterModel _character;
+    /// <summary>The character the match started with.</summary>
+    private CharacterModel Character => PortraitRow.ById(Match.LocalCharacter);
     private readonly bool _autoReady, _isHost;
     private bool _runStarted, _closed, _passThrough, _rewardPending, _holding, _bossBeaten;
     private int _act = 1, _floor = 1;
 
-    private MatchFlow(IMatchSession match, CharacterModel character, bool isHost, bool autoReady)
+    private MatchFlow(IMatchSession match, bool isHost, bool autoReady)
     {
         _isHost = isHost;
-        Match = match; _character = character; _autoReady = autoReady;
+        Match = match; _autoReady = autoReady;
         match.PhaseChanged += p => Log($"phase {p}");
         match.MatchStarted += seed => { Log($"seed {seed}"); _ = StartRunAsync(seed); };
         match.OpponentProgressChanged += p => Log($"opponent act {p.Act} floor {p.Floor} dead={p.Dead} actFinished={p.ActFinished}");
@@ -86,28 +87,38 @@ internal sealed class MatchFlow
 
     private static CancellationTokenSource? _connecting;
     public static bool Busy => Current != null || _connecting != null;
+    /// <summary>The seed of the match being hosted, known before anyone has connected. Null when joining.</summary>
+    public static string? HostSeed { get; private set; }
+
+    /// <summary>Change character in the lobby, before or after the other player has arrived.</summary>
+    public static void Pick(CharacterModel character)
+    {
+        PortraitRow.Picked = character;
+        Current?.Match.PickCharacter(character.Id.Entry);
+    }
 
     /// <param name="address">Null to host, else the host's address.</param>
-    public static Task ConnectAsync(string? address, CharacterModel character, string? seed = null, bool autoReady = false)
+    public static Task ConnectAsync(string? address, string? seed = null, bool autoReady = false)
     {
         bool host = address == null;
         return ConnectAsync(host, host ? $"hosting on port {TcpTransport.DefaultPort}" : "joining", async ct => host
             ? await TcpTransport.AcceptAsync(TcpTransport.DefaultPort, ct)
-            : await TcpTransport.ConnectAsync(address!, TcpTransport.DefaultPort, ct), character, seed, autoReady, SteamInvites.Available ? SteamInvites.MyName : "");
+            : await TcpTransport.ConnectAsync(address!, TcpTransport.DefaultPort, ct), seed, autoReady, SteamInvites.Available ? SteamInvites.MyName : "");
     }
 
     /// <summary>The same match over Steam: null to host and invite a friend, else the Steam id of the friend who invited us.</summary>
-    public static Task ConnectSteamAsync(ulong? inviter, CharacterModel character, string? seed = null)
+    public static Task ConnectSteamAsync(ulong? inviter, string? seed = null)
     {
         bool host = inviter == null;
         return ConnectAsync(host, host ? "hosting for a Steam friend" : "joining a Steam friend",
-            ct => host ? SteamInvites.HostAsync(ct) : SteamInvites.JoinAsync(inviter!.Value, ct), character, seed, false, SteamInvites.MyName);
+            ct => host ? SteamInvites.HostAsync(ct) : SteamInvites.JoinAsync(inviter!.Value, ct), seed, false, SteamInvites.MyName);
     }
 
     private static async Task ConnectAsync(bool host, string what, Func<CancellationToken, Task<ITransport>> open,
-        CharacterModel character, string? seed, bool autoReady, string name)
+        string? seed, bool autoReady, string name)
     {
         if (Busy) return;
+        HostSeed = host ? SeedHelper.CanonicalizeSeed(string.IsNullOrWhiteSpace(seed) ? SeedHelper.GetRandomSeed() : seed) : null;
         FrameHook.Install();
         var cts = _connecting = new CancellationTokenSource();
         try
@@ -115,17 +126,18 @@ internal sealed class MatchFlow
             Log(what);
             ITransport transport = await open(cts.Token);
             if (cts.IsCancellationRequested) { transport.Close(); return; }
+            var character = PortraitRow.Picked.Id.Entry; // may have changed while we waited
             var net = new NetSession(transport, host, new SessionOptions
             {
                 PlayerName = name,
-                Character = character.Id.Entry,
+                Character = character,
                 GameVersion = LinkGameVersion,
                 ModVersion = LinkModVersion,
-                Seed = host ? SeedHelper.CanonicalizeSeed(string.IsNullOrWhiteSpace(seed) ? SeedHelper.GetRandomSeed() : seed) : "",
+                Seed = HostSeed ?? "",
             });
-            Current = new MatchFlow(new NetMatchSession(net), character, host, autoReady);
+            Current = new MatchFlow(new NetMatchSession(net), host, autoReady);
             if (transport is SteamTransport steam) Current.FriendName = SteamInvites.FriendName(steam.Peer);
-            Log($"connected as {(host ? "host" : "client")}, playing {character.Id.Entry}");
+            Log($"connected as {(host ? "host" : "client")}, playing {character}");
             Current.Match.Start();
         }
         catch (OperationCanceledException) { Log("connecting cancelled"); }
@@ -158,7 +170,7 @@ internal sealed class MatchFlow
     internal void Tick(double delta)
     {
         Try("link", Match.Tick);
-        if (_autoReady && !_readied && Match.CanReady) Try("ready", Ready);
+        if (_autoReady && !Match.LocalReady && Match.CanReady) Try("ready", Ready);
         try
         {
             MatchUi.Refresh(this);
@@ -172,9 +184,19 @@ internal sealed class MatchFlow
     internal bool Holding => _holding;
     /// <summary>The run is on screen and can be played (it exists for a while before that).</summary>
     internal bool RunLoaded { get; private set; }
-    private bool _readied;
-    public bool Readied => _readied;
-    public void Ready() { if (_readied || !Match.CanReady) return; _readied = true; Log("ready"); Match.Ready(); }
+    public void Ready()
+    {
+        if (Match.LocalReady || !Match.CanReady) return;
+        Log("ready");
+        Match.Ready();
+    }
+
+    public void Unready()
+    {
+        if (!Match.LocalReady) return;
+        Log("ready taken back");
+        Match.Unready();
+    }
 
     // ---------------------------------------------------------------- run
 
@@ -185,18 +207,25 @@ internal sealed class MatchFlow
         CombatWonHook.Install();
         try
         {
+            var character = Character;
+            PortraitRow.Picked = character; // the lobby may show a later pick that came too late
             MatchUi.FadeOutLobby();
             var unlocks = UnlockState.all;
             var acts = ActModel.GetRandomList(new Rng(StringHelper.GetDeterministicHashCode(seed), "act_selection"), unlocks, isMultiplayer: true);
-            var player = Player.CreateForNewRun(_character, unlocks, 1uL);
+            var player = Player.CreateForNewRun(character, unlocks, 1uL);
             var state = RunState.CreateForNewRun(new[] { player }, acts.Select(a => a.ToMutable()).ToList(), Array.Empty<ModifierModel>(), GameMode.Custom, 0, seed);
-            await NGame.Instance!.Transition.FadeOut(0.8f, _character.CharacterSelectTransitionPath);
+            await NGame.Instance!.Transition.FadeOut(0.8f, character.CharacterSelectTransitionPath);
             if (_closed) return;
             RunManager.Instance.SetUpNewSingleplayer(state, shouldSave: false);
             RunManager.Instance.CombatReplayWriter.IsEnabled = false;
             await (Task)AccessTools.Method(typeof(NGame), "StartRun").Invoke(NGame.Instance, new object[] { state })!;
             RunLoaded = true;
-            Log($"run started: {_character.Id.Entry}, acts {string.Join(", ", state.Acts.Select(a => a.Id.Entry))}");
+            if (Match.DroppedCharacter is { } dropped)
+            {
+                Log($"late pick {dropped} dropped, playing {character.Id.Entry}");
+                MatchUi.Notice($"Your opponent was already ready, so you're playing as {character.Title.GetFormattedText()}");
+            }
+            Log($"run started: {character.Id.Entry} vs {Match.OpponentCharacter}, acts {string.Join(", ", state.Acts.Select(a => a.Id.Entry))}");
         }
         catch (Exception e) { Fail("starting the run", e); }
     }

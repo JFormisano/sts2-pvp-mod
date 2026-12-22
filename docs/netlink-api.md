@@ -1,4 +1,4 @@
-# NetLink API (v1, protocol 2)
+# NetLink API (v1, protocol 3)
 
 Project: `src/NetLink/NetLink.csproj` (net8.0, no game DLLs). Assembly `Sts2Pvp.NetLink`, namespace `Sts2Pvp.NetLink` (+ `.Transport`).
 Branch: `claude/project-thread-85j2bm`.
@@ -24,13 +24,13 @@ var s = new NetSession(transport, isHost, new SessionOptions {
 
 Members: `IsHost, Phase, Seed, MatchId, OpponentName, HandshakeComplete, CurrentAct, CurrentTurn, Opponent (OpponentProgress), PendingPlays, TurnTimeRemaining, DisconnectReason`.
 
-Methods: `Start()`, `SetReady()`, `ReportProgress(act, floor)`, `FinishAct(act, floor)`, `ReportDeath(act, floor)`, `BeginDuel(act, initialStateHash)`, `StartTurn(turn)`, `SetPlays(plays)`, `EndTurn(plays?)`, `ReportTurnHash(hash)`, `ReportDuelResult(result)`, `EndDuel()`, `Pump()`, `Dispose()`.
+Methods: `Start()`, `SetCharacter(id)`, `SetReady(ready = true)`, `ReportProgress(act, floor)`, `FinishAct(act, floor)`, `ReportDeath(act, floor)`, `BeginDuel(act, initialStateHash)`, `StartTurn(turn)`, `SetPlays(plays)`, `EndTurn(plays?)`, `ReportTurnHash(hash)`, `ReportDuelResult(result)`, `EndDuel()`, `Pump()`, `Dispose()`.
 Calling a method in the wrong phase throws `InvalidOperationException`.
 
 Events: `PhaseChanged, HandshakeCompleted, Rejected(reason), MatchStarted, OpponentProgressChanged, DuelReady(act), DuelBegan(act), TurnRevealed(TurnReveal), TurnHashAgreed(turn), DesyncDetected(DesyncInfo), TurnTimerExpired(turn), OpponentUnresponsive(turn), DuelResultAgreed(act, result), Disconnected(reason)`.
 
 ## Flow
-1. **Lobby/handshake.** Host listens, client connects, both build a `NetSession`, client calls `Start()` (sends `Hello` with protocol, game version, mod version, name). Host verifies all three versions equal; on success replies `Welcome(seed, matchId)` and both raise `HandshakeCompleted` (client's `Seed`/`MatchId` now set). On mismatch host sends `Reject` and both disconnect (client raises `Rejected`). Each side calls `SetReady()`; when both ready: phase `Running`, `MatchStarted`.
+1. **Lobby/handshake.** Host listens, client connects, both build a `NetSession`, client calls `Start()` (sends `Hello` with protocol, game version, mod version, name). Host verifies all three versions equal; on success replies `Welcome(seed, matchId)` and both raise `HandshakeCompleted` (client's `Seed`/`MatchId` now set). On mismatch host sends `Reject` and both disconnect (client raises `Rejected`). Until it is ready, each side may change character with `SetCharacter` (message `pick`); `OpponentCharacter` follows the other side's. Each side calls `SetReady()`, and `SetReady(false)` takes it back (message `ready`). Only the host starts the match, once it knows both are ready: it sends `start` with both characters, and each side then goes to `Running` and raises `MatchStarted`. So a guest's taking Ready back, or a pick made after it, can cross the start and be ignored; `LocalCharacter` and `OpponentCharacter` always end up the same pair on both sides.
 2. **Run.** Call `ReportProgress` per floor, `ReportDeath` on death. `Opponent` and `OpponentProgressChanged` show the other player (needed for the death-floor rule).
 3. **Waiting state.** Local boss beaten: `FinishAct(act, floor)`. If the opponent hasn't finished that act: phase `WaitingForOpponentAct`. When both finished the same act: phase `DuelStarting`, `DuelReady(act)`.
 4. **Duel start.** Adapter calls `BeginDuel(act, initialHash)`. Hashes are exchanged; equal -> `DuelBegan`; unequal -> `DesyncDetected`. Wait for `DuelBegan`, then `StartTurn(1)` (phase `DuelPlanning`, 120 s timer starts).
@@ -40,7 +40,7 @@ Events: `PhaseChanged, HandshakeCompleted, Rejected(reason), MatchStarted, Oppon
 8. **Disconnect.** Closed socket, `Bye`, malformed frame or `LinkTimeout` of silence -> `Disconnected(reason)`, phase `Disconnected`. No auto-reconnect in v1.
 
 ## Messages
-JSON, discriminator `t`: hello, welcome, reject, ready, progress, actDone, died, duelStart, commit, reveal, hash, result, ping, bye, decided. See `Messages.cs`.
+JSON, discriminator `t`: hello, welcome, reject, pick, ready, start, progress, actDone, died, duelStart, commit, reveal, hash, result, ping, bye, decided. See `Messages.cs`.
 
 ## Not included (later)
 UDP LAN discovery (use direct IP for now), reconnect/resume, encryption.

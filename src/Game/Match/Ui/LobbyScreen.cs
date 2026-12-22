@@ -16,13 +16,18 @@ internal sealed class LobbyScreen
 
     public Control Root { get; }
     private readonly Label _status, _opponentName, _opponentLine, _seed;
-    private readonly Panel _list, _opponentFace;
-    private readonly TextureRect _myCheck;
+    private readonly Panel _list;
+    private readonly TextureRect _myCheck, _opponentCheck, _myIcon, _opponentIcon, _relicIcon, _relicOutline;
+    private readonly Label _myLine;
+    private readonly Control _art, _info;
+    private Control? _background;
+    private readonly PortraitRow _portraits;
+    private CharacterModel? _opponent;
     private readonly NConfirmButton _confirm;
     private Button? _sideButton;
     private bool _canReady;
 
-    public LobbyScreen(Node layer, CharacterModel character, Side waiting, string status, Action ready, Action leave)
+    public LobbyScreen(Node layer, Side waiting, string status, Action ready, Action back)
     {
         Root = GameUi.Box(Colors.Black);
         Root.MouseFilter = Control.MouseFilterEnum.Stop;
@@ -30,25 +35,28 @@ internal sealed class LobbyScreen
         Root.ClipContents = true;
         layer.AddChild(Root);
         GameUi.DropFocus();
-        AddArtAndDetails(character);
+        var screen = GameUi.Scene("screens/character_select_screen").Instantiate<Control>();
+        _art = screen.GetNode<Control>("AnimatedBg");
+        _info = screen.GetNode<Control>("InfoPanel");
+        screen.RemoveChild(_art);
+        screen.RemoveChild(_info);
+        screen.Free();
+        Root.AddChild(_art);
+        Root.AddChild(_info);
+        _relicIcon = _info.GetNode<TextureRect>("VBoxContainer/Relic/Icon");
+        _relicOutline = _info.GetNode<TextureRect>("VBoxContainer/Relic/Icon/Outline");
 
         float more = 30 * waiting.Text.Count(c => c == '\n'); // a PC with several addresses lists one to a line
         _list = GameUi.Place(Root, GameUi.Backed(), 20, 24, 440, (waiting.ButtonText != null ? 270 : 186) + more);
-        AddPlayer(40, out var myName, out var myLine, out _, character.IconTexture);
+        AddPlayer(40, out var myName, out _myLine, out _myIcon);
         myName.Text = SteamInvites.Available ? SteamInvites.MyName : "You";
         myName.AddThemeColorOverride("font_color", GameUi.Gold);
-        myLine.Text = character.Title.GetFormattedText();
-        AddPlayer(124, out _opponentName, out _opponentLine, out _opponentFace, null);
+        AddPlayer(124, out _opponentName, out _opponentLine, out _opponentIcon);
         _opponentName.Text = waiting.Name;
         _opponentName.AddThemeColorOverride("font_color", GameUi.Quiet);
         _opponentLine.Text = waiting.Text;
-        _myCheck = GameUi.Place(Root, new TextureRect
-        {
-            Texture = ResourceLoader.Load<Texture2D>("res://images/atlases/compressed.sprites/confirm_button_tick.tres"),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            SelfModulate = GameUi.ReadyGreen,
-            Visible = false,
-        }, 60, 60, 40, 40);
+        _myCheck = AddCheck(60);
+        _opponentCheck = AddCheck(144);
         if (waiting.ButtonText is { } text)
         {
             _sideButton = GameUi.TealButton(text, waiting.Button!);
@@ -66,23 +74,37 @@ internal sealed class LobbyScreen
         GameUi.OnScreen(Root, _seed, 1480, 1030, 400, 30);
         _seed.HorizontalAlignment = HorizontalAlignment.Right;
 
-        _ = new PortraitRow(Root, locked: true);
-        GameUi.AddBackRibbon(Root, leave);
+        _portraits = new PortraitRow(Root, Pick);
+        GameUi.AddBackRibbon(Root, back);
         _confirm = GameUi.ConfirmRibbon(Root, ready);
+        ShowCharacter(PortraitRow.Picked);
+        if (waiting.ButtonText == null) _portraits.FocusForController();
     }
 
-    private void AddArtAndDetails(CharacterModel character)
+    private void Pick(CharacterModel character)
     {
-        var screen = GameUi.Scene("screens/character_select_screen").Instantiate<Control>();
-        var art = screen.GetNode<Control>("AnimatedBg");
-        var info = screen.GetNode<Control>("InfoPanel");
-        screen.RemoveChild(art);
-        screen.RemoveChild(info);
-        screen.Free();
-        Root.AddChild(art);
-        art.AddChild(GameUi.Scene($"screens/char_select/char_select_bg_{character.Id.Entry.ToLowerInvariant()}").Instantiate<Control>());
-        Root.AddChild(info);
+        MatchFlow.Pick(character);
+        ShowCharacter(character);
+    }
 
+    private TextureRect AddCheck(float y) => GameUi.Place(Root, new TextureRect
+    {
+        Texture = ResourceLoader.Load<Texture2D>("res://images/atlases/compressed.sprites/confirm_button_tick.tres"),
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        SelfModulate = GameUi.ReadyGreen,
+        Visible = false,
+    }, 60, y, 40, 40);
+
+    /// <summary>The picked character's art, details and place in the player list.</summary>
+    private void ShowCharacter(CharacterModel character)
+    {
+        _myIcon.Texture = character.IconTexture;
+        _myLine.Text = character.Title.GetFormattedText();
+        _background?.QueueFree();
+        _background = GameUi.Scene($"screens/char_select/char_select_bg_{character.Id.Entry.ToLowerInvariant()}").Instantiate<Control>();
+        _art.AddChild(_background);
+
+        var info = _info;
         var relic = character.StartingRelics[0];
         const string box = "VBoxContainer/";
         GameUi.Label(info, box + "Name").SetTextAutoSize(new LocString("characters", character.CharacterSelectTitle).GetFormattedText());
@@ -91,35 +113,45 @@ internal sealed class LobbyScreen
         GameUi.Rich(info, box + "DescriptionLabel").Text = new LocString("characters", character.CharacterSelectDesc).GetFormattedText();
         GameUi.Rich(info, box + "Relic/Name/RichTextLabel").Text = relic.Title.GetFormattedText();
         GameUi.Rich(info, box + "Relic/Description").Text = relic.DynamicDescription.GetFormattedText();
-        info.GetNode<TextureRect>(box + "Relic/Icon").Texture = relic.Icon;
-        info.GetNode<TextureRect>(box + "Relic/Icon/Outline").Texture = relic.IconOutline;
+        _relicIcon.Texture = relic.Icon;
+        _relicOutline.Texture = relic.IconOutline;
     }
 
-    private void AddPlayer(float y, out Label name, out Label line, out Panel face, Texture2D? icon)
+    private void AddPlayer(float y, out Label name, out Label line, out TextureRect icon)
     {
-        face = GameUi.Place(Root, GameUi.RoundBox(new Color(0, 0, 0, 0.45f), 26), 54, y + 10, 52, 52);
-        if (icon != null)
-            GameUi.Place(face, new TextureRect { Texture = icon, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered }, 2, 2, 48, 48);
+        var face = GameUi.Place(Root, GameUi.RoundBox(new Color(0, 0, 0, 0.45f), 26), 54, y + 10, 52, 52);
+        icon = GameUi.Place(face, new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered }, 2, 2, 48, 48);
         name = GameUi.Place(Root, GameUi.Text("", GameUi.BodySize, centered: false), 122, y + 2, 330, 34);
         line = GameUi.Place(Root, GameUi.Text("", GameUi.SmallSize, centered: false), 122, y + 38, 330, 30);
         name.ClipText = true;
     }
 
-    /// <summary>Every frame once there is a link: who the other player is and whether this player may be ready.</summary>
-    public void Show(string status, string opponent, string opponentLine, bool canReady, bool readied, string? seed)
+    public void ShowSeed(string? seed) => _seed.Text = seed == null ? "" : "Seed " + seed;
+
+    /// <summary>Every frame once there is a link: who the other player is, what they picked and who is ready.</summary>
+    public void Show(string status, string opponent, CharacterModel character, bool ready, bool opponentReady, string? seed)
     {
         if (_status.Text != status) _status.Text = status;
         _opponentName.Text = opponent;
         _opponentName.AddThemeColorOverride("font_color", GameUi.Rival);
-        _opponentLine.Text = opponentLine;
-        _myCheck.Visible = readied;
-        _seed.Text = seed == null ? "" : "Seed " + seed;
+        if (_opponent?.Id != character.Id)
+        {
+            _opponent = character;
+            _opponentIcon.Texture = character.IconTexture;
+            _opponentLine.Text = character.Title.GetFormattedText();
+        }
+        _myCheck.Visible = ready;
+        _opponentCheck.Visible = opponentReady;
+        ShowSeed(seed);
+        _portraits.Show(character, ready);
         if (_sideButton != null)
         {
             _sideButton.QueueFree(); // the friend is here
             _sideButton = null;
             _list.Size = new Vector2(440, 186);
+            _portraits.FocusForController();
         }
+        bool canReady = !ready;
         if (canReady != _canReady)
         {
             _canReady = canReady;
