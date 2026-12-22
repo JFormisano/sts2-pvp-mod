@@ -24,8 +24,8 @@ namespace DuelCore.Tests.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Sudden death", "  From turn 15 all damage is doubled. Every 3rd turn from turn 15 both players\r\n " +
-                " lose unblockable HP: 5 on turn 15, 10 on turn 18, 15 on turn 21, and so on.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Sudden death", "  From turn 15 all damage is doubled. Every 3rd turn from turn 15 both players\n  " +
+                "lose unblockable HP: 5 on turn 15, 10 on turn 18, 15 on turn 21, and so on.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         
