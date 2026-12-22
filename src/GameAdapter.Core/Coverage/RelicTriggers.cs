@@ -12,6 +12,7 @@ public static class RelicTriggers
 
     private static bool Turn1(int t) => t == 1;
     private static bool Every(int t) => true;
+    private static bool AfterTurn1(int t) => t > 1;
     private static Effect Self(string power, int n) => new ApplyPower(PowerTarget.Self, power, n);
     private static Effect Foe(string power, int n) => new ApplyPower(PowerTarget.Opponent, power, n);
     private static Effect Block(int n) => new GainBlock(n, Unpowered: true);
@@ -49,8 +50,9 @@ public static class RelicTriggers
         ["MERCURY_HOURGLASS"] = Each(Hit(3)),
         ["SAI"] = Each(Block(7)),
         ["BRIMSTONE"] = Each(Self(Powers.Strength, 2), Foe(Powers.Strength, 1)),
-        ["BOUND_PHYLACTERY"] = Each(new SummonOsty(1)),
-        ["PHYLACTERY_UNBOUND"] = new(Every, t => new Effect[] { new SummonOsty(t == 1 ? 5 : 2) }),
+        // Turn 1's summons are already in the starting Osty (see StartingOsty).
+        ["BOUND_PHYLACTERY"] = new(AfterTurn1, _ => new Effect[] { new SummonOsty(1) }),
+        ["PHYLACTERY_UNBOUND"] = new(AfterTurn1, _ => new Effect[] { new SummonOsty(2) }),
         ["MR_STRUGGLES"] = new(Every, t => new[] { Hit(t) }),
         ["STONE_CALENDAR"] = new(t => t == 7, _ => new[] { Hit(52) }, AtTurnEnd: true),
         ["ORICHALCUM"] = End(new BlockIfNone(6)),
@@ -75,6 +77,22 @@ public static class RelicTriggers
 
     /// <summary>Relics whose effect depends on something the game layer reads: a counter, potions held or cards in hand.</summary>
     private static readonly string[] FromGameState = { "LIZARD_TAIL", "PEN_NIB", "GIRYA", "EMBER_TEA", "BELT_BUCKLE", "CLOAK_CLASP", "SCREAMING_FLAGON" };
+
+    /// <summary>
+    /// The HP Osty has on turn 1 of a duel, or null without a relic that summons him. As in any fight of the base game, he
+    /// starts fresh: nothing carries over from the run. Bound Phylactery summons 1 at combat start; Phylactery Unbound
+    /// summons 5 at combat start and 2 more at the start of turn 1.
+    /// </summary>
+    public static int? StartingOsty(IEnumerable<string> relicIds)
+    {
+        int hp = 0;
+        foreach (var id in relicIds)
+        {
+            if (id.Equals("BOUND_PHYLACTERY", StringComparison.OrdinalIgnoreCase)) hp += 1;
+            else if (id.Equals("PHYLACTERY_UNBOUND", StringComparison.OrdinalIgnoreCase)) hp += 7;
+        }
+        return hp > 0 ? hp : null;
+    }
 
     public static bool Covers(string relicId) => ById.ContainsKey(relicId) || FromGameState.Contains(relicId, StringComparer.OrdinalIgnoreCase);
 

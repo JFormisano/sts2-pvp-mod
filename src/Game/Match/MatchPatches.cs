@@ -44,12 +44,6 @@ internal static class FloorEnteredPatch
     }
 }
 
-[HarmonyPatch(typeof(Player), nameof(Player.AfterCombatEnd))]
-internal static class CaptureOstyPatch
-{
-    static void Prefix(Player __instance) { if (MatchFlow.RunActive && !MatchFlow.InDuel) MatchFlow.Current!.CaptureOsty(__instance); }
-}
-
 [HarmonyPatch(typeof(SaveManager), nameof(SaveManager.UpdateProgressAfterCombatWon))]
 internal static class MatchSkipCombatProgress
 {
