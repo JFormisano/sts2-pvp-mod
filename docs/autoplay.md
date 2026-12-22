@@ -30,7 +30,7 @@ Exact cards turn by turn (`ScriptTurn`), checked against the duel state and the 
 | `infused` | orbs published while each of turns 1-3 is planned; run with `-Net -NetScenario infused` to compare the opponent's label |
 | `readout` | screenshots for the power icons and the opponent's list; needs a look by eye, as does mouse targeting |
 
-None of these has been run in the game yet.
+All of these passed in the game on game version 0.111.1, on a test build of this branch merged with the power icons change.
 
 Log lines: `[autoplay] turn N plan: ...`, `[duel] RESOLVED turn=N hp0=.. hp1=.. hash=.. outcome=..` (one per turn), and finally `[autoplay] RESULT scenario=.. pass=true|false outcome=.. turns=.. reason=..`. The game then quits (`STS2PVP_AUTOPLAY_QUIT=0` keeps it open; exit code 0 = pass, 1 = fail). A 240 s watchdog fails a stalled duel (the `timer` scenario's first turn idles 120 s by design, under the watchdog).
 
