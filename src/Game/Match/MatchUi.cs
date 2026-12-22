@@ -81,7 +81,7 @@ internal static class MatchUi
 
     private static void ShowSetup()
     {
-        var box = Modal("PVP Match", "Each player climbs their own run on the same seed. You duel after every act boss.\nThe run is not saved, and leaving it forfeits the match.");
+        var box = Modal("PVP Match", "Each player climbs their own run on the same seed. You duel after every act boss.\nThe run is not saved, and leaving it forfeits the match.\nBuild " + MatchFlow.ModVersion);
         box.AddChild(CharacterRow());
         var seed = Field(_seed, "random"); seed.TextChanged += t => _seed = t;
         box.AddChild(Row("Seed (host)", seed));
@@ -125,7 +125,7 @@ internal static class MatchUi
     /// <summary>A friend's invite, waiting for this player to pick a character and join.</summary>
     public static void ShowInvite(string friend, ulong host)
     {
-        var box = Modal("PVP invite", $"{friend} invited you to a PVP match.\nThe run is not saved, and leaving it forfeits the match.");
+        var box = Modal("PVP invite", $"{friend} invited you to a PVP match.\nThe run is not saved, and leaving it forfeits the match.\nBuild {MatchFlow.ModVersion}");
         box.AddChild(CharacterRow());
         box.AddChild(Buttons(
             MakeButton("Join", () =>

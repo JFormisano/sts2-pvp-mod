@@ -2,6 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <AssemblyName>Sts2Pvp</AssemblyName>
+    <!-- The front of the build id; see BuildInfo. -->
+    <Version>0.4.0</Version>
     <RootNamespace>Sts2Pvp</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
