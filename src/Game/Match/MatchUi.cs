@@ -19,7 +19,8 @@ internal static class MatchUi
 {
     private static CanvasLayer? _layer;
     private static Label? _hud, _notice;
-    private static Control? _noticeBack;
+    private static Control? _noticeBack, _noticeAt;
+    private static DuelSign? _sign;
     private static Popup? _popup;
     private static LobbyScreen? _lobby;
     private static Func<string>? _liveText;
@@ -39,12 +40,14 @@ internal static class MatchUi
 
         var notice = GameUi.Full();
         _noticeBack = notice; notice.Visible = false;
-        GameUi.OnScreen(notice, GameUi.Backed(), 510, 120, 900, 76);
+        _noticeAt = GameUi.Full(); // moved down while the duel sign is up
+        notice.AddChild(_noticeAt);
+        GameUi.OnScreen(_noticeAt, GameUi.Backed(), 510, 120, 900, 76);
         _notice = GameUi.Text("", GameUi.BodySize);
         _notice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _notice.VerticalAlignment = VerticalAlignment.Center;
         _notice.CustomMinimumSize = new Vector2(860, 0);
-        GameUi.OnScreen(notice, _notice, 530, 120, 860, 76);
+        GameUi.OnScreen(_noticeAt, _notice, 530, 120, 860, 76);
         _layer.AddChild(notice);
         ((SceneTree)Engine.GetMainLoop()).Root.CallDeferred(Node.MethodName.AddChild, _layer);
         return _layer;
@@ -253,6 +256,7 @@ internal static class MatchUi
             _ => "The match did not start.",
         };
         _hud!.Visible = false;
+        ShowSign(null, false);
         CloseModal();
         _popup = new Popup(Layer(), title, why, red: new("Main menu", () => { CloseModal(); toMenu(); }));
     }
@@ -280,8 +284,25 @@ internal static class MatchUi
         if (!MatchFlow.RunActive) RefreshLobby(f);
         if (_popup != null && _liveText != null) _popup.SetBody(_liveText());
         if (_noticeBack!.Visible && Time.GetTicksMsec() > _noticeUntil) _noticeBack.Visible = false;
-        _hud!.Visible = MatchFlow.RunActive && _popup == null && f.Match.Phase != MatchPhase.Over;
-        if (_hud.Visible) _hud.Text = f.Match.Phase == MatchPhase.Dueling && f.Match.Duel is { } d ? DuelLine(d) : Opponent(f.Match);
+        bool shown = MatchFlow.RunActive && _popup == null && f.Match.Phase != MatchPhase.Over;
+        var duel = f.Match.Phase == MatchPhase.Dueling ? f.Match.Duel : null;
+        _hud!.Visible = shown && duel == null;
+        if (_hud.Visible) _hud.Text = Opponent(f.Match);
+        ShowSign(duel, shown && duel != null);
+    }
+
+    private static void ShowSign(NetDuelSession? duel, bool shown)
+    {
+        if (shown && (_sign == null || !GodotObject.IsInstanceValid(_sign.Root)))
+        {
+            _sign = new DuelSign();
+            _layer!.AddChild(_sign.Root);
+            _layer.MoveChild(_sign.Root, 0); // popups and notices go over it
+        }
+        if (_sign == null || !GodotObject.IsInstanceValid(_sign.Root)) return;
+        _sign.Root.Visible = shown && !DuelSign.Covered;
+        _noticeAt!.OffsetTop = _noticeAt.OffsetBottom = _sign.Root.Visible ? 110 : 0; // clear of the sign
+        if (shown) _sign.Show(DuelSignText.For(duel!, duel!.IsTiebreaker, duel.Rules, duel.TurnTime));
     }
 
     private static void RefreshLobby(MatchFlow f)
@@ -298,13 +319,6 @@ internal static class MatchUi
             : $"Connected to {other}. Confirm when you're ready.";
         _lobby!.Show(status, f.FriendName ?? "Opponent", "", f.Match.CanReady && !f.Readied, f.Readied, f.Match.Seed);
     }
-
-    private static string DuelLine(NetDuelSession d) => (d.IsTiebreaker ? "Tiebreaker" : $"Duel turn {d.Turn}") + d.Phase switch
-    {
-        AdapterPhase.Planning => $": {(int)Math.Ceiling(d.TimeRemaining.TotalSeconds)} s left",
-        AdapterPhase.WaitingForOpponent or AdapterPhase.NotStarted => ": waiting for your opponent",
-        _ => "",
-    };
 
     private static string Opponent(IMatchSession m)
     {
@@ -354,6 +368,7 @@ internal static class MatchUi
     {
         CloseModal();
         if (_hud != null) _hud.Visible = false;
+        if (_layer != null && GodotObject.IsInstanceValid(_layer)) ShowSign(null, false);
         if (_noticeBack != null) _noticeBack.Visible = false;
     }
 }
