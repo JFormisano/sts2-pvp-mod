@@ -176,4 +176,24 @@ public class ReadoutTests
         s.AddPlay(new Play("Bash", new Damage(8))); s.EndPlanning(); s.ConfirmHandoff();
         Assert.Equal(new[] { "Strike" }, Labels(s)); // player 1 still sees only last turn's card
     }
+
+    [Fact]
+    public void A_bot_duels_player_sees_the_bots_plays_while_the_turn_resolves()
+    {
+        IAdapterSession s = new HotSeatSession(new Fighter(50), new Fighter(50));
+        s.Start();
+        s.AddPlay(Strike); s.EndPlanning(); s.ConfirmHandoff();
+        s.AddPlay(Potion); s.EndPlanning();
+        Assert.Equal(AdapterPhase.TurnResolved, s.Phase);
+        Assert.Equal("FIRE_POTION", Assert.Single(s.LastPlayedAgainst(0)!).Label);
+    }
+
+    [Fact]
+    public void A_game_icon_only_replaces_the_duel_icon_when_its_number_matches()
+    {
+        var f = new Fighter(50);
+        f.Set(Powers.Strength, 2); f.Set(Powers.Thorns, 6); f.Set(Powers.Plating, 4);
+        var game = new Dictionary<string, int> { [Powers.Strength] = 2, [Powers.Thorns] = 3 };
+        Assert.Equal(new[] { (Powers.Plating, 4), (Powers.Thorns, 6) }, DuelReadout.NeedingIcon(f, n => game.TryGetValue(n, out var a) ? a : null));
+    }
 }

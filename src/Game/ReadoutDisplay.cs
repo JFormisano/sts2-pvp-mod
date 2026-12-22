@@ -29,7 +29,7 @@ internal static class ReadoutDisplay
             var (self, opp) = preview != null ? (preview.Self, preview.Opponent) : (s.State[DuelBridge.Me], s.State[1 - DuelBridge.Me]);
             Mine.Show(DuelBridge.Local!, self);
             Theirs.Show(DuelBridge.Opponent!, opp);
-            ShowPlayed(s.OpponentLastPlayed);
+            ShowPlayed(s.LastPlayedAgainst(DuelBridge.Me));
         }
         catch (Exception e) { ModEntry.Log.Error("[duel] readout: " + e.Message); }
     }
@@ -74,8 +74,8 @@ internal static class ReadoutDisplay
         public void Show(Creature creature, Fighter f)
         {
             // Powers the creature really has (StateSync's, or one the game applied itself) already have an icon.
-            var real = creature.Powers.Select(p => Key(p.Id.Entry)).ToHashSet();
-            var powers = DuelReadout.ShownPowers(f).Where(p => !real.Contains(Key(p.Power))).ToList();
+            var real = creature.Powers.GroupBy(p => Key(p.Id.Entry)).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+            var powers = DuelReadout.NeedingIcon(f, name => real.TryGetValue(Key(name), out var amount) ? amount : null);
             var text = string.Join(",", powers.Select(p => $"{p.Power} {p.Amount}"));
             bool alive = _row != null && GodotObject.IsInstanceValid(_row);
             if (text == _shown && (text.Length == 0 || alive)) return;
@@ -95,7 +95,7 @@ internal static class ReadoutDisplay
         private static Control Chip(string power, int amount)
         {
             var (icon, title) = Look(power);
-            var chip = new HBoxContainer { TooltipText = $"{title} {amount}", MouseFilter = Control.MouseFilterEnum.Stop };
+            var chip = new HBoxContainer { TooltipText = $"{title} {amount} (duel total)", MouseFilter = Control.MouseFilterEnum.Stop };
             if (icon != null)
                 chip.AddChild(new TextureRect
                 {

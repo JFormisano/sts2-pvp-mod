@@ -17,6 +17,14 @@ public static class DuelReadout
             .Select(p => (p.Key, p.Key == Powers.PenNib ? p.Value - 1 : p.Value))
             .ToList();
 
+    /// <summary>
+    /// The shown powers that need their own icon: all but those the game already shows with the same number. A relic can give the
+    /// creature a real power (Bronze Scales, Gorget) that falls behind the duel's total.
+    /// </summary>
+    /// <param name="gameShows">The amount on the game's own icon, by duel power name; null if the creature has no such power.</param>
+    public static IReadOnlyList<(string Power, int Amount)> NeedingIcon(Fighter f, Func<string, int?> gameShows) =>
+        ShownPowers(f).Where(p => gameShows(p.Power) != p.Amount).ToList();
+
     /// <summary>The cards and potions among a turn's plays, in play order. Relics, orbs and other triggers are not things the player played.</summary>
     public static IReadOnlyList<Play> Played(IEnumerable<Play> plays) =>
         plays.Where(p => !p.TurnStart && !p.TurnEnd && !p.Has(PlayTraits.Trigger)).ToList();

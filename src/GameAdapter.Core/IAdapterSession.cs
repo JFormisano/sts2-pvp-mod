@@ -51,6 +51,11 @@ public interface IAdapterSession
     /// or null before the first one. Never the turn being planned: plays stay hidden until both players have ended it.
     /// </summary>
     IReadOnlyList<Play>? OpponentLastPlayed => null;
+    /// <summary>
+    /// <see cref="OpponentLastPlayed"/> for a screen that always belongs to <paramref name="viewer"/>. A bot duel needs it: its hot-seat
+    /// session leaves the bot as the active player while a turn resolves.
+    /// </summary>
+    IReadOnlyList<Play>? LastPlayedAgainst(int viewer) => OpponentLastPlayed;
 
     void Start();
     void AddPlay(Play play);

@@ -14,7 +14,8 @@ public sealed class HotSeatSession : IAdapterSession
 
     public AdapterPhase Phase { get; private set; } = AdapterPhase.NotStarted;
     private readonly IReadOnlyList<Play>?[] _lastPlayed = new IReadOnlyList<Play>?[2];
-    public IReadOnlyList<Play>? OpponentLastPlayed => _lastPlayed[1 - ActivePlayer];
+    public IReadOnlyList<Play>? OpponentLastPlayed => LastPlayedAgainst(ActivePlayer);
+    public IReadOnlyList<Play>? LastPlayedAgainst(int viewer) => _lastPlayed[1 - viewer];
     public int ActivePlayer { get; private set; }
     public int Turn => _duel.State.Turn;
     public DuelState State => _duel.State;

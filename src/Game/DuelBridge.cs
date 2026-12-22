@@ -215,6 +215,7 @@ public static class DuelBridge
         // The combat must already be ending when a fighter is shown at 0 HP.
         if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
         await StateSync.ApplyTruthAsync(s.State);
+        ReadoutDisplay.Update(s); // the frame hook stops once the duel is over, so the last turn is shown from here
         return true;
     }
 
@@ -269,6 +270,7 @@ public static class DuelBridge
         if (Tiebreaker.Active && !wasTiebreaker) await Tiebreaker.DealWholeDeckAsync(Local!.Player!);
         if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
         await StateSync.ApplyTruthAsync(s.State);
+        if (s.Phase == AdapterPhase.Over) ReadoutDisplay.Update(s); // a turn-start death
         Log($"turn {s.Turn} planning (phase {s.Phase})");
         if (s.Phase == AdapterPhase.Planning && Local?.Player != null)
         {
