@@ -48,6 +48,9 @@ namespace Sts2Pvp.DuelCore
     /// </summary>
     public enum DamageRider { None, Doom, Block }
 
+    /// <summary>What a card pays its player outside the duel when its own hit is the one that kills (the game's "Fatal").</summary>
+    public enum KillReward { None, MaxHp, Gold, CardReward }
+
     /// <summary>Damage to the opponent (step 3, in play order). See docs/duelcore-api.md for the damage formula.</summary>
     public sealed record Damage(
         int Base,
@@ -58,7 +61,9 @@ namespace Sts2Pvp.DuelCore
         int StrengthMultiplier = 1,
         // Relic damage: ignores Strength, Weak, Vulnerable, Vigor and Thorns.
         bool Unpowered = false,
-        DamageRider Then = DamageRider.None) : Effect
+        DamageRider Then = DamageRider.None,
+        KillReward OnKill = KillReward.None,
+        int OnKillAmount = 0) : Effect
     {
         public override Timing Timing => Timing.Later;
         public override Phase Phase => Phase.Chain;

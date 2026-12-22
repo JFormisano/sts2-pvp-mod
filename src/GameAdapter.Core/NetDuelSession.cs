@@ -153,18 +153,26 @@ public sealed class NetDuelSession : IAdapterSession
     private void BeginTiebreaker()
     {
         // One more turn on the same link: the network turn number carries on, the duel state starts over at max HP.
-        _tiebreak = new DuelState(Fresh(_start0), Fresh(_start1)) { Turn = 1 };
+        _tiebreak = new DuelState(Fresh(Start(0)), Fresh(Start(1))) { Turn = 1 };
         _plays.Clear();
         _net.StartTurn(_net.CurrentTurn + 1);
         _preview = new OpponentPreview(_tiebreak, _me, _duel.Rules);
         SetPhase(AdapterPhase.Planning);
     }
 
+    /// <summary>A side as it entered the duel, with any max HP a kill has earned since (both died, so there is a tiebreaker).</summary>
+    private Fighter Start(int player)
+    {
+        var f = (player == 0 ? _start0 : _start1).Clone();
+        f.MaxHp = _duel.State[player].MaxHp;
+        return f;
+    }
+
     private static Fighter Fresh(Fighter f) => new(f.MaxHp, f.OstyHp);
 
     private TurnResult ResolveTiebreaker(IReadOnlyList<Play> plays0, IReadOnlyList<Play> plays1)
     {
-        var r = Duel.RunTiebreaker(_start0, _start1, plays0, plays1, _duel.Rules);
+        var r = Duel.RunTiebreaker(Start(0), Start(1), plays0, plays1, _duel.Rules);
         var s = _tiebreak!;
         s[0].Hp = r.Hp0; s[1].Hp = r.Hp1; s.Outcome = r.Outcome;
         return new TurnResult(r.Events, r.Outcome, s.ComputeHash());

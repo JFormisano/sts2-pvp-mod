@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Debug;
 using MegaCrit.Sts2.Core.Entities.Multiplayer;
@@ -18,6 +19,7 @@ using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Unlocks;
+using Sts2Pvp.DuelCore;
 using Sts2Pvp.GameAdapter;
 using Sts2Pvp.NetLink;
 using Sts2Pvp.NetLink.Transport;
@@ -323,8 +325,11 @@ internal sealed class MatchFlow
 
         await Task.Delay(1000); // let the last turn be seen
         if (_closed) return;
+        var kills = DuelBridge.KillRewards.ToList();
         await RestoreRunAsync(room, player, hp, maxHp, gold, relics);
         if (_closed) return;
+        // Feed, Hand of Greed: paid after the restore, or it would undo them. The Act 3 duel ends the match, so nothing is left to pay.
+        if (Match.Phase == MatchPhase.DuelFinished) await PayKillsAsync(player, kills);
 
         if (Match.Phase == MatchPhase.DuelFinished)
         {
@@ -335,7 +340,11 @@ internal sealed class MatchFlow
             MatchUi.CloseModal();
             Match.Continue();
         }
-        if (_rewardPending && Match.Phase == MatchPhase.InRun) { _rewardPending = false; await OfferEliteRewardAsync(player); }
+        if (Match.Phase != MatchPhase.InRun) return;
+        bool elite = _rewardPending;
+        _rewardPending = false;
+        int hunts = kills.Count(k => k.Kind == KillReward.CardReward);
+        if (elite || hunts > 0) await OfferRewardsAsync(player, elite, hunts);
     }
 
     // These count combats or act on the run itself when a fight ends; a duel is not one of the run's fights.
@@ -370,19 +379,37 @@ internal sealed class MatchFlow
     private static string Describe(Player p) =>
         $"HP {p.Creature.CurrentHp}/{p.Creature.MaxHp}, gold {p.Gold}, deck {p.Deck.Cards.Count}, relics {p.Relics.Count}, potions {p.Potions.Count()}";
 
-    private static async Task OfferEliteRewardAsync(Player player)
+    private static async Task PayKillsAsync(Player player, List<(KillReward Kind, int Amount)> kills)
+    {
+        foreach (var (kind, amount) in kills)
+        {
+            try
+            {
+                if (kind == KillReward.MaxHp) await CreatureCmd.GainMaxHp(player.Creature, amount);
+                else if (kind == KillReward.Gold) await PlayerCmd.GainGold(amount, player);
+                Log($"kill reward: {kind} {amount}, {Describe(player)}");
+            }
+            catch (Exception e) { ModEntry.Log.Error($"[match] kill reward {kind} {amount} failed: {e}"); }
+        }
+    }
+
+    /// <summary>The duel winner's elite reward, and The Hunt's extra card reward for a kill, on one screen.</summary>
+    private static async Task OfferRewardsAsync(Player player, bool elite, int hunts)
     {
         try
         {
-            await new RewardsSet(player).WithCustomRewards(new List<Reward>
+            var rewards = new List<Reward>();
+            if (elite)
             {
-                new GoldReward(35, 45, player), // the game's elite range
-                new RelicReward(player),
-                new CardReward(CardCreationOptions.ForRoom(player, RoomType.Elite), 3, player),
-            }).Offer();
-            Log($"elite reward done: {Describe(player)}");
+                rewards.Add(new GoldReward(35, 45, player)); // the game's elite range
+                rewards.Add(new RelicReward(player));
+            }
+            for (int i = 0; i < (elite ? 1 : 0) + hunts; i++)
+                rewards.Add(new CardReward(CardCreationOptions.ForRoom(player, RoomType.Elite), 3, player));
+            await new RewardsSet(player).WithCustomRewards(rewards).Offer();
+            Log($"duel rewards done (elite {elite}, The Hunt {hunts}): {Describe(player)}");
         }
-        catch (Exception e) { ModEntry.Log.Error("[match] elite reward failed: " + e); }
+        catch (Exception e) { ModEntry.Log.Error("[match] duel rewards failed: " + e); }
     }
 
     private async Task ShowResultAsync(MatchResult r)

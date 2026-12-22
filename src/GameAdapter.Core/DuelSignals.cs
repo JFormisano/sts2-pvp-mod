@@ -11,6 +11,11 @@ public static class DuelSignals
     /// <summary>How many separate times <paramref name="player"/> lost HP, as the base game counts them: one for each hit or loss.</summary>
     public static int HpLosses(IEnumerable<DuelEvent> events, int player) => events.Count(e => e.Player == player && e.Amount > 0
         && e.Kind is EventKind.DamageToHp or EventKind.LoseHp or EventKind.PoisonTick or EventKind.SuddenDeathHpLoss);
+
+    /// <summary>What <paramref name="player"/>'s cards earned by killing (Feed, Hand of Greed, The Hunt), paid to the run after the duel.</summary>
+    public static IEnumerable<(KillReward Kind, int Amount)> KillRewards(TurnResult result, int player) => result.Events
+        .Where(e => e.Kind == EventKind.KillReward && e.Player == player)
+        .Select(e => (Enum.Parse<KillReward>(e.Detail!), e.Amount));
 }
 
 /// <summary>

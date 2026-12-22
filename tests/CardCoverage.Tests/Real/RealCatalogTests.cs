@@ -78,8 +78,8 @@ public class RealCatalogTests
         var actual = effects.Where(e => e.Timing == Timing.Later).Select(e => (e.Timing, e.Phase)).ToList();
         // Sacrifice also kills your Osty (its own table note), which the table has no command for.
         if (id == "SACRIFICE") expected.Add((Timing.Later, Phase.SelfPower));
-        // These fold their follow-up (the second command) into the damage, which pays it out at resolution.
-        if (id is "BLIGHT_STRIKE" or "FISTICUFFS") expected.RemoveAt(1);
+        // These fold their follow-up (the second command) into the damage, which pays it out at resolution or after the duel.
+        if (id is "BLIGHT_STRIKE" or "FISTICUFFS" or "THE_HUNT") expected.RemoveAt(1);
         if (mapped.Warnings.Count == 0) Assert.Equal(expected, actual);
         else Assert.True(actual.Count <= expected.Count);
     }
