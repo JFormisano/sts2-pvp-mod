@@ -156,6 +156,13 @@ public sealed class NetMatchSession : IMatchSession
         }
     }
 
+    public void Abort(string detail)
+    {
+        if (!_net.IsLinkOpen) _net.Pump(); // a link that already closed settles the match first
+        if (Phase == MatchPhase.Over) return;
+        Abandon(Phase is MatchPhase.NotStarted or MatchPhase.Lobby ? MatchEndReason.NotStarted : MatchEndReason.Error, detail);
+    }
+
     public void Tick() => _net.Pump();
 
     public void Dispose()

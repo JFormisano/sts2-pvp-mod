@@ -1,6 +1,6 @@
 # Match flow API (M5, game-free part)
 
-Source: `src/GameAdapter.Core/Match/` (`IMatchSession`, `NetMatchSession`, types). No game dependency. The Harmony hooks are not written yet.
+Source: `src/GameAdapter.Core/Match/` (`IMatchSession`, `NetMatchSession`, types). No game dependency. The game side is `src/Game/Match/` (`MatchFlow` drives the session, `MatchPatches` reports the run, `MatchUi` draws the screens, `Tiebreaker` deals the whole deck). How to launch a match: `docs/m5-verification.md`.
 
 ```csharp
 var net = new NetSession(transport, isHost, new SessionOptions { Seed = seed /* host */, ... });
@@ -14,11 +14,12 @@ match.Start();          // then call match.Tick() every frame
 |---|---|---|
 | Player presses ready (`CanReady`) | `Ready()` | `Lobby` |
 | Entered a floor | `FloorEntered(act, floor)` | `InRun` |
-| Beat the act's last boss | `BossDefeated(act, floor, new DuelLoadout(maxHp, ostyHp), runHp)` | `InRun` |
+| Beat the act's last boss **and took its rewards** | `BossDefeated(act, floor, new DuelLoadout(maxHp, ostyHp), runHp)` | `InRun` |
 | Died in the run | `PlayerDied(act, floor)` | `InRun` |
 | Duel combat is set up | `StartDuel()` | `DuelStarting` |
 | Result screen closed | `Continue()` | `DuelFinished` (or `Over`, to drop the duel) |
 | Player quits | `Forfeit()` | any |
+| The mod or game broke on this side | `Abort(detail)` | any |
 
 Acts are 1, 2, 3 and bosses must be reported in order. Floors must be numbered the same way on both sides and never go backwards.
 A call in the wrong phase throws `InvalidOperationException`. Once the match is `Over`, the run calls above and `Ready` do nothing.
@@ -39,7 +40,7 @@ Phases: `NotStarted, Lobby, InRun, WaitingAtBoss, DuelStarting, Dueling, DuelFin
 
 ## Rules as implemented
 
-* **Duel HP.** Each duel starts at each player's max HP at the time they beat the boss. Both loadouts are exchanged with the "act finished" message. Duel damage is never written to the run.
+* **Duel HP.** Each duel starts at each player's max HP after the boss's rewards, so report the boss once they are taken. Both loadouts are exchanged with the "act finished" message. Duel damage is never written to the run.
 * **Act 1 and 2.** Winner gets `RewardEarned`. A draw gives nothing.
 * **Act 3.** The winner wins the match. On a draw the duel does not end: `Duel.TiebreakerPending` is true, the turn result is shown, and the next `Duel.Continue()` starts one more turn with both at max HP (`Duel.IsTiebreaker`: the game puts the whole deck in hand, with normal energy). More HP wins; equal HP draws the match.
   While the tiebreaker is pending, `Duel.Outcome` is `Ongoing` although `LastResult.Outcome` is `Draw`.
@@ -47,6 +48,7 @@ Phases: `NotStarted, Lobby, InRun, WaitingAtBoss, DuelStarting, Dueling, DuelFin
   A survivor who is behind a dead opponent skips the duel for any act the opponent did not get past; no reward.
 * **Quitting.** `Forfeit()`, or disposing the match while it is running, is a loss for the caller and a win for the opponent (`Forfeit`). Before the match starts it is `Abandoned`.
 * **Lost connection.** A link that drops with nobody quitting, including a game that crashed or hung past the 20 s link timeout, is `Abandoned` with reason `ConnectionLost`: no winner on either side. A result already decided never changes.
+* **Error.** `Abort(detail)` is no winner on both sides: `Error` for the caller, `ConnectionLost` for the opponent. Use it for exceptions, never `Forfeit()`.
 * **Desync.** `Abandoned`, no winner, on both sides.
 
 ## Limits

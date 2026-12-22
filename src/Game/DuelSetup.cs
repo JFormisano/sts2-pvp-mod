@@ -11,9 +11,20 @@ namespace Sts2Pvp.Game;
 
 internal static class DuelSetup
 {
-    public static void Run()
+    /// <summary>A duel between the acts of a full match: <paramref name="match"/> is waiting for its duel to start.</summary>
+    public static void RunMatch(IMatchSession match, bool host)
     {
-        DuelBridge.ResetForNewDuel();
+        PlaceOpponent();
+        DuelBridge.Me = host ? 0 : 1;
+        DuelBridge.Match = match;
+        DuelBridge.Session = match.Duel;
+        if (match.Duel is { } duel) duel.Faulted += m => DuelBridge.Log("FAULT: " + m);
+        match.StartDuel(); // does nothing if the match ended while the room was loading
+    }
+
+    private static void PlaceOpponent()
+    {
+        DuelBridge.ResetForNewDuel(); // both the single duel and every duel of a match come through here
         var state = CombatManager.Instance.DebugOnlyGetState()!;
         var me = state.Players[0].Creature;
         DuelBridge.Local = me;
@@ -34,6 +45,12 @@ internal static class DuelSetup
         }
         DuelBridge.Opponent = opp;
         FrameHook.Install();
+    }
+
+    /// <summary>STS2PVP_DUEL: a single duel in whatever fight was entered.</summary>
+    public static void Run()
+    {
+        PlaceOpponent();
 
         var mode = DuelBridge.ModeSetting!;
         int hp = DuelBridge.DuelMaxHp;
@@ -58,18 +75,28 @@ internal static class DuelSetup
     {
         var port = TcpTransport.DefaultPort;
         ITransport transport = host ? await TcpTransport.AcceptAsync(port) : await TcpTransport.ConnectAsync(address, port);
-        var net = new NetSession(transport, host, new SessionOptions { PlayerName = host ? "Host" : "Client", GameVersion = "0.111.1", ModVersion = "0.2", Seed = "duel" });
-        net.Start();
-        async Task Until(Func<bool> done) { while (!done()) { net.Pump(); await Task.Delay(20); } }
-        await Until(() => net.HandshakeComplete);
-        net.SetReady();
-        await Until(() => net.Phase == SessionPhase.Running);
-        net.FinishAct(1, 16);
-        await Until(() => net.Phase == SessionPhase.DuelStarting);
-        var s = new NetDuelSession(net, 1, new Fighter(hp), new Fighter(hp));
+        var net = new NetSession(transport, host, new SessionOptions { PlayerName = host ? "Host" : "Client", GameVersion = "0.111.1", ModVersion = MatchFlow.ModVersion, Seed = "duel" });
+        var match = new NetMatchSession(net);
+        async Task Until(Func<bool> done)
+        {
+            while (!done())
+            {
+                if (match.Result is { } r) throw new InvalidOperationException($"no duel: {r.Reason} {r.Detail}");
+                match.Tick();
+                await Task.Delay(20);
+            }
+        }
+        match.Start();
+        await Until(() => match.CanReady);
+        match.Ready();
+        await Until(() => match.Phase == MatchPhase.InRun);
+        match.BossDefeated(1, 16, new DuelLoadout(hp), hp); // straight to the act 1 duel
+        await Until(() => match.Phase == MatchPhase.DuelStarting);
+        var s = match.Duel!;
         s.Faulted += m => { DuelBridge.Log("FAULT: " + m); if (Autoplay.Enabled) Autoplay.NoteFault(m); };
+        DuelBridge.Match = match;
         DuelBridge.Session = s;
-        s.Start();
+        match.StartDuel();
         await Until(() => s.Phase != AdapterPhase.NotStarted);
         DuelBridge.Log("network duel connected");
     }

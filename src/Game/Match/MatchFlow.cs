@@ -1,0 +1,400 @@
+using System.Net;
+using System.Net.Sockets;
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Debug;
+using MegaCrit.Sts2.Core.Entities.Multiplayer;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Encounters;
+using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.Screens.Capstones;
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
+using MegaCrit.Sts2.Core.Random;
+using MegaCrit.Sts2.Core.Rewards;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Unlocks;
+using Sts2Pvp.GameAdapter;
+using Sts2Pvp.NetLink;
+using Sts2Pvp.NetLink.Transport;
+
+namespace Sts2Pvp.Game;
+
+/// <summary>
+/// Runs one full match in the game: connect, ready up, climb the same seed, hold at each act boss, duel, reward, final result.
+/// The rules live in <see cref="NetMatchSession"/>; this class only tells it what happened in the run and does what it asks.
+/// Match runs are never saved, and leaving one in any way (menu, abandon, closing the window) forfeits it.
+/// </summary>
+internal sealed class MatchFlow
+{
+    public const string ModVersion = "0.3";
+
+    /// <summary>The match from the moment the link is up until its run is left. Null outside a match.</summary>
+    public static MatchFlow? Current { get; private set; }
+    public static string? Setting => System.Environment.GetEnvironmentVariable("STS2PVP_MATCH");
+    /// <summary>A test switch (boss skip or hands-free play) is on. The version sent to the opponent then differs, so such a copy can only play another one.</summary>
+    public static bool IsTestRun => BossSkip.Enabled || MatchAutoplay.Enabled;
+
+    /// <summary>The match owns the run on screen (not just the lobby).</summary>
+    public static bool RunActive => Current is { _runStarted: true };
+    /// <summary>From entering the duel's combat room until the run is restored.</summary>
+    public static bool InDuel { get; private set; }
+
+    /// <summary>One-shot: true while the duel's combat room is loading.</summary>
+    internal static bool TakeDuelRoom() { bool v = _duelRoomLoading; _duelRoomLoading = false; return v; }
+    private static bool _duelRoomLoading;
+
+    public IMatchSession Match { get; }
+    private readonly CharacterModel _character;
+    private readonly bool _autoReady, _isHost;
+    private bool _runStarted, _closed, _passThrough, _rewardPending, _holding, _bossBeaten;
+    private int _act = 1, _floor = 1;
+    private int? _ostyHp;
+
+    private MatchFlow(IMatchSession match, CharacterModel character, bool isHost, bool autoReady)
+    {
+        _isHost = isHost;
+        Match = match; _character = character; _autoReady = autoReady;
+        match.PhaseChanged += p => Log($"phase {p}");
+        match.MatchStarted += seed => { Log($"seed {seed}"); _ = StartRunAsync(seed); };
+        match.OpponentProgressChanged += p => Log($"opponent act {p.Act} floor {p.Floor} dead={p.Dead} actFinished={p.ActFinished}");
+        match.DuelReady += i =>
+        {
+            Log($"duel ready: act {i.Act} final={i.IsFinal} max HP {i.Local.MaxHp} (Osty {i.Local.OstyHp?.ToString() ?? "none"}) vs {i.Opponent.MaxHp} (Osty {i.Opponent.OstyHp?.ToString() ?? "none"})");
+        };
+        match.DuelFinished += r => Log($"duel result: act {r.Act} Verdict={r.Verdict} final={r.IsFinal} tiebreaker={r.WasTiebreaker} reward={r.RewardEarned}");
+        match.RewardEarned += act => { Log($"RewardEarned act {act}"); _rewardPending = true; };
+        match.OpponentUnresponsive += t => { Log($"opponent unresponsive on turn {t}"); MatchUi.Notice("Your opponent has not ended their turn. The match goes on: you can keep waiting or quit."); };
+        match.MatchEnded += r => { Log($"match over: Verdict={r.Verdict} Reason={r.Reason} Detail={r.Detail ?? "none"}"); _ = ShowResultAsync(r); };
+    }
+
+    public static void Log(string m) { ModEntry.Log.Info("[match] " + m); TestLog.Write("[match] " + m); }
+
+    // ---------------------------------------------------------------- lobby
+
+    private static CancellationTokenSource? _connecting;
+    public static bool Busy => Current != null || _connecting != null;
+
+    /// <param name="address">Null to host, else the host's address.</param>
+    public static async Task ConnectAsync(string? address, CharacterModel character, string? seed = null, bool autoReady = false)
+    {
+        if (Busy) return;
+        FrameHook.Install();
+        bool host = address == null;
+        var cts = _connecting = new CancellationTokenSource();
+        try
+        {
+            Log(host ? $"hosting on port {TcpTransport.DefaultPort}" : "joining");
+            ITransport transport = host
+                ? await TcpTransport.AcceptAsync(TcpTransport.DefaultPort, cts.Token)
+                : await TcpTransport.ConnectAsync(address!, TcpTransport.DefaultPort, cts.Token);
+            if (cts.IsCancellationRequested) { transport.Close(); return; }
+            var net = new NetSession(transport, host, new SessionOptions
+            {
+                PlayerName = host ? "Host" : "Client",
+                GameVersion = ReleaseInfoManager.Instance.ReleaseInfo?.Version ?? "unknown",
+                ModVersion = IsTestRun ? ModVersion + "-test" : ModVersion,
+                Seed = host ? SeedHelper.CanonicalizeSeed(string.IsNullOrWhiteSpace(seed) ? SeedHelper.GetRandomSeed() : seed) : "",
+            });
+            Current = new MatchFlow(new NetMatchSession(net), character, host, autoReady);
+            Log($"connected as {(host ? "host" : "client")}, playing {character.Id.Entry}");
+            Current.Match.Start();
+        }
+        catch (OperationCanceledException) { Log("connecting cancelled"); }
+        catch (Exception e)
+        {
+            Log("connecting failed: " + e.Message);
+            MatchUi.ShowLobbyError(host ? "Could not host: " + e.Message : "Could not reach the host: " + e.Message);
+        }
+        finally { _connecting = null; cts.Dispose(); }
+    }
+
+    public static void CancelLobby()
+    {
+        _connecting?.Cancel();
+        if (Current is { _runStarted: false }) Close();
+    }
+
+    public static IEnumerable<string> LocalAddresses()
+    {
+        try { return Dns.GetHostAddresses(Dns.GetHostName()).Where(a => a.AddressFamily == AddressFamily.InterNetwork).Select(a => a.ToString()).ToList(); }
+        catch (SocketException) { return Array.Empty<string>(); }
+    }
+
+    // ---------------------------------------------------------------- per frame
+
+    /// <summary>The only place that pumps the link during a match. Runs on loading screens too.</summary>
+    internal void Tick(double delta)
+    {
+        Try("link", Match.Tick);
+        if (_autoReady && !_readied && Match.CanReady) Try("ready", Ready);
+        try
+        {
+            MatchUi.Refresh(this);
+            if (BossSkip.Enabled) BossSkip.Frame(this);
+            if (MatchAutoplay.Enabled) MatchAutoplay.Frame(this, delta);
+        }
+        catch (Exception e) { ModEntry.Log.Error("[match] frame: " + e); } // display and test code only: the match goes on
+    }
+
+    /// <summary>Between leaving the act boss's rewards and the start of the next act.</summary>
+    internal bool Holding => _holding;
+    /// <summary>The run is on screen and can be played (it exists for a while before that).</summary>
+    internal bool RunLoaded { get; private set; }
+    private bool _readied;
+    public bool Readied => _readied;
+    public void Ready() { if (_readied || !Match.CanReady) return; _readied = true; Log("ready"); Match.Ready(); }
+
+    // ---------------------------------------------------------------- run
+
+    /// <summary>Both games build the run the same way: same seed, same acts, everything unlocked, ascension 0, never saved.</summary>
+    private async Task StartRunAsync(string seed)
+    {
+        _runStarted = true;
+        CombatWonHook.Install();
+        try
+        {
+            MatchUi.CloseModal();
+            var unlocks = UnlockState.all;
+            var acts = ActModel.GetRandomList(new Rng(StringHelper.GetDeterministicHashCode(seed), "act_selection"), unlocks, isMultiplayer: true);
+            var player = Player.CreateForNewRun(_character, unlocks, 1uL);
+            var state = RunState.CreateForNewRun(new[] { player }, acts.Select(a => a.ToMutable()).ToList(), Array.Empty<ModifierModel>(), GameMode.Custom, 0, seed);
+            await NGame.Instance!.Transition.FadeOut(0.8f, _character.CharacterSelectTransitionPath);
+            if (_closed) return;
+            RunManager.Instance.SetUpNewSingleplayer(state, shouldSave: false);
+            RunManager.Instance.CombatReplayWriter.IsEnabled = false;
+            await (Task)AccessTools.Method(typeof(NGame), "StartRun").Invoke(NGame.Instance, new object[] { state })!;
+            RunLoaded = true;
+            Log($"run started: {_character.Id.Entry}, acts {string.Join(", ", state.Acts.Select(a => a.Id.Entry))}");
+        }
+        catch (Exception e) { Fail("starting the run", e); }
+    }
+
+    internal void OnFloorEntered(int act, int floor)
+    {
+        _act = act; _floor = floor;
+        Log($"floor entered: act {act} floor {floor}");
+        Try("floor", () => Match.FloorEntered(act, floor));
+    }
+
+    /// <summary>Just before the game clears the player's pets at the end of a fight.</summary>
+    internal void CaptureOsty(Player p) => _ostyHp = p.IsOstyAlive ? p.Osty!.CurrentHp : null;
+
+    /// <summary>CombatManager.CombatWon. A lost duel combat never raises it.</summary>
+    internal void OnCombatWon(CombatRoom room)
+    {
+        var state = RunManager.Instance.DebugOnlyGetState();
+        if (InDuel || state == null || room.RoomType != RoomType.Boss) return;
+        var second = state.Map.SecondBossMapPoint;
+        if (second != null && state.CurrentMapCoord != second.coord) { Log("first of two bosses beaten"); return; }
+        _bossBeaten = true;
+        Log($"boss beaten: act {_act} floor {_floor} max HP {state.Players[0].Creature.MaxHp}, rewards next");
+    }
+
+    /// <summary>Tell the match once the boss's rewards are taken: max HP gained from them counts in the duel.</summary>
+    private void ReportBoss()
+    {
+        if (!_bossBeaten) return;
+        _bossBeaten = false;
+        var me = RunManager.Instance.DebugOnlyGetState()!.Players[0].Creature;
+        var loadout = new DuelLoadout(me.MaxHp, _ostyHp);
+        Log($"boss defeated: act {_act} floor {_floor} max HP {loadout.MaxHp} run HP {me.CurrentHp} Osty {loadout.OstyHp?.ToString() ?? "none"}");
+        Match.BossDefeated(_act, _floor, loadout, me.CurrentHp);
+    }
+
+    /// <summary>The run ended on the game's side. Returns true if the match handles it (no game over screen).</summary>
+    internal bool OnRunEnded()
+    {
+        if (RunManager.Instance.IsAbandoned) { Log("run abandoned"); Try("forfeit", Match.Forfeit); return true; }
+        if (Match.Phase != MatchPhase.InRun) return Match.Phase != MatchPhase.Over;
+        Log($"died in the run: act {_act} floor {_floor}");
+        Try("death", () => Match.PlayerDied(_act, _floor));
+        if (Match.Phase == MatchPhase.Spectating) MatchUi.ShowSpectating(this);
+        return true;
+    }
+
+    /// <summary>The run is being torn down: main menu, save and quit, or the window closing.</summary>
+    internal static void OnRunCleanUp()
+    {
+        if (!RunActive) return;
+        Log("leaving the run");
+        Close();
+    }
+
+    private static void Close()
+    {
+        var f = Current;
+        if (f == null) return;
+        f._closed = true;
+        f.Try("dispose", f.Match.Dispose); // quitting while the match is running is a forfeit
+        InDuel = false; _duelRoomLoading = false;
+        DuelBridge.ResetDuel();
+        MatchUi.CloseAll();
+        Current = null;
+    }
+
+    // ---------------------------------------------------------------- act end, duel, reward
+
+    /// <summary>Replaces RunManager.EnterNextAct: the next act starts only once the match lets the player go on.</summary>
+    internal bool TryHoldNextAct(ref Task result)
+    {
+        if (_passThrough) return false;
+        result = HoldAtActEndAsync();
+        return true;
+    }
+
+    private async Task HoldAtActEndAsync()
+    {
+        _holding = true;
+        try
+        {
+            ReportBoss();
+            if (Match.Phase == MatchPhase.WaitingAtBoss)
+            {
+                Log("holding at the act end");
+                MatchUi.ShowWaiting(this);
+                while (!_closed && Match.Phase == MatchPhase.WaitingAtBoss) await Task.Delay(50);
+                if (_closed) return;
+                if (Match.Phase != MatchPhase.Over) MatchUi.CloseModal();
+            }
+            if (Match.Phase == MatchPhase.DuelStarting) await PlayDuelAsync();
+            if (_closed || Match.Phase != MatchPhase.InRun) return; // over: the result screen leads back to the menu
+            Log($"entering the next act: {Describe(RunManager.Instance.DebugOnlyGetState()!.Players[0])}");
+            _passThrough = true;
+            try { await RunManager.Instance.EnterNextAct(); }
+            finally { _passThrough = false; }
+        }
+        catch (Exception e) { Fail("act end", e); }
+        finally { _holding = false; }
+    }
+
+    /// <summary>Called while the duel's combat room loads.</summary>
+    internal void SetUpDuel() => DuelSetup.RunMatch(Match, _isHost);
+
+    private async Task PlayDuelAsync()
+    {
+        var run = RunManager.Instance;
+        var state = run.DebugOnlyGetState()!;
+        var player = state.Players[0];
+        var (hp, maxHp, gold) = (player.Creature.CurrentHp, player.Creature.MaxHp, player.Gold);
+        var relics = RelicSnapshot.Take(player.Relics);
+
+        Log($"run before the duel: {Describe(player)}");
+
+        await run.FadeOut();
+        if (_closed) return;
+        NOverlayStack.Instance!.Clear();
+        NCapstoneContainer.Instance!.Close();
+        NMapScreen.Instance!.Close(animateOut: false);
+        run.ActionExecutor.Pause();
+        run.CombatStateSynchronizer.StartSync();
+        await run.CombatStateSynchronizer.WaitForSync();
+        if (_closed) return;
+        InDuel = true;
+        _duelRoomLoading = true;
+        var room = new CombatRoom(ModelDb.Encounter<BowlbugsWeak>().ToMutable(), state); // its enemies are swapped for the opponent
+        await run.EnterRoom(room);
+        await run.FadeIn();
+
+        while (!_closed && !DuelBridge.Aborted
+               && !(Match.Phase is MatchPhase.DuelFinished or MatchPhase.Over && !CombatManager.Instance.IsInProgress))
+            await Task.Delay(50);
+        if (_closed || Match.Phase != MatchPhase.DuelFinished) return; // the match is over: nothing to go back to
+
+        await Task.Delay(1000); // let the last turn be seen
+        if (_closed) return;
+        await RestoreRunAsync(room, player, hp, maxHp, gold, relics);
+        if (_closed) return;
+
+        if (Match.Phase == MatchPhase.DuelFinished)
+        {
+            bool closed = false;
+            MatchUi.ShowDuelResult(this, Match.LastDuel!, () => closed = true);
+            while (!_closed && !closed && Match.Phase == MatchPhase.DuelFinished) await Task.Delay(50);
+            if (_closed || Match.Phase != MatchPhase.DuelFinished) return;
+            MatchUi.CloseModal();
+            Match.Continue();
+        }
+        if (_rewardPending && Match.Phase == MatchPhase.InRun) { _rewardPending = false; await OfferEliteRewardAsync(player); }
+    }
+
+    // These count combats or act on the run itself when a fight ends; a duel is not one of the run's fights.
+    private static readonly HashSet<string> RunCountingRelics = new()
+    { "ChosenCheese", "FishingRod", "ToyBox", "PaelsTooth", "PumpkinCandle", "WongosMysteryTicket" };
+
+    /// <summary>Take the duel's traces off the run. Potions used in the duel stay used.</summary>
+    private static async Task RestoreRunAsync(CombatRoom room, Player player, int hp, int maxHp, int gold, List<RelicSnapshot> relics)
+    {
+        RunManager.Instance.ActionExecutor.Unpause();
+        RunManager.Instance.ActionQueueSynchronizer.SetCombatState(ActionSynchronizerCombatState.NotInCombat);
+        player.AfterCombatEnd();
+        foreach (var relic in player.Relics.Where(r => !RunCountingRelics.Contains(r.GetType().Name)).ToList())
+        {
+            try { await relic.AfterCombatEnd(room); }
+            catch (Exception e) { ModEntry.Log.Error($"[match] resetting {relic.Id.Entry} failed: {e}"); }
+        }
+        foreach (var relic in relics)
+        {
+            try { relic.Restore(); }
+            catch (Exception e) { ModEntry.Log.Error($"[match] restoring {relic} failed: {e}"); }
+        }
+        Log("relics restored: " + string.Join(" ", relics));
+        player.Creature.SetMaxHpInternal(maxHp);
+        player.Creature.SetCurrentHpInternal(hp);
+        player.Gold = gold;
+        DuelBridge.ResetDuel();
+        InDuel = false;
+        Log($"run restored: {Describe(player)}");
+    }
+
+    private static string Describe(Player p) =>
+        $"HP {p.Creature.CurrentHp}/{p.Creature.MaxHp}, gold {p.Gold}, deck {p.Deck.Cards.Count}, relics {p.Relics.Count}, potions {p.Potions.Count()}";
+
+    private static async Task OfferEliteRewardAsync(Player player)
+    {
+        try
+        {
+            await new RewardsSet(player).WithCustomRewards(new List<Reward>
+            {
+                new GoldReward(35, 45, player), // the game's elite range
+                new RelicReward(player),
+                new CardReward(CardCreationOptions.ForRoom(player, RoomType.Elite), 3, player),
+            }).Offer();
+            Log($"elite reward done: {Describe(player)}");
+        }
+        catch (Exception e) { ModEntry.Log.Error("[match] elite reward failed: " + e); }
+    }
+
+    private async Task ShowResultAsync(MatchResult r)
+    {
+        if (r.Reason is MatchEndReason.FinalDuel or MatchEndReason.Tiebreaker) await Task.Delay(1500); // let the last turn be seen
+        if (_closed) return;
+        if (_runStarted) MatchUi.ShowMatchResult(r, () => _ = LeaveAsync());
+        else { Close(); MatchUi.ShowLobbyError("The match did not start: " + (r.Detail ?? r.Reason.ToString())); }
+    }
+
+    private async Task LeaveAsync()
+    {
+        await NGame.Instance!.ReturnToMainMenuAfterRun(); // cleans up the run, which closes the match
+        if (Current == this) Close();                     // unless the run never got that far
+    }
+
+    private void Try(string what, Action a)
+    {
+        try { a(); }
+        catch (Exception e) { Fail(what, e); }
+    }
+
+    /// <summary>The mod broke, which is nobody's fault: no result for both players, as with a crash.</summary>
+    internal void Fail(string what, Exception e)
+    {
+        ModEntry.Log.Error($"[match] {what} failed: {e}");
+        TestLog.Write($"[match] ERROR {what}: {e.Message}");
+        try { Match.Abort($"{what} failed: {e.Message}"); }
+        catch (Exception e2) { ModEntry.Log.Error("[match] aborting failed: " + e2); }
+    }
+}
