@@ -26,9 +26,9 @@ namespace GameAdapter.Tests.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Hidden planning on one screen", "  Two players share one keyboard. Each plans in turn and the other must not see\n " +
-                " their hand or their plays. Resolution only starts once both have ended their tu" +
-                "rn.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Hidden planning on one screen", ("  Two players share one keyboard. Each plans in turn and the other must not see\r\n" +
+                "  their hand or their plays. Resolution only starts once both have ended their t" +
+                "urn."), global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         
@@ -89,8 +89,8 @@ namespace GameAdapter.Tests.Features
 #line 5
   #line hidden
 #line 6
-    await testRunner.GivenAsync("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
-                    "x HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+    await testRunner.GivenAsync(("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
+                    "x HP"), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
         }
         

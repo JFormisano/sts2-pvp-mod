@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.ValueProps;
 using Sts2Pvp.DuelCore;
@@ -95,9 +96,17 @@ internal static class RecordPowerPatch
     static MethodBase TargetMethod() => AccessTools.Method(typeof(PowerCmd), nameof(PowerCmd.Apply),
         new[] { typeof(PlayerChoiceContext), typeof(PowerModel), typeof(Creature), typeof(decimal), typeof(Creature), typeof(CardModel), typeof(bool) });
 
-    static bool Prefix(PowerModel power, Creature target, decimal amount, CardModel? cardSource, ref Task __result)
+    static bool Prefix(PlayerChoiceContext choiceContext, PowerModel power, Creature target, decimal amount, Creature? applier, CardModel? cardSource, ref Task __result)
     {
         if (!DuelBridge.IsRecordingFor(cardSource)) return true;
+        // Vulnerable we put on the opponent never reaches their stand-in, so Vicious would not see it: draw here.
+        if (target == DuelBridge.Opponent && power is VulnerablePower && amount > 0 && applier == DuelBridge.Local
+            && DuelBridge.Local?.Player?.Creature.GetPower<ViciousPower>() is { } vicious)
+        {
+            DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: CommandTarget.Opponent, PowerId: power.Id.Entry));
+            __result = CardPileCmd.Draw(choiceContext, vicious.Amount, DuelBridge.Local.Player);
+            return false;
+        }
         // Own hand/energy/deck powers (EnergyNextTurn, RetainHand...) are "now": let the game apply them.
         if (target == DuelBridge.Local && CommandMapper.IsPassThroughPower(power.Id.Entry)) return true;
         var who = target == DuelBridge.Local ? CommandTarget.Self : target == DuelBridge.Opponent ? CommandTarget.Opponent : (CommandTarget?)null;
@@ -284,7 +293,18 @@ internal static class OrbTurnStartPatch
 {
     static void Prefix(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue __instance, out DuelBridge.RecordFrame? __state) =>
         __state = OrbScope.IsLocal(__instance) ? DuelBridge.Begin(orbTurnEnd: false) : null;
-    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result) { if (__state != null) __result = Recorder.Finish(__state, __result); }
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
+    {
+        if (__state != null) __result = Publish(Recorder.Finish(__state, __result));
+    }
+
+    // The opponent sees the orbs we hold once every start-of-turn channel is done (this is the last step of the turn start);
+    // later changes stay hidden until the turn resolves.
+    private static async Task Publish(Task passives)
+    {
+        await passives;
+        if (DuelBridge.Active) DuelBridge.PublishMyOrbs(DuelBridge.Session!);
+    }
 }
 
 internal static class OrbScope

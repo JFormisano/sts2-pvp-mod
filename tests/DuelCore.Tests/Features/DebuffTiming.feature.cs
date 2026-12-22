@@ -24,8 +24,8 @@ namespace DuelCore.Tests.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Debuff timing inside a turn", "  A debuff you apply boosts only your own later hits this turn.\n  A debuff your o" +
-                "pponent applies on you counts from next turn.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Debuff timing inside a turn", "  A debuff you apply boosts only your own later hits this turn.\r\n  A debuff your " +
+                "opponent applies on you counts from next turn.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         

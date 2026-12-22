@@ -33,6 +33,9 @@ public static class DuelBridge
     /// <summary>Network duels: completes once the handshake is done and the duel session is running. Turn 1 waits for it.</summary>
     public static Task? Connecting { get; internal set; }
 
+    /// <summary>HP was lost in a turn resolved since our last turn started (Emotion Chip).</summary>
+    public static bool LostHpLastTurn { get; private set; }
+
     /// <summary>The duel turn whose start-of-turn work (draw, relic plays, state sync) is finished; test drivers wait for it.</summary>
     public static int ReadyTurn { get; internal set; }
 
@@ -68,7 +71,7 @@ public static class DuelBridge
     internal static void ResetForNewDuel()
     {
         Open.Clear(); Started.Clear(); Pending.Clear();
-        _endIssuedTurn = 0; ReadyTurn = 0;
+        _endIssuedTurn = 0; ReadyTurn = 0; LostHpLastTurn = false;
         OrbDisplay.Reset();
     }
 
@@ -210,6 +213,7 @@ public static class DuelBridge
             await Task.Delay(50);
         }
         Log(ResolutionLog.Format(s.State, s.LastResult!));
+        LostHpLastTurn |= DuelSignals.LostHp(s.LastResult!, Me);
         if (Autoplay.Enabled) Autoplay.OnResolved(s.State);
         // The combat must already be ending when a fighter is shown at 0 HP.
         if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
@@ -278,17 +282,16 @@ public static class DuelBridge
                 s.AddPlay(play);
                 Log($"relic {play.Label}");
             }
-            // The opponent sees the orbs we hold now, at the start of the turn; later changes stay hidden until it resolves.
-            PublishMyOrbs(s);
             await StateSync.ApplyPreviewAsync();
         }
         Flush();
+        LostHpLastTurn = false; // the game's turn-start relics have run by now
         ReadyTurn = s.Turn; // after relic plays and the preview sync
         if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
     }
 
     /// <summary>Publishes the orbs held right now as this turn's start-of-turn snapshot (the session keeps only the first per turn).</summary>
-    private static void PublishMyOrbs(IAdapterSession s)
+    internal static void PublishMyOrbs(IAdapterSession s)
     {
         if (Local?.Player == null) return;
         var orbs = Local.Player.PlayerCombatState?.OrbQueue.Orbs.Select(o => o.Id.Entry).ToList() ?? new List<string>();

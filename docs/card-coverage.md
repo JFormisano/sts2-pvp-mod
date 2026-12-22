@@ -33,10 +33,10 @@ Relics (`RelicTriggers`): Anchor, Bag of Marbles, Red Mask, Akabeko, Vajra, Oddl
 Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or NotBuilt (rule known from `docs/data/v0.111.1-rules.json`, not built; the only open state). Computed in `Coverage/Disposition.cs`; last column of coverage-table.md; NotBuilt ids are in [not-built.txt](not-built.txt).
 | Kind | Works | NoDuelEffect | ProposedBan | NotBuilt |
 |---|---|---|---|---|
-| Card | 569 | 17 | 0 | 10 |
+| Card | 579 | 17 | 0 | 0 |
 | Potion | 65 | 0 | 0 | 0 |
-| Relic | 167 | 129 | 0 | 3 |
-| Power | 148 | 89 | 0 | 10 |
+| Relic | 170 | 129 | 0 | 0 |
+| Power | 158 | 89 | 0 | 0 |
 
 "Works" for game-run powers and relics relies on the game layer recording what those hooks issue. None of that is verified in game.
 
@@ -59,8 +59,15 @@ Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or Not
 - Weak, Vulnerable and Frail don't count down between a turn and the extra turn after it; they tick once, after the last extra turn.
 - **Both drink in the same turn:** one extra turn that both play at once, as in the base game. Drunk in different turns, each plays their own alone. Two potions give two extra turns in a row, and drinking during an extra turn gives another.
 
+### Vicious, the orb powers and the orb relics (not yet played in the game)
+The game runs them; `src/Game/DuelCardHooks.cs` records what they do to the board.
+- Vicious: draws at once when your card or potion applies Vulnerable to the opponent.
+- Loop, Coolant, Emotion Chip: a turn-start play. Hailstorm, Consuming Shadow: an end-of-turn play (block protects this turn, damage is last).
+- A channel outside a card (Spinner, Lightning Rod, Infused Core, Trash to Treasure) is a turn-start play, with whatever it evokes. Inside a card (Storm) it joins the card. Thunder and Metronome join whichever play set them off.
+- Emotion Chip: "lost HP last turn" comes from the duel's turn result (blocked hits and hits Osty took don't count).
+
 ### Still not built
-Orbs and what hangs off them (being built in the game layer on a branch from this one); Vicious (needs the game layer to draw when a card applies Vulnerable).
+Nothing in the catalog is NotBuilt.
 
 ### Game layer guards
 - Damage from a relic firing on its own is stopped before it reaches the opponent's stand-in.
