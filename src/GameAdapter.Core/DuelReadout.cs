@@ -30,6 +30,12 @@ public static class DuelReadout
         _ => false,
     };
 
+    /// <summary>
+    /// The game's Red Skull acts as the duel's room loads, on the run's HP: the Strength it gave then, to take back now that
+    /// full HP is shown. The duel gives Red Skull's Strength itself. (The relic counts exactly half HP as low.)
+    /// </summary>
+    public static int RedSkullRunStrength(bool holdsRedSkull, int runHp, int maxHp) => holdsRedSkull && runHp * 2 <= maxHp ? 3 : 0;
+
     private static readonly HashSet<string> DuelPowerNames = new(
         typeof(Powers).GetFields().Where(x => x.IsLiteral).Select(x => (string)x.GetRawConstantValue()!), StringComparer.OrdinalIgnoreCase);
 
