@@ -91,6 +91,8 @@ Time's Up, No Escape, Bully, Rend, Mirage, Mimic, Sacrifice, Protector and Unlea
 ### Amounts from damage dealt
 Blight Strike (Doom) and Fisticuffs (block) give something equal to the damage their attack dealt. The game records that follow-up with amount 0, because the attack is only recorded, so `CommandMapper` drops it and marks the damage (`DamageRider`); the duel pays it at resolution. It is counted as the base game counts it: what block, Osty and HP took. Fisticuffs adds overkill and Blight Strike doesn't, so damage spilling over from a dying Osty counts twice for Fisticuffs. Fisticuffs' block has to be there before either chain, so a dry run of the turn measures it first; it then counts as normal card block (Dexterity, Frail).
 
+Feed, Hand of Greed and The Hunt pay out when their own hit takes the opponent from alive to dead (not Osty, not a later hit, a relic or Doom; a Lizard Tail revive is no kill). Both sides are paid if they kill each other. The match pays after the duel, once HP and gold are restored: max HP, gold, or an extra elite card reward on the winner's reward screen. Feed's max HP also counts in an Act 3 tiebreaker. The Act 3 duel ends the match, so nothing is paid there.
+
 ### Recording in the game
 - Recording is a stack, so a card that plays another card keeps both; plays join in the order they started.
 - Relics the engine models (`RelicTriggers`) are not recorded from the game. The one that fires inside a potion use, Belt Buckle, is replaced there by the duel's own one-turn `BeltBuckle` power, so drinking your last potion counts for block you play afterwards. It gives its 2 Dexterity at most once a turn.

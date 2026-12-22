@@ -62,6 +62,9 @@ public static class DuelBridge
         public bool? OrbTurnEnd { get; init; }
     }
 
+    /// <summary>What our cards earned by killing in this duel, until the match pays it to the run.</summary>
+    internal static readonly List<(KillReward Kind, int Amount)> KillRewards = new();
+
     private static int _endIssuedTurn;
     /// <summary>The game finished its start-of-turn orbs; publish them once the duel is on that turn.</summary>
     internal static bool OrbsToPublish { get; set; }
@@ -74,7 +77,7 @@ public static class DuelBridge
     /// <summary>Clears everything a previous duel left behind (statics): recording stacks, pending plays, the ready and early-end-turn markers.</summary>
     internal static void ResetForNewDuel()
     {
-        Open.Clear(); Started.Clear(); Pending.Clear();
+        Open.Clear(); Started.Clear(); Pending.Clear(); KillRewards.Clear();
         _endIssuedTurn = 0; ReadyTurn = 0; LostHpLastTurn = false; OrbsToPublish = false;
         _losses = new HpLossTracker();
         OrbDisplay.Reset();
@@ -105,7 +108,7 @@ public static class DuelBridge
             var buckle = Local?.Player?.Relics.Any(r => r.Id.Entry == "BELT_BUCKLE") == true;
             if (f.Card is { } card) Commit(card.Id.Entry, string.IsNullOrEmpty(card.Title) ? card.Id.Entry : card.Title, Traits(card),
                 CommandFilters.WithoutBeltBuckleLoss(f.Commands, buckle),
-                Var(card, "CalculationBase"), Var(card, "ExtraDamage") ?? Var(card, "CalculationExtra"));
+                Var(card, "CalculationBase"), Var(card, "ExtraDamage") ?? Var(card, "CalculationExtra"), killAmount: KillAmount(card));
             else if (f.Potion is { } potion)
             {
                 var player = Local?.Player;
@@ -128,6 +131,10 @@ public static class DuelBridge
     private static int? Var(CardModel card, string name) =>
         CommandMapper.IsCalculated(card.Id.Entry) && card.DynamicVars.TryGetValue(name, out var v) ? (int)v.BaseValue : null;
 
+    /// <summary>What a kill with this card pays, with its upgrade.</summary>
+    private static int? KillAmount(CardModel card) =>
+        CommandMapper.KillAmountVar(card.Id.Entry) is { } name && card.DynamicVars.TryGetValue(name, out var v) ? (int)v.BaseValue : null;
+
     private static PlayTraits Traits(CardModel card)
     {
         var traits = PlayTraits.None;
@@ -142,9 +149,9 @@ public static class DuelBridge
         return traits;
     }
 
-    private static void Commit(string id, string label, PlayTraits traits, IReadOnlyList<GameCommand> cmds, int? formulaBase = null, int? formulaPer = null, bool turnEnd = false, bool turnStart = false)
+    private static void Commit(string id, string label, PlayTraits traits, IReadOnlyList<GameCommand> cmds, int? formulaBase = null, int? formulaPer = null, bool turnEnd = false, bool turnStart = false, int? killAmount = null)
     {
-        var mapped = Mapper.Map(new CardInfo(id, label, cmds, turnEnd, traits, formulaBase, formulaPer, turnStart));
+        var mapped = Mapper.Map(new CardInfo(id, label, cmds, turnEnd, traits, formulaBase, formulaPer, turnStart, killAmount));
         foreach (var w in mapped.Warnings)
         {
             Log("mapper: " + w);
@@ -231,6 +238,7 @@ public static class DuelBridge
         }
         Log(ResolutionLog.Format(s.State, s.LastResult!));
         LostHpLastTurn |= DuelSignals.LostHp(s.LastResult!, Me);
+        KillRewards.AddRange(DuelSignals.KillRewards(s.LastResult!, Me)); // before the fight ends, which is when the match reads it
         if (Autoplay.Enabled) Autoplay.OnResolved(s.State);
         // The combat must already be ending when a fighter is shown at 0 HP.
         if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();

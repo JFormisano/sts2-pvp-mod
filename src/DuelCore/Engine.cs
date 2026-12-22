@@ -7,8 +7,8 @@ namespace Sts2Pvp.DuelCore
     public enum EventKind
     {
         TurnStart, BlockCleared, PoisonTick, GainBlock, PowerChanged, LoseHp, Heal, OstySummoned,
-        DamageBlocked, DamageToHp, DamageToOsty, DoomKill, SuddenDeathHpLoss, PowerExpired, Death, DuelEnded
-    }
+        DamageBlocked, DamageToHp, DamageToOsty, DoomKill, SuddenDeathHpLoss, PowerExpired, Death, DuelEnded, KillReward
+        }
 
     /// <summary>One thing that happened during resolution, in order. For animation and for tests.</summary>
     public sealed record DuelEvent(EventKind Kind, int Player, int Amount = 0, string? Detail = null, Phase Phase = Phase.None);
@@ -133,6 +133,10 @@ namespace Sts2Pvp.DuelCore
             if (State.Turn < 1) throw new InvalidOperationException("Call BeginTurn() first.");
             var ev = new List<DuelEvent>();
             ResolveCore(State, Rules, new[] { plays0 ?? Array.Empty<Play>(), plays1 ?? Array.Empty<Play>() }, ev, stopOnDeath: true, endOfTurn: true);
+            // Max HP from a kill is the killer's at once, as in the base game: it counts if a drawn duel goes to the tiebreaker.
+            // Done here and not in ResolveCore, so a planning preview never raises it.
+            foreach (var kill in ev.Where(x => x.Kind == EventKind.KillReward && x.Detail == KillReward.MaxHp.ToString()).ToList())
+                State[kill.Player].MaxHp += kill.Amount;
             return Finish(ev);
         }
 
@@ -385,7 +389,11 @@ namespace Sts2Pvp.DuelCore
                     else if (e is Damage d)
                     {
                         int hurtOsty = s[o].OstyHp ?? 0;
+                        bool wasAlive = !s[o].IsDead;
                         var (dealt, over) = ApplyDamageEffect(s, p, o, d, offense[p], d.Unpowered ? 0 : vigor + extra, d.Unpowered ? 1 : boost, rules, ev, later);
+                        // Only the hit that takes them from alive to dead: not a later one, a relic, Doom or a revived Lizard Tail.
+                        if (d.OnKill != KillReward.None && wasAlive && s[o].IsDead)
+                            ev.Add(new DuelEvent(EventKind.KillReward, p, d.OnKillAmount, d.OnKill.ToString(), Phase.Chain));
                         if (measure != null && d.Then != DamageRider.None)
                             measure[(p, index)] = (measure.TryGetValue((p, index), out var sofar) ? sofar : 0) + dealt
                                 + (d.Then == DamageRider.Block ? over : 0); // Fisticuffs counts overkill too; Blight Strike doesn't

@@ -92,6 +92,18 @@ public sealed class CommandMapper : ICommandMapper
         ["FISTICUFFS"] = DamageRider.Block,
     };
 
+    /// <summary>Cards that pay out if their hit kills, with their v0.111.1 base amounts. The game passes the card's own number.</summary>
+    private static readonly Dictionary<string, (KillReward Kind, int Base)> OnKill = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["FEED"] = (KillReward.MaxHp, 3),
+        ["HAND_OF_GREED"] = (KillReward.Gold, 20),
+        ["THE_HUNT"] = (KillReward.CardReward, 1),
+    };
+
+    /// <summary>The card's own variable holding what a kill pays, or null if it pays nothing or a fixed amount.</summary>
+    public static string? KillAmountVar(string cardId) => !OnKill.TryGetValue(cardId, out var r) ? null
+        : r.Kind == KillReward.MaxHp ? "MaxHp" : r.Kind == KillReward.Gold ? "Gold" : null;
+
     public static bool IsCalculated(string cardId) => Calculated.ContainsKey(cardId);
 
     private static string Normalize(string id)
@@ -173,6 +185,13 @@ public sealed class CommandMapper : ICommandMapper
             // Every attack of the card, so a replayed card pays out twice.
             for (int i = 0; i < effects.Count; i++)
                 if (effects[i] is Damage { Unpowered: false } hit) effects[i] = hit with { Then = rider };
+        }
+        if (OnKill.TryGetValue(card.Id, out var reward))
+        {
+            // The game applies The Hunt's power only after a kill, which it can't see in a duel; the reward replaces it.
+            if (reward.Kind == KillReward.CardReward) warnings.RemoveAll(w => w.Contains("TheHuntPower", StringComparison.OrdinalIgnoreCase));
+            for (int i = 0; i < effects.Count; i++)
+                if (effects[i] is Damage { Unpowered: false } hit) effects[i] = hit with { OnKill = reward.Kind, OnKillAmount = card.KillAmount ?? reward.Base };
         }
         if (calculated)
         {
