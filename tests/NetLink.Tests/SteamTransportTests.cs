@@ -214,6 +214,7 @@ public class SteamTransportTests
     [InlineData("not json")]
     [InlineData("null")]
     [InlineData("{\"t\":\"nonsense\"}")]
+    [InlineData("{}")]
     [InlineData("{\"t\":\"commit\",\"act\":\"one\"}")]
     public async Task Bad_data_from_the_other_side_ends_the_link(string frame)
     {

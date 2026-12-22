@@ -49,6 +49,8 @@ internal sealed class MatchFlow
     private static bool _duelRoomLoading;
 
     public IMatchSession Match { get; }
+    /// <summary>Over Steam, the other account's Steam name, so the player sees who took the invite before readying up. Null over IP.</summary>
+    public string? FriendName { get; private set; }
     private readonly CharacterModel _character;
     private readonly bool _autoReady, _isHost;
     private bool _runStarted, _closed, _passThrough, _rewardPending, _holding, _bossBeaten;
@@ -115,6 +117,7 @@ internal sealed class MatchFlow
                 Seed = host ? SeedHelper.CanonicalizeSeed(string.IsNullOrWhiteSpace(seed) ? SeedHelper.GetRandomSeed() : seed) : "",
             });
             Current = new MatchFlow(new NetMatchSession(net), character, host, autoReady);
+            if (transport is SteamTransport steam) Current.FriendName = SteamInvites.FriendName(steam.Peer);
             Log($"connected as {(host ? "host" : "client")}, playing {character.Id.Entry}");
             Current.Match.Start();
         }

@@ -40,18 +40,26 @@ internal static class SteamInvites
         {
             if (!SteamInvite.TryParse(request.m_rgchConnect, out var host)) return;
             MatchFlow.Log("invite received");
-            _pending = host;
-            ShowPending();
+            Offer(host);
         }
         catch (Exception e) { ModEntry.Log.Error("[match] invite: " + e); }
+    }
+
+    /// <summary>A run is never interrupted for an invite, and none is joined from inside one.</summary>
+    public static bool CanJoinNow => !MatchFlow.RunActive && !RunManager.Instance.IsInProgress && NGame.Instance?.MainMenu != null;
+
+    /// <summary>Show this invite now if the player can take it, else at the next main menu.</summary>
+    public static void Offer(ulong host)
+    {
+        _pending = host;
+        ShowPending();
     }
 
     private static void ShowPending()
     {
         if (_pending == 0 || NGame.Instance == null) return;
         var name = FriendName(_pending);
-        // A run is never interrupted for an invite: it is offered again at the main menu.
-        if (MatchFlow.RunActive || RunManager.Instance.IsInProgress || NGame.Instance.MainMenu == null)
+        if (!CanJoinNow)
         {
             MatchUi.Notice($"{name} invited you to a PVP match. Return to the main menu to join.");
             return;
@@ -63,7 +71,7 @@ internal static class SteamInvites
     }
 
     public static string MyName => SteamFriends.GetPersonaName();
-    private static string FriendName(ulong id) => SteamFriends.GetFriendPersonaName(new CSteamID(id));
+    public static string FriendName(ulong id) => SteamFriends.GetFriendPersonaName(new CSteamID(id));
 
     // ---------------------------------------------------------------- the two ways to connect
 

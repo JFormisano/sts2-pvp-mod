@@ -30,3 +30,9 @@ Both players need the same game version and the same mod build installed, and be
 8. One player quits mid-match: the other wins by forfeit. One player's network drops: both get "connection lost" within about 20 s.
 9. Host presses **Cancel**, then the guest accepts the old invite: the guest gets an error, not a hang.
 10. Play on two different home networks, so the connection goes through Steam's relay.
+11. Guest presses **Decline**, or joins and presses **Cancel**, then accepts a new invite and gets in.
+12. Guest accepts from the character select screen, and from the game's co-op lobby: the invite screen shows and **Join** starts the PVP lobby.
+13. One player quits by closing the game window: the other wins by forfeit.
+14. After a finished match, invite again without restarting either game.
+15. Guest runs a different game or mod version: the match does not start and the reason is shown.
+16. Both see the other's Steam name in the lobby before pressing **Ready**.

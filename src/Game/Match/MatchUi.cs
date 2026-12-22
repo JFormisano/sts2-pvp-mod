@@ -130,6 +130,7 @@ internal static class MatchUi
         box.AddChild(Buttons(
             MakeButton("Join", () =>
             {
+                if (!SteamInvites.CanJoinNow) { CloseModal(); SteamInvites.Offer(host); return; } // a run began under this screen
                 if (MatchFlow.Busy) return;
                 LeaveSubmenus();
                 ShowLobby($"Joining {friend}...");
@@ -151,7 +152,8 @@ internal static class MatchUi
         Live(box, () => MatchFlow.Current switch
         {
             null => where,
-            { Readied: true } => "Ready. Waiting for your opponent.",
+            { Readied: true } f => $"Ready. Waiting for {f.FriendName ?? "your opponent"}.",
+            { Match.CanReady: true, FriendName: { } friend } => $"{friend} joined. Press Ready to start, or Cancel.",
             { Match.CanReady: true } => "Connected. Press Ready to start.",
             _ => "Connected. Checking versions...",
         });
