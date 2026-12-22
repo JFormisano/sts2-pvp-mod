@@ -31,6 +31,8 @@ param(
 $exe = Join-Path $GameDir 'SlayTheSpire2.exe'
 $out = Join-Path $PSScriptRoot 'out'; New-Item -ItemType Directory -Force $out | Out-Null
 $hostLog = Join-Path $out 'match-host.log'; $clientLog = Join-Path $out 'match-client.log'
+# The host log does not exist until the game writes to it; Select-String on a missing path throws.
+function Count-HostLog($pattern) { if (Test-Path $hostLog) { @(Select-String -Path $hostLog -Pattern $pattern -ErrorAction SilentlyContinue).Count } else { 0 } }
 Remove-Item $hostLog, $clientLog -ErrorAction SilentlyContinue
 try {
   if ($Seed) { $env:STS2PVP_SEED = $Seed }
@@ -55,15 +57,15 @@ try {
   $c = Start-Process $exe -WorkingDirectory $GameDir -PassThru
   $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
   while ($StopWhenLog -and -not $h.HasExited -and (Get-Date) -lt $deadline) {
-    if (@(Select-String -Path $hostLog -Pattern $StopWhenLog -ErrorAction SilentlyContinue).Count -ge $StopWhenCount) { Start-Sleep -Seconds 5; foreach ($p in $h, $c) { if (-not $p.HasExited) { $p.Kill() } }; Write-Output "Stopped both copies at the host log line $StopWhenLog (x$StopWhenCount)"; break }
+    if ((Count-HostLog $StopWhenLog) -ge $StopWhenCount) { Start-Sleep -Seconds 5; foreach ($p in $h, $c) { if (-not $p.HasExited) { $p.Kill() } }; Write-Output "Stopped both copies at the host log line $StopWhenLog (x$StopWhenCount)"; break }
     Start-Sleep -Milliseconds 500
   }
   while ($StopAfterActs -gt 0 -and -not $h.HasExited -and (Get-Date) -lt $deadline) {
-    if (@(Select-String -Path $hostLog -Pattern 'duel result: act' -ErrorAction SilentlyContinue).Count -ge $StopAfterActs) { Start-Sleep -Seconds 15; foreach ($p in $h, $c) { if (-not $p.HasExited) { $p.Kill() } }; Write-Output "Stopped both copies after $StopAfterActs duel result(s)"; break }
+    if ((Count-HostLog 'duel result: act') -ge $StopAfterActs) { Start-Sleep -Seconds 15; foreach ($p in $h, $c) { if (-not $p.HasExited) { $p.Kill() } }; Write-Output "Stopped both copies after $StopAfterActs duel result(s)"; break }
     Start-Sleep -Milliseconds 500
   }
   while ($DropClientAt -gt 0 -and -not $c.HasExited -and (Get-Date) -lt $deadline) {
-    if (@(Select-String -Path $hostLog -Pattern 'RESOLVED' -ErrorAction SilentlyContinue).Count -ge $DropClientAt) { $c.Kill(); Write-Output "Dropped the client after duel turn $DropClientAt" }
+    if ((Count-HostLog 'RESOLVED') -ge $DropClientAt) { $c.Kill(); Write-Output "Dropped the client after duel turn $DropClientAt" }
     Start-Sleep -Milliseconds 100
   }
   foreach ($p in $h, $c) {
