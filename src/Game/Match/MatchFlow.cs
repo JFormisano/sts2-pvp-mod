@@ -35,6 +35,11 @@ internal sealed class MatchFlow
 {
     public static string ModVersion => BuildInfo.Id;
 
+    /// <summary>The two versions the other side must match at connect.</summary>
+    private static string LinkGameVersion => ReleaseInfoManager.Instance.ReleaseInfo?.Version ?? "unknown";
+    private static string LinkModVersion => IsTestRun ? ModVersion + "-test" : ModVersion;
+    public static string BuildMarker => FriendHosts.Marker(LinkGameVersion, LinkModVersion);
+
     /// <summary>The match from the moment the link is up until its run is left. Null outside a match.</summary>
     public static MatchFlow? Current { get; private set; }
     public static string? Setting => System.Environment.GetEnvironmentVariable("STS2PVP_MATCH");
@@ -114,8 +119,8 @@ internal sealed class MatchFlow
             {
                 PlayerName = name,
                 Character = character.Id.Entry,
-                GameVersion = ReleaseInfoManager.Instance.ReleaseInfo?.Version ?? "unknown",
-                ModVersion = IsTestRun ? ModVersion + "-test" : ModVersion,
+                GameVersion = LinkGameVersion,
+                ModVersion = LinkModVersion,
                 Seed = host ? SeedHelper.CanonicalizeSeed(string.IsNullOrWhiteSpace(seed) ? SeedHelper.GetRandomSeed() : seed) : "",
             });
             Current = new MatchFlow(new NetMatchSession(net), character, host, autoReady);
