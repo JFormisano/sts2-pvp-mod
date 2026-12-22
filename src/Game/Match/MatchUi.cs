@@ -300,15 +300,16 @@ internal static class MatchUi
 
     private static void ShowSign(NetDuelSession? duel, bool shown)
     {
-        if (shown && (_sign == null || !GodotObject.IsInstanceValid(_sign.Root)))
+        var ui = NRun.Instance?.GlobalUi;
+        if (shown && ui != null && (_sign == null || !GodotObject.IsInstanceValid(_sign.Root)))
         {
             _sign = new DuelSign();
-            _layer!.AddChild(_sign.Root);
-            _layer.MoveChild(_sign.Root, 0); // popups and notices go over it
+            _sign.AddTo(ui); // the mod's own popups and notices are on a layer above the whole game
         }
         if (_sign == null || !GodotObject.IsInstanceValid(_sign.Root)) return;
         _sign.Root.Visible = shown && !DuelSign.Covered;
-        _noticeAt!.OffsetTop = _noticeAt.OffsetBottom = _sign.Root.Visible ? 110 : 0; // clear of the sign
+        if (_sign.Root.Visible && ui != null) _sign.Follow(ui);
+        _noticeAt!.OffsetTop = _noticeAt.OffsetBottom = _sign.Root.Visible ? 110 + _sign.Drop : 0; // clear of the sign
         if (shown) _sign.Show(DuelSignText.For(duel!, duel!.IsTiebreaker, duel.Rules, duel.TurnTime));
     }
 

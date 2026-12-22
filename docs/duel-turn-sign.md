@@ -17,7 +17,7 @@ Measured on a 1920 x 1080 screen. Everything below is relative to the sign's top
 
 ## Text
 - Left aligned at x 172. Both lines have the usual black shadow (3 px down, 3 px soft, 85%).
-- Title: 50 px, gold `#EFC851`, 3 px outline `#10202B`, line top at y 11. Drawn in Spectral Bold, which is a guess: use the font resource of the game's own "Player Turn" banner.
+- Title: 50 px, gold `#EFC851`, 3 px outline `#10202B`, line top at y 4 (the picture's title sits 45 px above the second line's centre). Drawn in Spectral Bold, which is a guess: use the font resource of the game's own "Player Turn" banner.
 - Second line: Kreon Bold 28, cream, line top at y 67.
 
 | State | Title | Second line | Clock |
@@ -37,3 +37,9 @@ Measured on a 1920 x 1080 screen. Everything below is relative to the sign's top
 - Outside duels the same label shows the opponent's act and floor. Leave that as it is.
 - The passing notice box sits at `510,120 900x76` and would overlap the sign. During a duel, move it below (y 220 or lower).
 - The Label must not catch the mouse, and the game's own "Player Turn" banner stays.
+
+## Where it sits
+
+The sign is a child of the game's run UI (`NGlobalUi`), placed before the top bar, so tooltips, potion popups, card
+screens, the map and the pause menu are all drawn over it. When the relic row reaches under it, it slides down to clear
+the relics, at most to y 240, which fits two rows. With a third row the relics are drawn over it.
