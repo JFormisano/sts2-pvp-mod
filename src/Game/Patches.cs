@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.ValueProps;
 using Sts2Pvp.DuelCore;
@@ -95,20 +96,62 @@ internal static class RecordPowerPatch
     static MethodBase TargetMethod() => AccessTools.Method(typeof(PowerCmd), nameof(PowerCmd.Apply),
         new[] { typeof(PlayerChoiceContext), typeof(PowerModel), typeof(Creature), typeof(decimal), typeof(Creature), typeof(CardModel), typeof(bool) });
 
-    static bool Prefix(PowerModel power, Creature target, decimal amount, CardModel? cardSource, ref Task __result)
+    static bool Prefix(PlayerChoiceContext choiceContext, PowerModel power, Creature target, decimal amount, Creature? applier, CardModel? cardSource, ref Task __result)
     {
         if (!DuelBridge.IsRecordingFor(cardSource)) return true;
+        if (ViciousDraw.For(choiceContext, power, target, amount, applier) is { } draw)
+        {
+            DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: CommandTarget.Opponent, PowerId: power.Id.Entry));
+            __result = draw;
+            return false;
+        }
         // Own hand/energy/deck powers (EnergyNextTurn, RetainHand...) are "now": let the game apply them.
         if (target == DuelBridge.Local && CommandMapper.IsPassThroughPower(power.Id.Entry)) return true;
         var who = target == DuelBridge.Local ? CommandTarget.Self : target == DuelBridge.Opponent ? CommandTarget.Opponent : (CommandTarget?)null;
         if (target == DuelBridge.Local && CommandMapper.IsAlsoAppliedInGame(power.Id.Entry))
         {
-            DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: CommandTarget.Self, PowerId: power.Id.Entry));
+            // Stacks on a power we already have go on to ModifyAmount, which records them (2c').
+            if (target.GetPower(power.Id) == null)
+                DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: CommandTarget.Self, PowerId: power.Id.Entry));
             return true;
         }
         if (who != null) DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: who.Value, PowerId: power.Id.Entry));
         __result = Task.CompletedTask;
         return false;
+    }
+}
+
+/// <summary>
+/// 2c'. More stacks of a power the creature already has (put there by an earlier state sync) skip PowerCmd.Apply and arrive
+/// here. Without this, a second Bash or Inflame is not counted.
+/// </summary>
+[HarmonyPatch(typeof(PowerCmd), nameof(PowerCmd.ModifyAmount))]
+internal static class RecordPowerStacksPatch
+{
+    static bool Prefix(PlayerChoiceContext choiceContext, PowerModel power, decimal offset, Creature? applier, CardModel? cardSource, ref Task<int> __result)
+    {
+        if (!DuelBridge.IsRecordingFor(cardSource)
+            || !CommandFilters.IsAddedStack(DuelBridge.Mapper, power.Id.Entry, (int)offset, applier != null || cardSource != null)) return true;
+        var target = power.Owner;
+        var who = target == DuelBridge.Local ? CommandTarget.Self : target == DuelBridge.Opponent ? CommandTarget.Opponent : (CommandTarget?)null;
+        if (who == null) return true;
+        DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)offset, Target: who.Value, PowerId: power.Id.Entry));
+        if (who == CommandTarget.Self && CommandMapper.IsAlsoAppliedInGame(power.Id.Entry)) return true;
+        __result = ViciousDraw.For(choiceContext, power, target, offset, applier) is { } draw ? After(draw, power.Amount) : Task.FromResult(power.Amount);
+        return false;
+    }
+
+    private static async Task<int> After(Task draw, int amount) { await draw; return amount; }
+}
+
+/// <summary>Vulnerable we put on the opponent never reaches their stand-in, so Vicious would not see it: draw for it here.</summary>
+internal static class ViciousDraw
+{
+    public static Task? For(PlayerChoiceContext choiceContext, PowerModel power, Creature target, decimal amount, Creature? applier)
+    {
+        if (power is not VulnerablePower || amount <= 0 || target != DuelBridge.Opponent || applier != DuelBridge.Local) return null;
+        var player = DuelBridge.Local?.Player;
+        return player?.Creature.GetPower<ViciousPower>() is { } vicious ? CardPileCmd.Draw(choiceContext, vicious.Amount, player) : null;
     }
 }
 
@@ -284,7 +327,18 @@ internal static class OrbTurnStartPatch
 {
     static void Prefix(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue __instance, out DuelBridge.RecordFrame? __state) =>
         __state = OrbScope.IsLocal(__instance) ? DuelBridge.Begin(orbTurnEnd: false) : null;
-    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result) { if (__state != null) __result = Recorder.Finish(__state, __result); }
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
+    {
+        if (__state != null) __result = Publish(Recorder.Finish(__state, __result));
+    }
+
+    // The opponent sees the orbs we hold once every start-of-turn channel is done (this is the last step of the turn start);
+    // later changes stay hidden until the turn resolves.
+    private static async Task Publish(Task passives)
+    {
+        await passives;
+        DuelBridge.OrbsToPublish = true;
+    }
 }
 
 internal static class OrbScope

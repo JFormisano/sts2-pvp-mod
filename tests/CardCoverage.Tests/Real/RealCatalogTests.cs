@@ -29,6 +29,7 @@ public class RealCatalogTests
         // your own orb, shiv and card-damage stats, which the game bakes into the recorded amounts
         "Accuracy Automation Focus BiasedCognition FocusedStrike Hotfix Synchronize HyperbeamFocusDown",
         // card-triggered powers: the game runs them, and what they issue while a card resolves is recorded from that card
+        "Vicious Loop Storm Hailstorm Thunder Spinner Coolant LightningRod ConsumingShadow TrashToTreasure " +
         "Afterimage Rage Panache SerpentForm FeelNoPain DanseMacabre SpiritOfAsh Haunt Smokestack PillarOfCreation Arsenal " +
         "BlackHole ChildOfTheStars DevourLife Speedster Calamity CorrosiveWave PaleBlueDot",
         // forge, stars, card and cost powers (FreePower is what Synthesis grants)

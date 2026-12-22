@@ -11,6 +11,13 @@ public static class OutsidePlayTriggers
 public static class CommandFilters
 {
     /// <summary>
+    /// Is a change to an existing power something a card, potion or relic did, that the duel must count? The game ticking a
+    /// power down or using it up names no applier and no card; powers the duel doesn't model stay with the game.
+    /// </summary>
+    public static bool IsAddedStack(ICommandMapper mapper, string gamePowerId, int offset, bool hasSource) =>
+        hasSource && offset != 0 && mapper.MapPower(gamePowerId) != null;
+
+    /// <summary>
     /// Gaining a potion inside a card makes Belt Buckle take its Dexterity back. The duel only ever gives it for one turn at a time,
     /// so that loss must not be recorded, or it would stay.
     /// </summary>

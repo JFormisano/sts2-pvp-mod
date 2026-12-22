@@ -45,6 +45,8 @@ public sealed class CommandMapper : ICommandMapper
         "BorrowedTime", "Pyre", "FanOfKnives", "SeekingEdge",
         // Trigger on draws or cards played; the game runs them and the play records what they issue.
         "Calamity", "CorrosiveWave", "PaleBlueDot",
+        // Vicious draws and Defect's orb powers: the game runs them. What they do to the board is recorded (src/Game/DuelCardHooks.cs).
+        "Vicious", "Loop", "Storm", "Hailstorm", "Thunder", "Spinner", "Coolant", "LightningRod", "ConsumingShadow", "TrashToTreasure",
     };
 
     /// <summary>Powers the game also needs for a hand effect (Phantom Blades' Retain): recorded and applied.</summary>
