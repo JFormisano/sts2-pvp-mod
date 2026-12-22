@@ -39,3 +39,41 @@ Run all: `powershell -File tests\autoplay\run-autoplay.ps1` (add `-Net` for two 
 Status (2026-12-21, run on Jacob's PC): win, loss, draw, potion, sudden, timer and the two-copy net scenario passed in the real game with identical hashes on both net turns; relic passed on a merge with the card-coverage branch. While autoplay is armed, two patches skip `ProgressSaveManager.SaveProgress` and `CombatReplayWriter.WriteReplay`; the builder verified that the save folders stay byte-identical by hashing every file before and after.
 
 `STS2PVP_AUTOPLAY_CHARACTER=DEFECT` (or NECROBINDER) runs any scenario as that character. Scenarios `defect`, `necro`, `orbs` and `netorbs` are written but not yet run in the game (the match session has it).
+
+## Real decks (scripted, worked out by hand)
+
+Run with `powershell -File tests\autoplay\run-scenarios.ps1` (all of them, single and two-copy), or `-Scenarios deck-silent,potions`; `-Tiebreaker` adds the tiebreaker match. Source: `src/GameAdapter.Core/AutoplayDecks.cs` (scripts), `DeckWants.cs` (the numbers, with the arithmetic in comments), `AutoplayChecks.cs` (the special checks). A "+" after a card id is the upgraded card. Each turn's hand is exactly the cards listed (the drawn hand is moved to the discard pile first, so the 10 card hand limit is never hit), played with 20 extra energy, so the numbers depend on the cards alone.
+
+Every run does two things:
+* **single**: one game against the Strike+Defend bot. The scenario's numbers (HP, block, Strength, Vulnerable, Weak, Poison, Doom after each turn) are compared with the ones worked out from the decompiled card values and the base rules (Vulnerable x1.5, Weak x0.75, damage rounded down per hit, block before HP, Osty soaks). As each turn opens, the HP and block of both creatures on screen must also equal the duel's preview (`Mismatches`; this is what catches a native Poison tick or relic hit counted twice).
+* **net**: two copies on this PC play the same script. Both must pass (no fault, screen = duel) and every `RESOLVED` hash must match turn by turn. The bot numbers do not apply (the opponent is the other copy), so only those checks run.
+
+`tests/GameAdapter.Core.Tests/ScenarioSimTests.cs` plays the same scripts through DuelCore (a card book with the numbers the game records) against the same `Want`s, so a wrong hand calculation fails a unit test before any game run. Where only .NET 9 is installed: `DOTNET_ROLL_FORWARD=LatestMajor dotnet test tests/GameAdapter.Core.Tests`.
+
+| Scenario | Character, relics | What it checks |
+|---|---|---|
+| `deck-ironclad` | Vajra, Bag of Marbles, Anchor | upgraded Inflame, Defend, Shrug It Off, Bash, Strike, Twin Strike (T1), Uppercut, Iron Wave, Thunderclap (T2), Flame Barrier (T3): HP, block, Strength 4, Vulnerable, Weak |
+| `deck-silent` | Oddly Smooth Stone, Red Mask | upgraded Footwork, Defend, Leg Sweep, Neutralize, Deadly Poison, Backstab, Strike; Dexterity, Weak, Poison ticks |
+| `deck-defect` | Cracked Core removed | Zap+, Defend, Strike, Beam Cell, Dualcast; block and Vulnerable (orb damage lands in the opponent's HP, not checked) |
+| `deck-necro` | starter Bound Phylactery | Scourge, Countdown+, Fear+, Defend+, Strike+; Doom 13, 22, 31; Osty soaking |
+| `deck-regent` | Vajra | upgraded Strike, Defend, Kingly Punch with Strength |
+| `potions` | Block, Strength, Fire; Vulnerable given on turn 2 | potions free and queued in order; Fire's 20 first into the bot's block |
+| `ambergris` | Defect | turn 2 is an extra turn (the bot does not act), turn 3 a normal one; the opponent's orbs match mine during it (net) |
+| `calc-necro` | Necrobinder | No Escape then Time's Up: Doom 10 then 25, damage equal to the Doom when it is played |
+| `calc-ironclad` | Ironclad | Bash, Bully (4 + 2 per Vulnerable), Uppercut, Rend (10 + 5 per debuff) |
+| `nested` | Ironclad | Havoc plays the Strike+ on top of the draw pile: two plays, 9 damage counted once |
+| `outside-abacus` | The Abacus | the shuffle block comes from a hook outside any card and absorbs a Strike |
+| `outside-ethereal` | Charon's Ashes | an unplayed Ethereal card exhausts at turn end: 3 damage into the bot's block (5 becomes 2) |
+| `lizard` | Lizard Tail, 12 HP | revive at 6, die on turn 3, the real relic is marked used afterwards |
+| `stonecalendar` | Stone Calendar, 45 HP | its 52 on turn 7 kills through the duel (turn 7 resolved), not the game ahead of it |
+| `beltbuckle` | Silent, Belt Buckle | Defend then Alchemize (gains a potion mid-card): no Dexterity left behind |
+| `poisononce` | Silent | Poison 5: ticks 5 then 4, each once |
+| `doomonce` | Necrobinder, 40 HP | three No Escapes (Doom 10, 25, 45): killed once at the end of turn 3 |
+
+**Tiebreaker that one player wins:** `run-scenarios.ps1 -Tiebreaker` (or `run-match.ps1 -HostMode draw -ClientMode draw -HostRelic VAJRA`): both draw the act 3 duel, so the tiebreaker decides. The host holds Vajra (`STS2PVP_RELIC=VAJRA`, test only): +1 Strength, so its three Strikes hit for 21 against 18 (62 HP against 59). Deck size does not matter, because the tiebreaker hand is limited by energy (3); a first try with a 40 card host deck drew. Passed in the game: host `Verdict=Win Reason=Tiebreaker`, client `Verdict=Loss`, 91 duel turns with identical hashes on both sides.
+
+Result of the first full run (build 58c22cd plus the hand-clearing fix, Jacob's PC, game 0.111.1): all 17 scenarios passed single and net (hashes equal on every turn, e.g. stonecalendar 7 of 7), and the tiebreaker above.
+
+### What working the numbers out showed about the rules
+* Dexterity gained by a card does not boost block played later in the same turn (the PROPOSED rule in `docs/duelcore-api.md`). The base game does. `deck-silent` expects the current engine; if the rule changes, update `DeckWants.Silent`.
+* Blight Strike's Doom equals the damage it dealt; the duel records the damage and skips it, so that Doom is 0. Not covered by a scenario until fixed.
