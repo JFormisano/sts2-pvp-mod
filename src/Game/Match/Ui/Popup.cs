@@ -24,6 +24,8 @@ internal sealed class Popup
     public NPopupYesNoButton? Primary { get; }
     public NPopupYesNoButton? Red { get; }
 
+    private NPopupYesNoButton? _padButton;
+
     public Popup(Node layer, string title, string body, Choice? red = null, Choice? green = null)
     {
         Root = GameUi.Box(GameUi.Dim);
@@ -46,6 +48,25 @@ internal sealed class Popup
         if (red is { } r) { Wire(no, r, isYes: false); Red = no; Primary ??= no; }
         else no.DisconnectHotkeys();
         if ((red == null) != (green == null)) Centre(red != null ? no : yes);
+    }
+
+    /// <summary>
+    /// For a button that no key presses. It cannot take focus until <see cref="FocusPadButton"/>, so neither opening the
+    /// popup nor a click leaves it where a confirm would press it.
+    /// </summary>
+    public void LetControllerFocus(NPopupYesNoButton button)
+    {
+        _padButton = button;
+        button.FocusMode = Control.FocusModeEnum.None;
+        button.FocusExited += () => button.SetDeferred(Control.PropertyName.FocusMode, (int)Control.FocusModeEnum.None);
+    }
+
+    /// <summary>A direction was pressed on a controller.</summary>
+    public void FocusPadButton()
+    {
+        if (_padButton == null || !GodotObject.IsInstanceValid(_padButton)) return;
+        _padButton.FocusMode = Control.FocusModeEnum.All;
+        _padButton.GrabFocus();
     }
 
     private static void Wire(NPopupYesNoButton button, Choice choice, bool isYes)
