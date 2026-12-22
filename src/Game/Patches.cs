@@ -99,12 +99,10 @@ internal static class RecordPowerPatch
     static bool Prefix(PlayerChoiceContext choiceContext, PowerModel power, Creature target, decimal amount, Creature? applier, CardModel? cardSource, ref Task __result)
     {
         if (!DuelBridge.IsRecordingFor(cardSource)) return true;
-        // Vulnerable we put on the opponent never reaches their stand-in, so Vicious would not see it: draw here.
-        if (target == DuelBridge.Opponent && power is VulnerablePower && amount > 0 && applier == DuelBridge.Local
-            && DuelBridge.Local?.Player?.Creature.GetPower<ViciousPower>() is { } vicious)
+        if (ViciousDraw.For(choiceContext, power, target, amount, applier) is { } draw)
         {
             DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: CommandTarget.Opponent, PowerId: power.Id.Entry));
-            __result = CardPileCmd.Draw(choiceContext, vicious.Amount, DuelBridge.Local.Player);
+            __result = draw;
             return false;
         }
         // Own hand/energy/deck powers (EnergyNextTurn, RetainHand...) are "now": let the game apply them.
@@ -112,12 +110,48 @@ internal static class RecordPowerPatch
         var who = target == DuelBridge.Local ? CommandTarget.Self : target == DuelBridge.Opponent ? CommandTarget.Opponent : (CommandTarget?)null;
         if (target == DuelBridge.Local && CommandMapper.IsAlsoAppliedInGame(power.Id.Entry))
         {
-            DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: CommandTarget.Self, PowerId: power.Id.Entry));
+            // Stacks on a power we already have go on to ModifyAmount, which records them (2c').
+            if (target.GetPower(power.Id) == null)
+                DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: CommandTarget.Self, PowerId: power.Id.Entry));
             return true;
         }
         if (who != null) DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: who.Value, PowerId: power.Id.Entry));
         __result = Task.CompletedTask;
         return false;
+    }
+}
+
+/// <summary>
+/// 2c'. More stacks of a power the creature already has (put there by an earlier state sync) skip PowerCmd.Apply and arrive
+/// here. Without this, a second Bash or Inflame is not counted.
+/// </summary>
+[HarmonyPatch(typeof(PowerCmd), nameof(PowerCmd.ModifyAmount))]
+internal static class RecordPowerStacksPatch
+{
+    static bool Prefix(PlayerChoiceContext choiceContext, PowerModel power, decimal offset, Creature? applier, CardModel? cardSource, ref Task<int> __result)
+    {
+        if (!DuelBridge.IsRecordingFor(cardSource)
+            || !CommandFilters.IsAddedStack(DuelBridge.Mapper, power.Id.Entry, (int)offset, applier != null || cardSource != null)) return true;
+        var target = power.Owner;
+        var who = target == DuelBridge.Local ? CommandTarget.Self : target == DuelBridge.Opponent ? CommandTarget.Opponent : (CommandTarget?)null;
+        if (who == null) return true;
+        DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)offset, Target: who.Value, PowerId: power.Id.Entry));
+        if (who == CommandTarget.Self && CommandMapper.IsAlsoAppliedInGame(power.Id.Entry)) return true;
+        __result = ViciousDraw.For(choiceContext, power, target, offset, applier) is { } draw ? After(draw, power.Amount) : Task.FromResult(power.Amount);
+        return false;
+    }
+
+    private static async Task<int> After(Task draw, int amount) { await draw; return amount; }
+}
+
+/// <summary>Vulnerable we put on the opponent never reaches their stand-in, so Vicious would not see it: draw for it here.</summary>
+internal static class ViciousDraw
+{
+    public static Task? For(PlayerChoiceContext choiceContext, PowerModel power, Creature target, decimal amount, Creature? applier)
+    {
+        if (power is not VulnerablePower || amount <= 0 || target != DuelBridge.Opponent || applier != DuelBridge.Local) return null;
+        var player = DuelBridge.Local?.Player;
+        return player?.Creature.GetPower<ViciousPower>() is { } vicious ? CardPileCmd.Draw(choiceContext, vicious.Amount, player) : null;
     }
 }
 
