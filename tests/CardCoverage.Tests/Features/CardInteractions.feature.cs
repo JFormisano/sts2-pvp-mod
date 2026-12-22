@@ -25,8 +25,8 @@ namespace CardCoverage.Tests.Features
         private static string[] featureTags = ((string[])(null));
         
         private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Card interactions in a duel", "  Player-facing card behaviour under the agreed rules: own-hand effects are immed" +
-                "iate,\n  board effects wait for both players to end turn, and the board resolves " +
-                "in a fixed order.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+                "iate,\r\n  board effects wait for both players to end turn, and the board resolves" +
+                " in a fixed order.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         

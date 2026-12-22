@@ -2,6 +2,8 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.Models;
@@ -40,6 +42,43 @@ public static partial class Autoplay
         }
     }
 
+    /// <summary>"STRIKE_IRONCLAD+" is the upgraded card.</summary>
+    private static (string Id, bool Upgraded) Split(string id) => id.EndsWith("+") ? (id[..^1], true) : (id, false);
+
+    private static CardModel? InHand(Player me, string idPlus)
+    {
+        var (id, up) = Split(idPlus);
+        return me.PlayerCombatState!.Hand.Cards.FirstOrDefault(c => c.Id.Entry == id && c.IsUpgraded == up);
+    }
+
+    private static async Task GenerateAsync(Player me, string idPlus, PileType pile, CardPilePosition position)
+    {
+        var (id, up) = Split(idPlus);
+        var model = ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == id);
+        if (model == null) { NoteFault("unknown card " + id); return; }
+        var card = me.Creature.CombatState!.CreateCard(model, me);
+        if (up) CardCmd.Upgrade(card, CardPreviewStyle.None);
+        await CardPileCmd.AddGeneratedCardToCombat(card, pile, me, position);
+    }
+
+    /// <summary>The creatures on screen must show what the duel says. HP and block are compared with the duel's preview (the state with my queued plays) as each turn opens.</summary>
+    private static void CheckMirror(IAdapterSession s, RunRecord record)
+    {
+        var p = s.Preview;
+        var me = DuelBridge.Local;
+        var opp = DuelBridge.Opponent;
+        if (p == null || me == null || opp == null) return;
+        void Same(string who, Creature c, Fighter f)
+        {
+            int hp = Math.Max(f.Hp, 1); // a lethal preview shows 1 HP, never dead
+            if (c.CurrentHp != hp) record.Mismatches.Add($"turn {s.Turn}: {who} HP on screen {c.CurrentHp}, duel {hp}");
+            if (c.Block != f.Block) record.Mismatches.Add($"turn {s.Turn}: {who} block on screen {c.Block}, duel {f.Block}");
+        }
+        Same("my", me, p.Self);
+        Same("the opponent's", opp, p.Opponent);
+        if (record.Mismatches.Count > 0) Log("MISMATCH " + record.Mismatches[^1]);
+    }
+
     private static async Task ActScriptedAsync(IAdapterSession s, Player me)
     {
         var sc = Scenario!;
@@ -47,34 +86,47 @@ public static partial class Autoplay
         var turn = sc.Script[s.Turn - 1];
         var record = Record!.Turn(s.Turn);
         Record.Networked = DuelBridge.Bot == null;
-        if (s.Turn == 1)
+        Record.Start = sc.Hp;
+        record.Extra = s.State.IsExtraTurn;
+        if (s.Turn == 1 && !sc.StartRelics.Contains("BELT_BUCKLE"))
             foreach (var id in sc.StartPotions)
             {
                 var potion = ModelDb.AllPotions.FirstOrDefault(p => p.Id.Entry == id);
                 if (potion == null) { NoteFault("unknown potion " + id); continue; }
                 await PotionCmd.TryToProcure(potion.ToMutable(), me);
             }
-        await Task.Delay(1500); // turn-start hooks and channels finish
-        if (turn.Poison > 0) s.State[DuelBridge.Me].AddPower(Powers.Poison, turn.Poison);
-        foreach (var id in turn.Give)
+        foreach (var id in turn.GivePotions)
         {
-            var model = ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == id);
-            if (model == null) { NoteFault("unknown card " + id); continue; }
-            await CardPileCmd.AddGeneratedCardToCombat(me.Creature.CombatState!.CreateCard(model, me), PileType.Hand, me);
+            var potion = ModelDb.AllPotions.FirstOrDefault(p => p.Id.Entry == id);
+            if (potion == null) { NoteFault("unknown potion " + id); continue; }
+            await PotionCmd.TryToProcure(potion.ToMutable(), me);
         }
+        await Task.Delay(1500); // turn-start hooks and channels finish
+        record.HandAtStart = me.PlayerCombatState!.Hand.Cards.Count;
+        CheckMirror(s, Record);
+        if (turn.Poison > 0) s.State[DuelBridge.Me].AddPower(Powers.Poison, turn.Poison);
+        // The turn's hand is exactly the cards listed (the natural draw would overflow the 10 card hand limit): the drawn cards go to the discard pile first.
+        if (turn.Give.Length > 0 || turn.TopOfDraw.Length > 0)
+        {
+            var drawn = me.PlayerCombatState!.Hand.Cards.ToList();
+            if (drawn.Count > 0) await CardPileCmd.Add(drawn, PileType.Discard);
+        }
+        foreach (var id in turn.TopOfDraw) await GenerateAsync(me, id, PileType.Draw, CardPilePosition.Top);
+        foreach (var id in turn.Give) await GenerateAsync(me, id, PileType.Hand, CardPilePosition.Bottom);
         if (turn.Play.Length > 0) await PlayerCmd.GainEnergy(20, me);
         await Task.Delay(1000);
         record.OstyShown = OpponentLook.Osty != null;
-        Log($"turn {s.Turn} script: {(turn.Play.Length == 0 ? "end turn" : string.Join(", ", turn.Play))}; hand {string.Join(", ", me.PlayerCombatState!.Hand.Cards.Select(c => c.Id.Entry))}");
+        Log($"turn {s.Turn} script: {(turn.Play.Length == 0 ? "end turn" : string.Join(", ", turn.Play))}; hand {string.Join(", ", me.PlayerCombatState!.Hand.Cards.Select(c => c.Id.Entry + (c.IsUpgraded ? "+" : "")))}");
         foreach (var id in turn.Play)
         {
             int before = s.PendingPlays(DuelBridge.Me).Count;
             int hand = me.PlayerCombatState.Hand.Cards.Count;
             var potion = me.Potions.FirstOrDefault(p => p.Id.Entry == id);
-            if (potion != null) potion.EnqueueManualUse(me.Creature);
+            if (potion != null)
+                potion.EnqueueManualUse(potion.TargetType == TargetType.AnyEnemy ? DuelBridge.Opponent : me.Creature);
             else
             {
-                var card = me.PlayerCombatState.Hand.Cards.FirstOrDefault(c => c.Id.Entry == id);
+                var card = InHand(me, id);
                 if (card == null) { NoteFault($"{id} is not in hand on turn {s.Turn}"); continue; }
                 if (!card.TryManualPlay(card.TargetType != TargetType.AnyEnemy ? null : sc.AimAtOsty ? OpponentLook.Osty : DuelBridge.Opponent)) { NoteFault($"could not play {id} on turn {s.Turn}"); continue; }
             }
@@ -92,6 +144,9 @@ public static partial class Autoplay
     private static void FinishScript(DuelOutcome? outcome)
     {
         string? wrong;
+        if (outcome is { } o) Record!.Outcome = o;
+        var tail = DuelBridge.Local?.Player?.Relics.FirstOrDefault(r => r.Id.Entry == "LIZARD_TAIL");
+        if (tail != null) Record!.LizardTailUsed = (bool?)AccessTools.Property(tail.GetType(), "WasUsed")?.GetValue(tail);
         try { wrong = _fault ?? Scenario!.Verify!(Record!); }
         catch (Exception e) { wrong = "check failed: " + e.Message; }
         Finish(wrong == null, wrong ?? "ok", outcome);

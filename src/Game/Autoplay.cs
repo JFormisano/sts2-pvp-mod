@@ -80,6 +80,13 @@ public static partial class Autoplay
                 await RelicCmd.Remove(relic);
                 Log($"removed relic {relic.Id.Entry}");
             }
+            // Belt Buckle looks at the potions held when the turn opens, so a scenario with one gives them before the fight.
+            if (Scenario.Script != null && Scenario.StartRelics.Contains("BELT_BUCKLE"))
+                foreach (var id in Scenario.StartPotions)
+                {
+                    var potion = ModelDb.AllPotions.FirstOrDefault(p => p.Id.Entry == id);
+                    if (potion != null) { await PotionCmd.TryToProcure(potion.ToMutable(), player); Log($"granted potion {id} before the fight"); }
+                }
             CheckPatchedByName();
             await RunManager.Instance.EnterRoomDebug(RoomType.Monster, model: ModelDb.Encounter<BowlbugsWeak>().ToMutable());
             Log("entered the fight");

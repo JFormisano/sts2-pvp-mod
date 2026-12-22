@@ -26,9 +26,9 @@ namespace GameAdapter.Tests.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Effects happen now or later", "  Effects on your own hand, deck or energy apply as soon as the card is played.\n " +
-                " Effects on the board (block, powers, debuffs, damage, HP loss) are queued until" +
-                " resolution.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Effects happen now or later", ("  Effects on your own hand, deck or energy apply as soon as the card is played.\r\n" +
+                "  Effects on the board (block, powers, debuffs, damage, HP loss) are queued unti" +
+                "l resolution."), global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         
@@ -89,8 +89,8 @@ namespace GameAdapter.Tests.Features
 #line 5
   #line hidden
 #line 6
-    await testRunner.GivenAsync("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
-                    "x HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+    await testRunner.GivenAsync(("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
+                    "x HP"), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
         }
         

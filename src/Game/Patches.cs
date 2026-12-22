@@ -341,6 +341,7 @@ internal static class OutsidePlayTriggerPatch
     {
         var owner = __instance is RelicModel relic ? relic.Owner?.Creature : (__instance as PowerModel)?.Owner;
         __state = DuelBridge.Active && DuelBridge.Recording == null && owner == DuelBridge.Local ? DuelBridge.Begin() : null;
+        if (__state != null && Autoplay.Enabled) Autoplay.NoteHook(__instance.GetType().Name);
     }
 
     static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
