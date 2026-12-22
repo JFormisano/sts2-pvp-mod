@@ -84,7 +84,7 @@ Time's Up, No Escape, Bully, Rend, Mirage, Mimic, Sacrifice, Protector and Unlea
 
 ### Recording in the game
 - Recording is a stack, so a card that plays another card keeps both; plays join in the order they started.
-- Relics the engine models (`RelicTriggers`) are not recorded from the game. The one that fired inside a potion use, Belt Buckle, is filtered out.
+- Relics the engine models (`RelicTriggers`) are not recorded from the game. The one that fires inside a potion use, Belt Buckle, is replaced there by the duel's own one-turn `BeltBuckle` power, so drinking your last potion counts for block you play afterwards. It gives its 2 Dexterity at most once a turn.
 - Relics and card powers that can fire outside any play are recorded as their own play (`OutsidePlayTriggers`): The Abacus, Charon's Ashes, Forgotten Soul, Galactic Dust, Mini Regent, Regalite, Tingsha, Tough Bandages, and the exhaust, draw, generate and star powers. The class and hook names are unverified.
 - Snecko Eye needs nothing: its Confused and draw only touch your own hand.
 

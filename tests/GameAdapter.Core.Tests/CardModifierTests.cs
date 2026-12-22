@@ -154,12 +154,44 @@ public class CardModifierTests
     }
 
     [Fact]
-    public void Belt_Buckles_own_Dexterity_is_not_recorded_twice()
+    public void Belt_Buckles_recorded_Dexterity_becomes_the_one_turn_kind()
     {
         var dex = new GameCommand(CommandKind.ApplyPower, 2, Target: CommandTarget.Self, PowerId: "DexterityPower");
-        Assert.Empty(CommandFilters.WithoutBeltBuckle("FIRE_POTION", new[] { dex }, true, 0));
-        Assert.Single(CommandFilters.WithoutBeltBuckle("FIRE_POTION", new[] { dex }, true, 1));
-        Assert.Single(CommandFilters.WithoutBeltBuckle("DEXTERITY_POTION", new[] { dex, dex }, true, 0));
+        var buckle = dex with { PowerId = "BeltBucklePower" };
+        Assert.Equal(new[] { buckle }, CommandFilters.WithoutBeltBuckle("FIRE_POTION", new[] { dex }, true, 0));
+        Assert.Equal(new[] { buckle }, CommandFilters.WithoutBeltBuckle("FIRE_POTION", Array.Empty<GameCommand>(), true, 0));
+        Assert.Equal(new[] { dex }, CommandFilters.WithoutBeltBuckle("FIRE_POTION", new[] { dex }, true, 1));
+        Assert.Equal(new[] { dex, buckle }, CommandFilters.WithoutBeltBuckle("DEXTERITY_POTION", new[] { dex, dex }, true, 0));
+    }
+
+    private static Play LastPotion(string id, params GameCommand[] recorded) =>
+        new CommandMapper().Map(new CardInfo(id, id, CommandFilters.WithoutBeltBuckle(id, recorded, true, 0), Traits: PlayTraits.Potion)).Play;
+
+    [Fact]
+    public void Drinking_your_last_potion_gives_Belt_Buckles_Dexterity_to_later_block_that_turn()
+    {
+        var d = New();
+        var defend = Card(PlayTraits.Defend, new GainBlock(5));
+        d.ResolveTurn(P(defend, LastPotion("FIRE_POTION"), defend), None);
+        Assert.Equal(5 + 7, d.State[0].Block);
+        Assert.Equal(0, d.State[0].Dexterity);
+        // Next turn the relic gives it again, once.
+        d.BeginTurn();
+        var turn = Relics("BELT_BUCKLE"); turn.Add(defend);
+        d.ResolveTurn(turn, None);
+        Assert.Equal(7, d.State[0].Block);
+        Assert.Equal(0, d.State[0].Dexterity);
+    }
+
+    [Fact]
+    public void Belt_Buckle_does_not_stack_when_a_gained_potion_is_drunk_the_same_turn()
+    {
+        var d = New();
+        var turn = Relics("BELT_BUCKLE"); // no potions at turn start
+        turn.Add(LastPotion("FIRE_POTION")); // gained one and drank it
+        turn.Add(Card(PlayTraits.Defend, new GainBlock(5)));
+        d.ResolveTurn(turn, None);
+        Assert.Equal(7, d.State[0].Block);
     }
 
     [Fact]
