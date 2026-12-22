@@ -1,3 +1,5 @@
+using Sts2Pvp.DuelCore;
+
 namespace Sts2Pvp.GameAdapter;
 
 /// <summary>Game classes (by type name) whose hooks can change the board outside any card or potion play.</summary>
@@ -19,17 +21,11 @@ public static class CommandFilters
 
     /// <summary>
     /// Gaining a potion inside a card makes Belt Buckle take its Dexterity back. The duel only ever gives it for one turn at a time,
-    /// so that loss must not be recorded, or it would stay.
+    /// so that loss must not be recorded, or it would stay. The relic names no applier and no card, which tells it apart from
+    /// a card or enemy that really takes Dexterity away.
     /// </summary>
-    public static IReadOnlyList<GameCommand> WithoutBeltBuckleLoss(IReadOnlyList<GameCommand> commands, bool holdsBuckle)
-    {
-        if (!holdsBuckle) return commands;
-        var list = commands.ToList();
-        int i = list.FindIndex(c => c.Kind == CommandKind.ApplyPower && c.Target == CommandTarget.Self && c.Amount == -2
-            && c.PowerId != null && c.PowerId.Replace("_", "").StartsWith("Dexterity", StringComparison.OrdinalIgnoreCase));
-        if (i >= 0) list.RemoveAt(i);
-        return list;
-    }
+    public static bool IsBeltBuckleLoss(ICommandMapper mapper, string gamePowerId, int amount, bool hasSource, bool holdsBuckle) =>
+        holdsBuckle && !hasSource && amount == -2 && mapper.MapPower(gamePowerId) == Powers.Dexterity;
 
     /// <summary>
     /// Using your last potion makes Belt Buckle give its Dexterity inside that potion's use. The recorded copy would stay for good,
