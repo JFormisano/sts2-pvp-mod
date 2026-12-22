@@ -82,3 +82,24 @@ public class ScriptedAutoplayTests
         }
     }
 }
+
+public class AimAtOstyScenarioTests
+{
+    private static RunRecord Run(DamageTarget aim)
+    {
+        var duel = new Duel(new Fighter(200), new Fighter(200, 10));
+        duel.BeginTurn();
+        Play Strike() => new("Strike", new Damage(6, Target: aim));
+        var record = new RunRecord();
+        record.Turn(1).Plays.AddRange(new[] { Strike(), Strike() });
+        duel.ResolveTurn(record.Turn(1).Plays, new[] { Cards.Strike(), Cards.Defend() });
+        record.Turn(1).After = duel.State;
+        return record;
+    }
+
+    [Fact]
+    public void Passes_when_both_strikes_hit_Osty() => Assert.Null(AutoplayChecks.AimOsty(Run(DamageTarget.OpponentOsty)));
+
+    [Fact]
+    public void Fails_when_the_strikes_went_at_the_player() => Assert.NotNull(AutoplayChecks.AimOsty(Run(DamageTarget.Opponent)));
+}

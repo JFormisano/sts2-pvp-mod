@@ -51,6 +51,8 @@ public sealed class SessionOptions
     public const int ProtocolVersion = 1;
 
     public string PlayerName { get; init; } = "Player";
+    /// <summary>Id of the character this player chose; the opponent shows it. Opaque to NetLink.</summary>
+    public string Character { get; init; } = "";
     public string GameVersion { get; init; } = "unknown";
     public string ModVersion { get; init; } = "0.0.0";
     /// <summary>Host only: seed both players use. Ignored on the client.</summary>

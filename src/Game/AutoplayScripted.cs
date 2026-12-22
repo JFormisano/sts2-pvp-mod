@@ -64,6 +64,7 @@ public static partial class Autoplay
         }
         if (turn.Play.Length > 0) await PlayerCmd.GainEnergy(20, me);
         await Task.Delay(1000);
+        record.OstyShown = OpponentLook.Osty != null;
         Log($"turn {s.Turn} script: {(turn.Play.Length == 0 ? "end turn" : string.Join(", ", turn.Play))}; hand {string.Join(", ", me.PlayerCombatState!.Hand.Cards.Select(c => c.Id.Entry))}");
         foreach (var id in turn.Play)
         {
@@ -75,7 +76,7 @@ public static partial class Autoplay
             {
                 var card = me.PlayerCombatState.Hand.Cards.FirstOrDefault(c => c.Id.Entry == id);
                 if (card == null) { NoteFault($"{id} is not in hand on turn {s.Turn}"); continue; }
-                if (!card.TryManualPlay(card.TargetType == TargetType.AnyEnemy ? DuelBridge.Opponent : null)) { NoteFault($"could not play {id} on turn {s.Turn}"); continue; }
+                if (!card.TryManualPlay(card.TargetType != TargetType.AnyEnemy ? null : sc.AimAtOsty ? OpponentLook.Osty : DuelBridge.Opponent)) { NoteFault($"could not play {id} on turn {s.Turn}"); continue; }
             }
             if (!await Until(() => s.PendingPlays(DuelBridge.Me).Count > before, 8)) { NoteFault($"{id} never queued on turn {s.Turn}"); continue; }
             await Task.Delay(800); // draws and channels finish
