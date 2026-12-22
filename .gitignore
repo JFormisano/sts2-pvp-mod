@@ -8,3 +8,4 @@ decompiled/
 bin/
 obj/
 tests/autoplay/out/
+dist/

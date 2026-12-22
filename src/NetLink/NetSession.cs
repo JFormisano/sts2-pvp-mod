@@ -270,11 +270,13 @@ public sealed class NetSession : IDisposable
     private void OnHello(HelloMsg h)
     {
         string? why = null;
-        if (h.ProtocolVersion != SessionOptions.ProtocolVersion) why = $"protocol {h.ProtocolVersion} != {SessionOptions.ProtocolVersion}";
-        else if (h.GameVersion != _o.GameVersion) why = $"game version {h.GameVersion} != {_o.GameVersion}";
-        else if (h.ModVersion != _o.ModVersion) why = $"mod version {h.ModVersion} != {_o.ModVersion}";
+        // Both players read this sentence as it is, so it names the two sides instead of saying "you".
+        if (h.GameVersion != _o.GameVersion)
+            why = $"Your game versions don't match. The host has {_o.GameVersion} and the guest has {h.GameVersion}. Both need the same version of Slay the Spire 2.";
+        else if (h.ProtocolVersion != SessionOptions.ProtocolVersion || h.ModVersion != _o.ModVersion)
+            why = $"Your mod builds don't match. The host has build {_o.ModVersion} and the guest has build {h.ModVersion}. Both need to install the same zip.";
         else if (_handshakeDone) why = "already connected";
-        if (why != null) { Send(new RejectMsg(why)); Fail("rejected client: " + why); return; }
+        if (why != null) { Send(new RejectMsg(why)); Fail(why); return; }
         OpponentName = h.PlayerName;
         Send(new WelcomeMsg(_o.PlayerName, Seed ?? "", MatchId ?? ""));
         CompleteHandshake();
