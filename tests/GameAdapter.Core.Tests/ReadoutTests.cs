@@ -64,4 +64,116 @@ public class ReadoutTests
         cs.AddPlay(Potion);
         Assert.Equal("Strike", Assert.Single(hs.OpponentLastPlayed!).Label);
     }
+
+    private static readonly Play Ambergris = new("AMBERGRIS", new ApplyPower(PowerTarget.Self, Powers.ExtraTurnLater, 1)) { Traits = PlayTraits.Potion };
+
+    private sealed class Net
+    {
+        public readonly NetDuelSession Host, Client;
+        private readonly NetSession _h, _c;
+
+        public Net(int hp = 50, bool tiebreak = false)
+        {
+            var clock = new ManualClock();
+            var (a, b) = LoopbackTransport.CreatePair();
+            SessionOptions O(string n) => new() { PlayerName = n, Seed = "S", Clock = clock };
+            _h = new NetSession(a, true, O("h")); _c = new NetSession(b, false, O("c"));
+            _c.Start(); _h.Start(); Pump(); _h.SetReady(); _c.SetReady(); Pump();
+            _h.FinishAct(1, 16); _c.FinishAct(1, 16); Pump();
+            Host = new NetDuelSession(_h, 1, new Fighter(hp), new Fighter(hp), tiebreakOnDraw: tiebreak);
+            Client = new NetDuelSession(_c, 1, new Fighter(hp), new Fighter(hp), tiebreakOnDraw: tiebreak);
+            Host.Start(); Client.Start(); Pump();
+        }
+
+        public void Pump() { for (int i = 0; i < 10; i++) { _h.Pump(); _c.Pump(); } }
+        public void End(NetDuelSession s, params Play[] plays) { foreach (var p in plays) s.AddPlay(p); s.EndPlanning(); Pump(); }
+        public void Continue() { Host.Continue(); Client.Continue(); Pump(); }
+    }
+
+    private static IEnumerable<string>? Labels(IAdapterSession s) => s.OpponentLastPlayed?.Select(p => p.Label);
+
+    [Fact]
+    public void Every_named_power_is_shown_except_the_two_bookkeeping_ones()
+    {
+        var names = typeof(Powers).GetFields().Where(x => x.IsLiteral).Select(x => (string)x.GetRawConstantValue()!).ToList();
+        var f = new Fighter(50);
+        foreach (var n in names) f.Set(n, 2);
+        var shown = DuelReadout.ShownPowers(f).Select(p => p.Power).ToList();
+        Assert.Equal(new[] { Powers.DieForYou, Powers.ToricToughnessLater }.Order(), names.Except(shown).Order());
+    }
+
+    [Fact]
+    public void Negative_stats_show_with_their_sign_and_an_adapter_added_power_still_shows()
+    {
+        var f = new Fighter(50);
+        f.Set(Powers.Strength, -3); f.Set(Powers.Dexterity, -1); f.Set("SomethingNew", 7);
+        Assert.Equal(new[] { (Powers.Dexterity, -1), ("SomethingNew", 7), (Powers.Strength, -3) }, DuelReadout.ShownPowers(f));
+    }
+
+    [Fact]
+    public void Over_the_network_only_cards_and_potions_are_listed_in_play_order()
+    {
+        var net = new Net();
+        var relic = new Play("ANCHOR", new GainBlock(10)) { TurnStart = true };
+        var clasp = new Play("CLOAK_CLASP", new GainBlock(2)) { TurnEnd = true };
+        var trigger = new Play("Trigger", new GainBlock(1)) { Traits = PlayTraits.Trigger };
+        var nothing = new Play("Backflip"); // a card with no board effect was still played
+        net.End(net.Client, relic, Potion, trigger, nothing, Strike, clasp);
+        net.End(net.Host);
+        Assert.Equal(new[] { "FIRE_POTION", "Backflip", "Strike" }, Labels(net.Host));
+        Assert.True(net.Host.OpponentLastPlayed![0].Has(PlayTraits.Potion));
+    }
+
+    [Fact]
+    public void An_undone_card_is_not_listed()
+    {
+        var net = new Net();
+        net.Client.AddPlay(Strike); net.Client.AddPlay(Potion); net.Client.UndoLast();
+        net.End(net.Client);
+        net.End(net.Host);
+        Assert.Equal(new[] { "Strike" }, Labels(net.Host));
+    }
+
+    [Fact]
+    public void The_opponents_extra_turn_is_added_to_the_list_and_the_drinker_sees_an_empty_one()
+    {
+        var net = new Net(hp: 200);
+        net.End(net.Client, Ambergris, Strike);
+        net.End(net.Host, new Play("Defend", new GainBlock(5)));
+        net.Continue(); // the client's extra turn: the host sits it out
+        Assert.Equal(new[] { "AMBERGRIS", "Strike" }, Labels(net.Host));
+        net.End(net.Client, new Play("Bash", new Damage(8)));
+        Assert.Equal(new[] { "AMBERGRIS", "Strike", "Bash" }, Labels(net.Host));
+        Assert.Empty(net.Client.OpponentLastPlayed!); // the host played nothing in the drinker's extra turn
+
+        net.Continue(); // back to a normal turn, which replaces the list
+        net.End(net.Client, Strike);
+        net.End(net.Host);
+        Assert.Equal(new[] { "Strike" }, Labels(net.Host));
+    }
+
+    [Fact]
+    public void Tiebreaker_plays_stay_hidden_until_both_have_ended_it()
+    {
+        var net = new Net(hp: 6, tiebreak: true);
+        net.End(net.Client, Strike);
+        net.End(net.Host, new Play("Bash", new Damage(8)));
+        Assert.True(net.Host.TiebreakerPending);
+        net.Continue();
+        net.End(net.Client, Potion);
+        Assert.Equal(new[] { "Strike" }, Labels(net.Host));
+        net.End(net.Host);
+        Assert.Equal(new[] { "FIRE_POTION" }, Labels(net.Host));
+    }
+
+    [Fact]
+    public void Hot_seat_second_player_does_not_see_the_turn_the_first_has_just_planned()
+    {
+        var s = new HotSeatSession(new Fighter(200), new Fighter(200));
+        s.Start();
+        s.AddPlay(Strike); s.EndPlanning(); s.ConfirmHandoff();
+        s.AddPlay(Potion); s.EndPlanning(); s.Continue(); s.ConfirmHandoff();
+        s.AddPlay(new Play("Bash", new Damage(8))); s.EndPlanning(); s.ConfirmHandoff();
+        Assert.Equal(new[] { "Strike" }, Labels(s)); // player 1 still sees only last turn's card
+    }
 }
