@@ -115,9 +115,8 @@ public static class DuelBridge
         if (!Open.Remove(frame) || Open.Count > 0) return;
         foreach (var f in Started)
         {
-            var buckle = Local?.Player?.Relics.Any(r => r.Id.Entry == "BELT_BUCKLE") == true;
             if (f.Card is { } card) Commit(card.Id.Entry, string.IsNullOrEmpty(card.Title) ? card.Id.Entry : card.Title, Traits(card),
-                CommandFilters.WithoutBeltBuckleLoss(f.Commands, buckle),
+                f.Commands,
                 Var(card, "CalculationBase"), Var(card, "ExtraDamage") ?? Var(card, "CalculationExtra"), killAmount: KillAmount(card));
             else if (f.Potion is { } potion)
             {

@@ -114,6 +114,12 @@ internal static class RecordPowerPatch
         // The duel has no powers on Osty, so nothing lands on him: not a debuff aimed at him, nor a relic's.
         if (DuelBridge.Active && target == OpponentLook.Osty) { __result = Task.CompletedTask; return false; }
         if (!DuelBridge.IsRecordingFor(cardSource)) return true;
+        if (target == DuelBridge.Local && CommandFilters.IsBeltBuckleLoss(DuelBridge.Mapper, power.Id.Entry, (int)amount,
+                applier != null || cardSource != null, target.Player?.Relics.Any(r => r.Id.Entry == "BELT_BUCKLE") == true))
+        {
+            __result = Task.CompletedTask;
+            return false;
+        }
         if (ViciousDraw.For(choiceContext, power, target, amount, applier) is { } draw)
         {
             DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: CommandTarget.Opponent, PowerId: power.Id.Entry));
