@@ -186,10 +186,9 @@ namespace Sts2Pvp.DuelCore
         {
             if (s.IsExtraTurn) plays = new[] { s.Takes(0) ? plays[0] : Array.Empty<Play>(), s.Takes(1) ? plays[1] : Array.Empty<Play>() };
             // Step 0: self effects of turn-start triggers, so e.g. a relic's Dexterity counts for this turn's block.
-            // Temporary Dexterity is here too: applied after block it would never do anything.
             for (int p = 0; p < 2; p++)
-                foreach (var play in plays[p])
-                    foreach (var e in play.Effects.Where(x => x.Phase == Phase.SelfPower && (play.TurnStart || IsTempDexterity(x))))
+                foreach (var play in plays[p].Where(x => x.TurnStart))
+                    foreach (var e in play.Effects.Where(x => x.Phase == Phase.SelfPower))
                         ApplySelf(s, p, e, ev);
             // Turn-start triggers that hit the opponent's powers (Red Mask, Bag of Marbles) are there before anyone plays.
             for (int p = 0; p < 2; p++)
@@ -200,7 +199,8 @@ namespace Sts2Pvp.DuelCore
                 }
 
             // Step 1: block, both players (independent, so order between players is irrelevant).
-            // Powers that change block (Fasten, Parry, Unmovable) apply here, in play order, so they cover only later cards.
+            // Dexterity and the powers that change block (Fasten, Parry, Unmovable) apply here, in play order, so they cover only
+            // what comes after them, as in the base game.
             for (int p = 0; p < 2; p++)
             {
                 var f = s[p];
@@ -210,9 +210,17 @@ namespace Sts2Pvp.DuelCore
                 {
                     bool card = !play.TurnStart && !play.Has(PlayTraits.Potion | PlayTraits.Trigger);
                     var blocks = play.Effects.OfType<GainBlock>().ToList();
-                    if (play.Has(PlayTraits.SovereignBlade) && f.Get(Powers.Parry) > 0) blocks.Add(new GainBlock(f.Get(Powers.Parry)));
-                    foreach (var gb in blocks)
+                    // This card's block and Dexterity, in the order it lists them. A turn-start trigger's Dexterity is already in.
+                    var steps = play.Effects.Where(x => x is GainBlock || (!play.TurnStart && x.Timing == Timing.Later && IsDexterity(x))).ToList();
+                    if (play.Has(PlayTraits.SovereignBlade) && f.Get(Powers.Parry) > 0)
                     {
+                        var parry = new GainBlock(f.Get(Powers.Parry));
+                        blocks.Add(parry);
+                        steps.Add(parry);
+                    }
+                    foreach (var step in steps)
+                    {
+                        if (step is not GainBlock gb) { ApplySelf(s, p, step, ev); continue; }
                         int bonus = 0, times = 1;
                         if (card && !gb.Unpowered)
                         {
@@ -241,8 +249,10 @@ namespace Sts2Pvp.DuelCore
 
             // Step 2: self powers, self HP loss/heal, Osty summon, in play order.
             for (int p = 0; p < 2; p++)
-                foreach (var e in Flatten(plays[p].Where(x => !x.TurnStart).ToList(), Phase.SelfPower))
-                    if (!IsTempDexterity(e) && !(e is ApplyPower ap && IsBlockPower(ap))) ApplySelf(s, p, e, ev);
+                foreach (var play in plays[p].Where(x => !x.TurnStart))
+                    foreach (var e in Flatten(new[] { play }, Phase.SelfPower))
+                        // Block powers were applied in step 1, and so was Dexterity from anything but an end-of-turn play.
+                        if (!(e is ApplyPower ap && IsBlockPower(ap)) && !(IsDexterity(e) && !play.TurnEnd)) ApplySelf(s, p, e, ev);
 
             // Reptile Trinket: each potion used gives temporary Strength.
             for (int p = 0; p < 2; p++)
@@ -483,7 +493,8 @@ namespace Sts2Pvp.DuelCore
             power is Powers.Vulnerable or Powers.Weak or Powers.Frail or Powers.Poison or Powers.Doom or Powers.Strangle
                 or Powers.Oblivion or Powers.Hang or Powers.Conqueror or Powers.Demise or Powers.SicEm or Powers.Debilitate or Powers.Shrink;
 
-        private static bool IsTempDexterity(Effect e) => e is ApplyPower { Power: Powers.TempDexterity, Target: PowerTarget.Self };
+        private static bool IsDexterity(Effect e) =>
+            e is ApplyPower { Power: Powers.Dexterity or Powers.TempDexterity or Powers.BeltBuckle, Target: PowerTarget.Self };
 
         private static IEnumerable<Effect> Flatten(IReadOnlyList<Play> plays, Phase phase)
         {
@@ -514,6 +525,10 @@ namespace Sts2Pvp.DuelCore
                 case ApplyPower ap when ap.Power == Powers.FlexPotion:
                     ApplyPowerTo(f, p, Powers.Strength, ap.Amount, ev, Phase.SelfPower);
                     f.AddPower(Powers.FlexPotion, ap.Amount); break;
+                case ApplyPower ap when ap.Power == Powers.BeltBuckle:
+                    if (f.Get(Powers.BeltBuckle) > 0) break;
+                    f.Set(Powers.BeltBuckle, 1);
+                    ApplySelf(s, p, ap with { Power = Powers.TempDexterity }, ev); break;
                 case ApplyPower ap when ap.Power == Powers.TempDexterity:
                     ApplyPowerTo(f, p, Powers.Dexterity, ap.Amount, ev, Phase.SelfPower);
                     f.AddPower(Powers.TempDexterity, ap.Amount); break;
@@ -695,6 +710,7 @@ namespace Sts2Pvp.DuelCore
                 if (f.Get(timed) > 0) f.AddPower(timed, -1);
             int dex = f.Get(Powers.TempDexterity);
             if (dex > 0) { f.AddPower(Powers.Dexterity, -dex); f.Set(Powers.TempDexterity, 0); }
+            f.Set(Powers.BeltBuckle, 0);
             f.Fresh.TryGetValue(Powers.StrengthSap, out int newSap);
             int oldSap = f.Get(Powers.StrengthSap) - newSap;
             if (oldSap > 0) { f.AddPower(Powers.Strength, oldSap); f.Set(Powers.StrengthSap, newSap); }

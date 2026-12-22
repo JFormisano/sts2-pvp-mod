@@ -113,7 +113,7 @@ public static class RelicTriggers
             else if (id == "PEN_NIB" && turn == 1) effects = new[] { Self(Powers.PenNib, 1 + Math.Max(0, counter?.Invoke(id) ?? 0) % 10) };
             else if (id == "GIRYA" && turn == 1 && counter?.Invoke(id) is int lifts and > 0) effects = new[] { Self(Powers.Strength, lifts) };
             else if (id == "EMBER_TEA" && turn == 1 && counter?.Invoke(id) > 0) effects = new[] { Self(Powers.Strength, 2) };
-            else if (id == "BELT_BUCKLE" && potions == 0) effects = new[] { Self(Powers.TempDexterity, 2) };
+            else if (id == "BELT_BUCKLE" && potions == 0) effects = new[] { Self(Powers.BeltBuckle, 2) };
             if (effects != null) plays.Add(new Play(id, effects) { TurnStart = !atEnd, TurnEnd = atEnd });
         }
         return plays;

@@ -93,7 +93,7 @@ public class ReadoutTests
     private static IEnumerable<string>? Labels(IAdapterSession s) => s.OpponentLastPlayed?.Select(p => p.Label);
 
     [Fact]
-    public void Every_named_power_is_shown_except_the_two_bookkeeping_ones()
+    public void Every_named_power_is_shown_except_the_bookkeeping_ones()
     {
         var names = typeof(Powers).GetFields().Where(x => x.IsLiteral).Select(x => (string)x.GetRawConstantValue()!).ToList();
         var f = new Fighter(50) { Hp = 20 }; // set before the loop: Beating Remnant would limit the loss
@@ -102,7 +102,7 @@ public class ReadoutTests
         f.Set(Powers.PaelsLegion, 1);
         var foe = new Fighter(50) { Hp = 2 }; foe.Set(Powers.Doom, 2);
         var shown = DuelReadout.ShownPowers(f, foe).Select(p => p.Power).ToList();
-        Assert.Equal(new[] { Powers.DieForYou, Powers.ToricToughnessLater }.Order(), names.Except(shown).Order());
+        Assert.Equal(new[] { Powers.DieForYou, Powers.ToricToughnessLater, Powers.BeltBuckle }.Order(), names.Except(shown).Order());
     }
 
     [Fact]
