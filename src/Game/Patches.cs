@@ -44,7 +44,7 @@ internal static class RecordDamagePatch
     static MethodBase TargetMethod() => AccessTools.Method(typeof(CreatureCmd), nameof(CreatureCmd.Damage),
         new[] { typeof(PlayerChoiceContext), typeof(IEnumerable<Creature>), typeof(decimal), typeof(ValueProp), typeof(Creature), typeof(CardModel), typeof(CardPlay) });
 
-    static bool Prefix(ref IEnumerable<Creature>? targets, decimal amount, ValueProp props, CardModel? cardSource, CardPlay? cardPlay, ref Task<IEnumerable<DamageResult>> __result)
+    static bool Prefix(ref IEnumerable<Creature>? targets, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, CardPlay? cardPlay, ref Task<IEnumerable<DamageResult>> __result)
     {
         if (targets == null) return true;
         if (!DuelBridge.IsRecordingFor(cardSource ?? cardPlay?.Card))
@@ -66,6 +66,7 @@ internal static class RecordDamagePatch
                 ? new GameCommand(CommandKind.LoseHp, (int)amount)
                 : new GameCommand(CommandKind.Damage, (int)amount, Target: CommandTarget.Opponent, Unblockable: unblockable,
                     Unpowered: props.HasFlag(ValueProp.Unpowered)));
+            if (target == CommandTarget.Opponent) CombatFacts.Hit(t, dealer, props, cardSource);
         }
         __result = Task.FromResult<IEnumerable<DamageResult>>(Array.Empty<DamageResult>());
         return false;

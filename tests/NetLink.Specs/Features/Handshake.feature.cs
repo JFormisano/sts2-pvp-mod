@@ -170,8 +170,8 @@ namespace NetLink.Specs.Features
         [Xunit.SkippableTheoryAttribute(DisplayName="Mismatched versions are refused")]
         [Xunit.TraitAttribute("FeatureTitle", "Connecting two players")]
         [Xunit.TraitAttribute("Description", "Mismatched versions are refused")]
-        [Xunit.InlineDataAttribute("1.0", "0.1", "1.1", "0.1", "game version", new string[0])]
-        [Xunit.InlineDataAttribute("1.0", "0.1", "1.0", "0.2", "mod version", new string[0])]
+        [Xunit.InlineDataAttribute("1.0", "0.1", "1.1", "0.1", "game versions", new string[0])]
+        [Xunit.InlineDataAttribute("1.0", "0.1", "1.0", "0.2", "mod builds", new string[0])]
         public async System.Threading.Tasks.Task MismatchedVersionsAreRefused(string hostGame, string hostMod, string clientGame, string clientMod, string reason, string[] exampleTags)
         {
             string[] tagsOfScenario = exampleTags;

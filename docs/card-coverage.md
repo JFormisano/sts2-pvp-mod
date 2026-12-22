@@ -70,6 +70,12 @@ The game runs them; `src/Game/DuelCardHooks.cs` records what they do to the boar
 - Emotion Chip: "lost HP last turn" comes from the duel's turn result (blocked hits and hits Osty took don't count; a turn-start Poison tick counts at the following turn).
 - Red Skull: only DuelCore gives its Strength; the game relic is switched off in a duel.
 
+### What the game is told about damage
+A duel never deals damage through the game, so `src/Game/CombatFacts.cs` writes the game's combat history itself. Each of your recorded hits is logged when you play it (Beat Into Shape). Each time you lose HP is logged when you would know it (Tear Asunder, Spite), and wakes Centennial Puzzle:
+- your own self damage, and the opponent's start-of-turn Thorns: at once, while planning;
+- turn-start Poison and powers: at the start of your turn;
+- the opponent's attacks, and Thorns they gained this turn: at resolution, during the enemy turn. So they count for Tear Asunder and not for Spite ("this turn"), as in the base game, and Centennial Puzzle's 3 cards stay in your hand for next turn.
+
 ### Still not built
 Nothing in the catalog is NotBuilt.
 
