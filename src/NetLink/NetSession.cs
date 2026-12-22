@@ -59,6 +59,8 @@ public sealed class NetSession : IDisposable
     public string? OpponentCharacter { get; private set; }
     /// <summary>This player's character. Final once <see cref="MatchStarted"/> is raised.</summary>
     public string LocalCharacter { get; private set; }
+    /// <summary>The pick this player's screen showed when the match started with another one, or null.</summary>
+    public string? DroppedCharacter { get; private set; }
     public bool LocalReady { get; private set; }
     public bool OpponentReady { get; private set; }
     public bool HandshakeComplete => _handshakeDone;
@@ -274,6 +276,7 @@ public sealed class NetSession : IDisposable
             case ReadyMsg r when Phase == SessionPhase.Lobby: OpponentReady = r.Ready; TryStartMatch(); break;
             case StartMsg s when !IsHost && _handshakeDone && Phase == SessionPhase.Lobby:
                 // The host's word on both picks: ours may have changed since the host saw us ready.
+                if (s.GuestCharacter != LocalCharacter) DroppedCharacter = LocalCharacter;
                 LocalCharacter = s.GuestCharacter;
                 OpponentCharacter = s.HostCharacter;
                 StartMatch();

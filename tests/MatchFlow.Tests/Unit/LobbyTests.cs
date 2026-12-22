@@ -136,6 +136,21 @@ public class LobbyTests
         _guest.Unready();
         _guest.PickCharacter("REGENT"); // and changes pick before hearing
         AssertStarted("IRONCLAD", "SILENT");
+        Assert.Equal("REGENT", _guest.DroppedCharacter); // so the guest can be told
+        Assert.Null(_host.DroppedCharacter);
+    }
+
+    [Fact]
+    public void Taking_ready_back_too_late_without_a_new_pick_drops_nothing()
+    {
+        Connect();
+        _guest.Ready(); Deliver();
+        _host.Ready();
+        _guest.Unready();
+        _guest.PickCharacter("REGENT");
+        _guest.PickCharacter("SILENT"); // back to the one the host has
+        AssertStarted("IRONCLAD", "SILENT");
+        Assert.Null(_guest.DroppedCharacter);
     }
 
     [Fact]

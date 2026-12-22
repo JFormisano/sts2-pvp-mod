@@ -74,6 +74,8 @@ public interface IMatchSession : IDisposable
     string? OpponentCharacter { get; }
     /// <summary>This player's character id. Both characters are final once <see cref="MatchStarted"/> is raised.</summary>
     string LocalCharacter { get; }
+    /// <summary>A guest's late pick that lost to the host's start (the match has <see cref="LocalCharacter"/>), or null.</summary>
+    string? DroppedCharacter { get; }
     bool LocalReady { get; }
     bool OpponentReady { get; }
     /// <summary>The current duel, from <see cref="MatchPhase.DuelStarting"/> until <see cref="Continue"/>; otherwise null.</summary>

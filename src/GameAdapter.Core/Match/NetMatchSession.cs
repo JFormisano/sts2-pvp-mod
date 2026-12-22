@@ -49,6 +49,7 @@ public sealed class NetMatchSession : IMatchSession
     public string? OpponentName => _net.OpponentName;
     public string? OpponentCharacter => _net.OpponentCharacter;
     public string LocalCharacter => _net.LocalCharacter;
+    public string? DroppedCharacter => _net.DroppedCharacter;
     public bool LocalReady => _net.LocalReady;
     public bool OpponentReady => _net.OpponentReady;
     public NetDuelSession? Duel { get; private set; }

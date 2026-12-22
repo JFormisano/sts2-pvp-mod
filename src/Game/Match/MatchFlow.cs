@@ -220,6 +220,11 @@ internal sealed class MatchFlow
             RunManager.Instance.CombatReplayWriter.IsEnabled = false;
             await (Task)AccessTools.Method(typeof(NGame), "StartRun").Invoke(NGame.Instance, new object[] { state })!;
             RunLoaded = true;
+            if (Match.DroppedCharacter is { } dropped)
+            {
+                Log($"late pick {dropped} dropped, playing {character.Id.Entry}");
+                MatchUi.Notice($"Your opponent was already ready, so you're playing as {character.Title.GetFormattedText()}");
+            }
             Log($"run started: {character.Id.Entry} vs {Match.OpponentCharacter}, acts {string.Join(", ", state.Acts.Select(a => a.Id.Entry))}");
         }
         catch (Exception e) { Fail("starting the run", e); }
