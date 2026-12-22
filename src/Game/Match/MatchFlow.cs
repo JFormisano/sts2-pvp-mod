@@ -128,7 +128,7 @@ internal sealed class MatchFlow
         {
             if (cts.IsCancellationRequested) { Log("connecting cancelled"); return; }
             Log("connecting failed: " + e.Message);
-            MatchUi.ShowLobbyError(host ? "Could not host: " + e.Message : "Could not reach the host: " + e.Message);
+            MatchUi.ShowConnectFailed(e.Message);
         }
         finally { if (_connecting == cts) _connecting = null; cts.Dispose(); }
     }
@@ -180,7 +180,7 @@ internal sealed class MatchFlow
         CombatWonHook.Install();
         try
         {
-            MatchUi.CloseModal();
+            MatchUi.FadeOutLobby();
             var unlocks = UnlockState.all;
             var acts = ActModel.GetRandomList(new Rng(StringHelper.GetDeterministicHashCode(seed), "act_selection"), unlocks, isMultiplayer: true);
             var player = Player.CreateForNewRun(_character, unlocks, 1uL);
@@ -418,7 +418,7 @@ internal sealed class MatchFlow
         if (r.Reason is MatchEndReason.FinalDuel or MatchEndReason.Tiebreaker) await Task.Delay(1500); // let the last turn be seen
         if (_closed) return;
         if (_runStarted) MatchUi.ShowMatchResult(r, () => _ = LeaveAsync());
-        else { Close(); MatchUi.ShowLobbyError("The match did not start: " + (r.Detail ?? r.Reason.ToString())); }
+        else { var friend = FriendName; Close(); MatchUi.ShowNotStarted(r.Detail, friend); }
     }
 
     private async Task LeaveAsync()
