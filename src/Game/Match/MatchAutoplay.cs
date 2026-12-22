@@ -1,0 +1,168 @@
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions;
+using MegaCrit.Sts2.Core.Nodes.Screens;
+using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
+using MegaCrit.Sts2.Core.Rewards;
+using MegaCrit.Sts2.Core.Runs;
+using Sts2Pvp.GameAdapter;
+
+namespace Sts2Pvp.Game;
+
+/// <summary>
+/// TEST-ONLY. Off unless STS2PVP_AUTOMATCH=win|lose|draw|die is set together with STS2PVP_MATCH. Plays a whole match with no clicks:
+/// travels to each act boss, kills it with real card plays (enemies on 1 HP), presses the real proceed buttons and plays each duel.
+/// win plays every card it can; lose and draw only end their turns (draw on both sides reaches the tiebreaker, where it plays every card);
+/// die walks into the first boss and lets it win. Logs <c>[match] RESULT ...</c> and quits the game (STS2PVP_AUTOPLAY_QUIT=0 keeps it open).
+/// </summary>
+internal static class MatchAutoplay
+{
+    public static string? Mode { get; } = System.Environment.GetEnvironmentVariable("STS2PVP_AUTOMATCH")?.ToLowerInvariant();
+    public static bool Enabled => !string.IsNullOrEmpty(Mode) && Mode != "0";
+
+    private const double StallSeconds = 420; // longer than the wait for an opponent who plays 15 turns into sudden death
+    private static bool _busy, _finished, _padded;
+    private static double _wait = 3, _idle;
+    private static string _last = "";
+    private static NRewardsScreen? _pressed;
+    private static (NetDuelSession?, bool, int) _plannedTurn;
+
+    // STS2PVP_SHOTS=<folder>: a screenshot shortly after every phase change and before every reward screen is closed.
+    private static readonly string? Shots = System.Environment.GetEnvironmentVariable("STS2PVP_SHOTS");
+    private static int _shot;
+    private static double _shotIn = -1;
+    private static string _shotPhase = "";
+
+    public static void Shot(string name)
+    {
+        if (string.IsNullOrEmpty(Shots) || Engine.GetMainLoop() is not SceneTree tree) return;
+        try { tree.Root.GetTexture().GetImage().SavePng(Path.Combine(Shots, $"{++_shot:00}-{name}.png")); }
+        catch (Exception e) { ModEntry.Log.Error("[match] screenshot: " + e.Message); }
+    }
+
+    private static void ShotOnChange(string what, double dt)
+    {
+        if (what != _shotPhase) { _shotPhase = what; _shotIn = 2.5; }
+        else if (_shotIn > 0 && (_shotIn -= dt) <= 0) Shot(what);
+    }
+
+    public static void Frame(MatchFlow flow, double dt)
+    {
+        ShotOnChange(flow.Match.Phase + (Tiebreaker.Active ? "-tiebreaker" : "") + (MatchFlow.InDuel ? "-duel" : ""), dt);
+        if (_finished) return;
+        var m = flow.Match;
+        if (m.Result is { } r)
+        {
+            _finished = true;
+            MatchFlow.Log($"RESULT mode={Mode} Verdict={r.Verdict} Reason={r.Reason}");
+            if (System.Environment.GetEnvironmentVariable("STS2PVP_AUTOPLAY_QUIT") != "0" && Engine.GetMainLoop() is SceneTree tree)
+                tree.CreateTimer(8.0).Timeout += () => tree.Quit(); // leaves time to look at the result screen
+            return;
+        }
+        var state = RunManager.Instance.DebugOnlyGetState();
+        var now = $"{m.Phase} {m.Duel?.Phase} {m.Duel?.Turn} {state?.CurrentActIndex} {state?.CurrentRoom?.RoomType} {CombatManager.Instance.DebugOnlyGetState()?.RoundNumber}";
+        if (now != _last) { _last = now; _idle = 0; }
+        if ((_idle += dt) > StallSeconds)
+        {
+            _finished = true;
+            MatchFlow.Log($"RESULT mode={Mode} Verdict=none Reason=Stalled at {now}");
+            return;
+        }
+        if (_busy || (_wait -= dt) > 0 || state == null || !flow.RunLoaded) return;
+        _wait = 0.5;
+        _ = StepAsync(flow, state);
+    }
+
+    /// <summary>STS2PVP_DECK=n: fills the deck up to n cards with copies of its own, to try big tiebreaker hands.</summary>
+    private static async Task PadDeckAsync(RunState state, Player player)
+    {
+        if (_padded) return;
+        _padded = true;
+        if (!int.TryParse(System.Environment.GetEnvironmentVariable("STS2PVP_DECK"), out int size)) return;
+        var own = player.Deck.Cards.ToList();
+        for (int i = 0; player.Deck.Cards.Count < Math.Min(size, 60); i++)
+            await CardPileCmd.Add(state.CreateCard(own[i % own.Count].CanonicalInstance, player), PileType.Deck, skipVisuals: true);
+        MatchFlow.Log($"test: deck filled to {player.Deck.Cards.Count} cards");
+    }
+
+    private static async Task StepAsync(MatchFlow flow, RunState state)
+    {
+        _busy = true;
+        try
+        {
+            var m = flow.Match;
+            var player = state.Players[0];
+            await PadDeckAsync(state, player);
+            if (m.Phase == MatchPhase.DuelFinished) { if (MatchUi.PressPrimary()) _wait = 2; return; }
+            if (m.Phase == MatchPhase.Dueling)
+            {
+                if (m.Duel is not { Phase: AdapterPhase.Planning } d || d.Turn != DuelBridge.ReadyTurn || !CanPlay(player)) return;
+                var turn = ((NetDuelSession?)d, d.IsTiebreaker, d.Turn);
+                if (turn.Equals(_plannedTurn)) return;
+                _plannedTurn = turn;
+                if (d.IsTiebreaker) { await Task.Delay(1500); Shot("tiebreaker-hand"); }
+                await PlayTurnAsync(player, attack: Mode == "win" || (Mode == "draw" && d.IsTiebreaker));
+                return;
+            }
+            if (NOverlayStack.Instance?.Peek() is NRewardsScreen rewards && rewards != _pressed) { await PressProceedAsync(rewards); _wait = 3; return; }
+            if (m.Phase != MatchPhase.InRun) return;
+            if (!CombatManager.Instance.IsInProgress)
+            {
+                if (flow.Holding || CombatManager.Instance.IsStarting) return;
+                await BossSkip.TravelAsync();
+                _wait = 3;
+                return;
+            }
+            if (!CanPlay(player)) return;
+            var fight = CombatManager.Instance.DebugOnlyGetState()!;
+            if (Mode == "die") player.Creature.SetCurrentHpInternal(1);
+            else
+            {
+                player.Creature.SetCurrentHpInternal(player.Creature.MaxHp);
+                BossSkip.Weaken(fight);
+            }
+            await PlayTurnAsync(player, attack: Mode != "die");
+        }
+        catch (Exception e) { ModEntry.Log.Error("[match] automatch: " + e); MatchFlow.Log("automatch step failed: " + e.Message); }
+        finally { _busy = false; }
+    }
+
+    private static bool CanPlay(Player p) => p.PlayerCombatState?.Phase == PlayerTurnPhase.Play;
+
+    private static async Task PlayTurnAsync(Player me, bool attack)
+    {
+        var pcs = me.PlayerCombatState!;
+        int turn = pcs.TurnNumber;
+        if (attack)
+        {
+            foreach (var card in pcs.Hand.Cards.OrderBy(c => c.Type == CardType.Attack ? 0 : 1).ToList())
+            {
+                if (!CanPlay(me) || pcs.TurnNumber != turn) return;
+                var target = CombatManager.Instance.DebugOnlyGetState()?.Enemies.FirstOrDefault(e => e.IsHittable);
+                if (target == null) break;
+                if (card.Pile?.Type != PileType.Hand || !card.TryManualPlay(card.TargetType == TargetType.AnyEnemy ? target : null)) continue;
+                for (double t = 0; t < 8 && card.Pile?.Type is PileType.Hand or PileType.Play; t += 0.05) await Task.Delay(50);
+                await Task.Delay(200);
+            }
+        }
+        if (CanPlay(me) && pcs.TurnNumber == turn)
+            RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(me, turn));
+        await Task.Delay(1000); // the phase changes a moment after the action runs
+    }
+
+    private static async Task PressProceedAsync(NRewardsScreen screen)
+    {
+        _pressed = screen; // the act boss's rewards stay up while we wait for the opponent
+        var set = AccessTools.FieldRefAccess<NRewardsScreen, RewardsSet>("_rewardsSet")(screen);
+        Shot("rewards");
+        MatchFlow.Log($"rewards offered: {string.Join(", ", set.Rewards.Select(r => r.GetType().Name))}");
+        foreach (var gold in set.Rewards.OfType<GoldReward>().ToList()) await RunManager.Instance.RewardsSetSynchronizer.SelectLocalReward(gold);
+        foreach (var relic in set.Rewards.OfType<RelicReward>().ToList())
+            await Task.WhenAny(RunManager.Instance.RewardsSetSynchronizer.SelectLocalReward(relic), Task.Delay(5000)); // some relics ask for a choice
+        AccessTools.Method(typeof(NRewardsScreen), "OnProceedButtonPressed").Invoke(screen, new object?[] { null });
+    }
+}

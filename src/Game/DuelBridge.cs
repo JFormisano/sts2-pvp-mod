@@ -23,6 +23,8 @@ public static class DuelBridge
 
     public static IAdapterSession? Session { get; internal set; }
     public static ICommandMapper Mapper { get; } = new CommandMapper();
+    /// <summary>The match a network duel belongs to; null for bot duels. The frame hook pumps it.</summary>
+    public static IMatchSession? Match { get; internal set; }
     public static Creature? Local { get; internal set; }
     public static Creature? Opponent { get; internal set; }
     public static int Me { get; internal set; }
@@ -33,6 +35,17 @@ public static class DuelBridge
 
     /// <summary>The duel turn whose start-of-turn work (draw, relic plays, state sync) is finished; test drivers wait for it.</summary>
     public static int ReadyTurn { get; internal set; }
+
+    public static bool Active => Session != null && Local != null && Opponent != null && Session.Phase != AdapterPhase.Over && !Aborted;
+    /// <summary>The match ended under a running duel (lost link, quit, desync): nothing will resolve it any more.</summary>
+    public static bool Aborted => Match is { Phase: MatchPhase.Over } && Session is { Phase: not AdapterPhase.Over };
+
+    /// <summary>Forget the finished duel, so the next fight is a normal one.</summary>
+    internal static void ResetDuel()
+    {
+        Session = null; Match = null; Local = null; Opponent = null; Bot = null; Connecting = null; ReadyTurn = 0;
+        Open.Clear(); Started.Clear(); Pending.Clear();
+    }
 
     /// <summary>One card, potion or relic/power hook whose commands are being recorded.</summary>
     internal sealed class RecordFrame
@@ -61,7 +74,6 @@ public static class DuelBridge
 
     public static List<GameCommand>? Recording => Open.Count > 0 && !StateSync.Syncing.Value ? Open[^1].Commands : null;
     public static void Log(string msg) { ModEntry.Log.Info("[duel] " + msg); TestLog.Write("[duel] " + msg); }
-    public static bool Active => Session != null && Local != null && Opponent != null && Session.Phase != AdapterPhase.Over;
 
     public static bool IsRecordingFor(CardModel? card) =>
         // Relic and power hooks that fire during a card or potion have no card source; they belong to that play.
@@ -149,37 +161,58 @@ public static class DuelBridge
     /// </summary>
     public static async Task ResolveTurnAsync()
     {
+        if (Aborted) { AbortDuel(); return; }
         if (!Active) return;
         var s = Session!;
         try
         {
             if (s.Phase == AdapterPhase.Planning) s.EndPlanning();
             if (s is HotSeatSession) Bot!.PlayTurn(s);
-            while (s.Phase is AdapterPhase.WaitingForOpponent or AdapterPhase.Planning)
-            {
-                s.Tick(TimeSpan.FromMilliseconds(50));
-                await Task.Delay(50);
-            }
-            Log(ResolutionLog.Format(s.State, s.LastResult!));
-            if (Autoplay.Enabled) Autoplay.OnResolved(s.State);
-            await StateSync.ApplyTruthAsync(s.State);
+            if (!await ShowResolvedAsync(s)) return;
             // The opponent's extra turns (Ambergris) happen while our game waits here, so we don't draw a hand for them.
             while (s.Phase == AdapterPhase.TurnResolved && s.State.ExtraNext(1 - Me) && !s.State.ExtraNext(Me))
             {
-                s.Continue();
-                while (s.Phase is AdapterPhase.WaitingForOpponent or AdapterPhase.Planning or AdapterPhase.Handoff)
-                {
-                    if (s.Phase == AdapterPhase.Handoff) s.ConfirmHandoff();
-                    if (s is HotSeatSession) Bot!.PlayTurn(s);
-                    s.Tick(TimeSpan.FromMilliseconds(50));
-                    await Task.Delay(50);
-                }
-                Log(ResolutionLog.Format(s.State, s.LastResult!));
-                await StateSync.ApplyTruthAsync(s.State);
+                if (!await ContinueAsync(s) || !await ShowResolvedAsync(s)) return;
             }
             if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
         }
-        catch (Exception e) { ModEntry.Log.Error("[duel] resolve failed: " + e); }
+        catch (Exception e)
+        {
+            FailDuel("resolving a duel turn", e);
+        }
+    }
+
+    /// <summary>Goes on to the next turn. A dead link never does, so wait for the match to end. False: it ended or the run was left, so stop.</summary>
+    private static async Task<bool> ContinueAsync(IAdapterSession s)
+    {
+        var shown = s.LastResult;
+        s.Continue();
+        while (s.Phase == AdapterPhase.TurnResolved && ReferenceEquals(s.LastResult, shown))
+        {
+            if (Aborted) { AbortDuel(); return false; }
+            if (Session != s) return false;
+            await Task.Delay(50);
+        }
+        return true;
+    }
+
+    /// <summary>Waits for the turn's result and shows it. False: the match ended or the run was left, so stop.</summary>
+    private static async Task<bool> ShowResolvedAsync(IAdapterSession s)
+    {
+        // The frame hook pumps the link; here we only wait.
+        while (s.Phase is AdapterPhase.WaitingForOpponent or AdapterPhase.Planning or AdapterPhase.Handoff)
+        {
+            if (Aborted) { AbortDuel(); return false; }
+            if (Session != s) return false;
+            if (s.Phase != AdapterPhase.WaitingForOpponent && s is HotSeatSession) Bot!.PlayTurn(s);
+            await Task.Delay(50);
+        }
+        Log(ResolutionLog.Format(s.State, s.LastResult!));
+        if (Autoplay.Enabled) Autoplay.OnResolved(s.State);
+        // The combat must already be ending when a fighter is shown at 0 HP.
+        if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
+        await StateSync.ApplyTruthAsync(s.State);
+        return true;
     }
 
     private static async Task EndDuelAsync(DuelOutcome outcome)
@@ -187,21 +220,51 @@ public static class DuelBridge
         Log("duel over: " + outcome);
         MarkUsedRelics();
         if (Autoplay.Enabled) Autoplay.OnDuelOver(outcome);
+        if (MatchFlow.InDuel) { CombatManager.Instance.LoseCombat(); return; } // ends the fight with no death, rewards or win hooks
         bool iWon = (outcome == DuelOutcome.Player0Wins && Me == 0) || (outcome == DuelOutcome.Player1Wins && Me == 1);
         if (outcome == DuelOutcome.Draw) await CreatureCmd.Kill(Local!, force: true);
         else if (iWon) await CreatureCmd.Kill(Opponent!, force: true);
         else await CreatureCmd.Kill(Local!, force: true);
     }
 
+    /// <summary>The mod broke in a duel. In a match nobody wins and the fight ends, so neither player is left stuck.</summary>
+    internal static void FailDuel(string what, Exception e)
+    {
+        ModEntry.Log.Error($"[duel] {what} failed: {e}");
+        if (!MatchFlow.InDuel) return;
+        MatchFlow.Current?.Fail(what, e);
+        AbortDuel();
+    }
+
+    private static void AbortDuel()
+    {
+        Log("duel aborted: the match is over");
+        CombatManager.Instance.LoseCombat();
+    }
+
     /// <summary>Start of the player's next turn: begin the next DuelCore turn and show its (poison-ticked) state.</summary>
     internal static async Task BeginNextTurnAsync()
+    {
+        try { await BeginTurnAsync(); }
+        catch (Exception e) { FailDuel("starting a duel turn", e); }
+    }
+
+    private static async Task BeginTurnAsync()
     {
         if (Connecting != null) await Connecting;
         if (!Active) return;
         var s = Session!;
-        if (s.Phase == AdapterPhase.TurnResolved) s.Continue();
+        bool wasTiebreaker = Tiebreaker.Active;
+        if (s.Phase == AdapterPhase.TurnResolved && !await ContinueAsync(s)) return;
         if (s.Phase == AdapterPhase.Handoff && Bot != null) s.ConfirmHandoff(); // bot duel: no cover screen needed
-        while (s.Phase == AdapterPhase.NotStarted || s.Phase == AdapterPhase.WaitingForOpponent) { s.Tick(TimeSpan.FromMilliseconds(50)); await Task.Delay(50); }
+        while (s.Phase == AdapterPhase.NotStarted || s.Phase == AdapterPhase.WaitingForOpponent)
+        {
+            if (Aborted) { AbortDuel(); return; }
+            if (Session != s) return;
+            await Task.Delay(50);
+        }
+        if (Tiebreaker.Active && !wasTiebreaker) await Tiebreaker.DealWholeDeckAsync(Local!.Player!);
+        if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
         await StateSync.ApplyTruthAsync(s.State);
         Log($"turn {s.Turn} planning (phase {s.Phase})");
         if (s.Phase == AdapterPhase.Planning && Local?.Player != null)
@@ -248,18 +311,19 @@ public static class DuelBridge
     internal static void Frame(double delta)
     {
         var s = Session;
-        if (s == null || !Active) return;
-        var before = s.Phase;
+        var before = s?.Phase;
         // End the game's turn a moment BEFORE the planning timer runs out, so end-of-turn effects (orb passives) are still recorded
         // while planning is open; the resolve step then closes planning. (The session would otherwise close it itself on expiry.)
-        if (before == AdapterPhase.Planning && s.Turn == ReadyTurn && s.Turn != _endIssuedTurn && s.TimeRemaining <= TimeSpan.FromSeconds(2) && Local?.Player != null)
+        if (s != null && Active && before == AdapterPhase.Planning && s.Turn == ReadyTurn && s.Turn != _endIssuedTurn && s.TimeRemaining <= TimeSpan.FromSeconds(2) && Local?.Player != null)
         {
             _endIssuedTurn = s.Turn;
             Log("planning timer almost out: ending the game turn first");
             if (Autoplay.Enabled) Autoplay.NoteTimer();
             PlayerCmd.EndTurn(Local.Player, canBackOut: false);
         }
-        s.Tick(TimeSpan.FromSeconds(delta));
+        if (MatchFlow.Current is { } match) match.Tick(delta);
+        else if (Active) s!.Tick(TimeSpan.FromSeconds(delta));
+        if (s == null || s != Session || !Active) return;
         OrbDisplay.Update(s);
         if (before == AdapterPhase.Planning && s.Phase != AdapterPhase.Planning && Local?.Player != null)
         {

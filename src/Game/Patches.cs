@@ -16,7 +16,7 @@ using Sts2Pvp.GameAdapter;
 
 namespace Sts2Pvp.Game;
 
-// Thin Harmony wrappers: every decision lives in Sts2Pvp.GameAdapter.Core. Nothing here runs unless STS2PVP_DUEL is set.
+// Thin Harmony wrappers: every decision lives in Sts2Pvp.GameAdapter.Core. Nothing here runs outside a duel (STS2PVP_DUEL, or a match duel).
 
 /// <summary>1. Combat start: swap the encounter for the proxy opponent and create the duel session.</summary>
 [HarmonyPatch(typeof(CombatManager), nameof(CombatManager.AfterCombatRoomLoaded))]
@@ -24,7 +24,13 @@ internal static class DuelSetupPatch
 {
     static void Prefix()
     {
-        if (!DuelBridge.Enabled) return;
+        if (MatchFlow.TakeDuelRoom())
+        {
+            try { MatchFlow.Current!.SetUpDuel(); }
+            catch (Exception e) { MatchFlow.Current?.Fail("duel setup", e); }
+            return;
+        }
+        if (!DuelBridge.Enabled || MatchFlow.RunActive) return;
         try { DuelSetup.Run(); }
         catch (Exception e) { ModEntry.Log.Error("[duel] setup failed: " + e); }
     }
@@ -210,7 +216,7 @@ internal static class FrameHook
         {
             ulong now = Time.GetTicksMsec();
             double dt = (now - _last) / 1000.0; _last = now;
-            try { DuelBridge.Frame(dt); Autoplay.Frame(dt); } catch (Exception e) { ModEntry.Log.Error("[duel] frame: " + e); }
+            try { DuelBridge.Frame(dt); Autoplay.Frame(dt); } catch (Exception e) { DuelBridge.FailDuel("frame", e); }
         };
     }
 }
