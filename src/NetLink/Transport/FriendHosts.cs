@@ -23,4 +23,17 @@ public static class FriendHosts
         .Select(f => new HostingFriend(f.Id, f.Name))
         .OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase).ThenBy(f => f.Id)
         .ToList();
+
+    /// <summary>
+    /// Whose Join takes the focus when the rows are rebuilt and it was on <paramref name="focused"/>'s: theirs if they are
+    /// still listed, else the one now in that place (the last one if the list got shorter). Null if nobody is left.
+    /// </summary>
+    public static ulong? Refocus(IReadOnlyList<ulong> before, ulong focused, IReadOnlyList<ulong> after)
+    {
+        if (after.Count == 0) return null;
+        if (after.Contains(focused)) return focused;
+        int place = 0;
+        while (place < before.Count && before[place] != focused) place++;
+        return after[Math.Min(place, after.Count - 1)];
+    }
 }

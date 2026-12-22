@@ -57,4 +57,16 @@ public class FriendHostsTests
             FriendHosts.Marker(guestGame, guestMod));
         Assert.Equal(link.Client.S.HandshakeComplete, list.Count == 1);
     }
+
+    [Theory]
+    [InlineData(2, new ulong[] { 1, 2, 3 }, 2)]   // still hosting
+    [InlineData(2, new ulong[] { 1, 3 }, 3)]      // gone: the one that moved up into its place
+    [InlineData(3, new ulong[] { 1, 2 }, 2)]      // the last row gone: the new last one
+    [InlineData(1, new ulong[] { 4 }, 4)]         // everyone replaced
+    public void Focus_moves_to_a_listed_friend(ulong focused, ulong[] after, ulong expected) =>
+        Assert.Equal(expected, FriendHosts.Refocus(new ulong[] { 1, 2, 3 }, focused, after));
+
+    [Fact]
+    public void Focus_has_no_row_to_go_to_when_nobody_is_left() =>
+        Assert.Null(FriendHosts.Refocus(new ulong[] { 1 }, 1, Array.Empty<ulong>()));
 }

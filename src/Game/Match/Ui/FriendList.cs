@@ -11,7 +11,8 @@ internal static class FriendList
 {
     private const double RefreshSeconds = 2;
 
-    public static void Add(Control content)
+    /// <param name="fallback">Takes the focus when the focused row goes and no other row is left.</param>
+    public static void Add(Control content, Control fallback)
     {
         var heading = GameUi.Text("Friends hosting now", GameUi.ButtonSize, bold: true, centered: false);
         GameUi.OnScreen(content, heading, 530, 252, 860, 40);
@@ -32,6 +33,7 @@ internal static class FriendList
         scroll.AddChild(rows);
 
         string? shown = null;
+        List<ulong> listed = new();
         void Refresh()
         {
             if (!content.IsVisibleInTree()) return;
@@ -44,15 +46,19 @@ internal static class FriendList
                 MatchFlow.Log($"friends hosting: {friends.Count}");
 
                 var focused = rows.GetViewport().GuiGetFocusOwner();
-                ulong? keep = focused != null && rows.IsAncestorOf(focused) ? (ulong)focused.GetMeta("friend") : null;
+                ulong? had = focused != null && rows.IsAncestorOf(focused) ? (ulong)focused.GetMeta("friend") : null;
+                ulong? keep = had == null ? null
+                    : FriendHosts.Refocus(listed, had.Value, friends.Select(f => f.Friend.Id).ToList());
+                listed = friends.Select(f => f.Friend.Id).ToList();
+                heading.Visible = scroll.Visible = friends.Count > 0; // before focusing: a hidden button can't take it
+                none.Visible = friends.Count == 0;
                 foreach (var old in rows.GetChildren()) { rows.RemoveChild(old); old.QueueFree(); }
                 foreach (var (friend, picture) in friends)
                 {
                     var join = Row(rows, friend, picture);
                     if (keep == friend.Id) join.GrabFocus();
                 }
-                heading.Visible = scroll.Visible = friends.Count > 0;
-                none.Visible = friends.Count == 0;
+                if (had != null && keep == null) fallback.GrabFocus();
             }
             catch (Exception e) { ModEntry.Log.Error("[match] friend list: " + e); }
         }
