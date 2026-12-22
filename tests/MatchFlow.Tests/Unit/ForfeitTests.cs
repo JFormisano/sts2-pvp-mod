@@ -34,6 +34,19 @@ public class ForfeitTests
     }
 
     [Theory]
+    [MemberData(nameof(Cases))]
+    public void AnErrorOnOneSideIsNoResultForBoth(When when, Seat broken)
+    {
+        var m = At(when, broken);
+        var match = ((RealPair)m).Session(broken);
+        match.Abort("test");
+        match.Dispose(); // leaving the broken run must not turn it into a forfeit
+        m.Pump();
+        m.AssertResult(MatchResult.NoResult, EndReason.ConnectionLost);
+        Assert.Equal(Sts2Pvp.GameAdapter.MatchEndReason.Error, match.Result!.Reason);
+    }
+
+    [Theory]
     [InlineData(Seat.Host)]
     [InlineData(Seat.Client)]
     public void AHungOpponentEndsTheMatchWithNoResultForBoth(Seat hung)

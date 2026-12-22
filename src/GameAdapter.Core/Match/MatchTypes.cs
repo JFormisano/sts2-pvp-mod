@@ -40,6 +40,8 @@ public enum MatchEndReason
     NotStarted,
     /// <summary>The two games disagree. No winner.</summary>
     Desync,
+    /// <summary>This side's game or mod broke (<see cref="IMatchSession.Abort"/>). No winner; the opponent sees <see cref="ConnectionLost"/>.</summary>
+    Error,
 }
 
 public sealed record MatchResult(MatchVerdict Verdict, MatchEndReason Reason, string? Detail = null);
@@ -84,6 +86,8 @@ public interface IMatchSession : IDisposable
     /// <summary>Leave the finished duel and go back to the run.</summary>
     void Continue();
     void Forfeit();
+    /// <summary>Something broke on this side and the match cannot go on: no result for either player.</summary>
+    void Abort(string detail);
     void Tick();
 
     event Action<MatchPhase>? PhaseChanged;
