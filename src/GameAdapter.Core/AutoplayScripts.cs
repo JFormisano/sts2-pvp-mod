@@ -92,6 +92,11 @@ public static class AutoplayScripts
             OpponentCharacter = "NECROBINDER", AimAtOsty = true, Verify = AutoplayChecks.AimOsty,
             Script = new[] { All_("STRIKE_IRONCLAD STRIKE_IRONCLAD") },
         },
+        new AutoplayScenario("ostytank", "Strikes aimed at the player while their Osty lives: Osty takes them, in planning and when the turn resolves", 200, Array.Empty<string>(), null)
+        {
+            OpponentCharacter = "NECROBINDER", Verify = AutoplayChecks.OstyTank,
+            Script = new[] { All_("STRIKE_IRONCLAD"), All_("STRIKE_IRONCLAD STRIKE_IRONCLAD STRIKE_IRONCLAD") },
+        },
         new AutoplayScenario("ostycycle", "The opponent's Osty is killed, summoned again and killed again, each time while the turn resolves", 200, Array.Empty<string>(), null)
         {
             OpponentCharacter = "NECROBINDER", AimAtOsty = true, BotSummonsOnTurn = 2, Verify = AutoplayChecks.OstyCycle,

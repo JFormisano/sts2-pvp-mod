@@ -134,6 +134,8 @@ public static partial class Autoplay
             await Task.Delay(800); // draws and channels finish
             if (potion == null) record.Hand.Add((id, me.PlayerCombatState.Hand.Cards.Count - hand));
         }
+        record.PlannedHp = DuelBridge.Opponent?.CurrentHp;
+        record.PlannedOstyHp = OpponentLook.Osty?.CurrentHp;
         Shot($"turn{s.Turn}-planned", 0);
         await Task.Delay(300);
         RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(me, me.PlayerCombatState.TurnNumber));
