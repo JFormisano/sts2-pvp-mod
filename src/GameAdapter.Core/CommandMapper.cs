@@ -170,8 +170,9 @@ public sealed class CommandMapper : ICommandMapper
         {
             // Only the card's own empty follow-up goes: block or Doom a relic or power added during the play stays.
             effects.RemoveAll(e => rider == DamageRider.Doom ? e is ApplyPower { Power: Powers.Doom, Amount: 0 } : e is GainBlock { Amount: 0 });
-            int i = effects.FindIndex(e => e is Damage);
-            if (i >= 0) effects[i] = (Damage)effects[i] with { Then = rider };
+            // Every attack of the card, so a replayed card pays out twice.
+            for (int i = 0; i < effects.Count; i++)
+                if (effects[i] is Damage { Unpowered: false } hit) effects[i] = hit with { Then = rider };
         }
         if (calculated)
         {

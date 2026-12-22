@@ -374,9 +374,10 @@ namespace Sts2Pvp.DuelCore
                     else if (e is Damage d)
                     {
                         int hurtOsty = s[o].OstyHp ?? 0;
-                        int dealt = ApplyDamageEffect(s, p, o, d, offense[p], d.Unpowered ? 0 : vigor + extra, d.Unpowered ? 1 : boost, rules, ev, later);
+                        var (dealt, over) = ApplyDamageEffect(s, p, o, d, offense[p], d.Unpowered ? 0 : vigor + extra, d.Unpowered ? 1 : boost, rules, ev, later);
                         if (measure != null && d.Then != DamageRider.None)
-                            measure[(p, index)] = (measure.TryGetValue((p, index), out var sofar) ? sofar : 0) + dealt;
+                            measure[(p, index)] = (measure.TryGetValue((p, index), out var sofar) ? sofar : 0) + dealt
+                                + (d.Then == DamageRider.Block ? over : 0); // Fisticuffs counts overkill too; Blight Strike doesn't
                         if (d.Then == DamageRider.Doom && dealt > 0)
                         {
                             ApplyPowerTo(s[o], o, Powers.Doom, dealt * lamp, ev, Phase.Chain);
@@ -571,11 +572,14 @@ namespace Sts2Pvp.DuelCore
             ev.Add(new DuelEvent(EventKind.PowerChanged, p, amount, power, phase));
         }
 
-        /// <returns>The damage the attack dealt: what block took plus what got through, overkill included.</returns>
-        private static int ApplyDamageEffect(DuelState s, int attackerIdx, int defIdx, Damage d, Offense off, int vigor, double boost, DuelRules rules, List<DuelEvent> ev, List<Action> later)
+        /// <returns>
+        /// As the base game counts a hit: Total is what block, Osty and HP took; Overkill is what was left over after a death.
+        /// What spills over from a dying Osty onto the owner is in Total and in Overkill, as in the base game.
+        /// </returns>
+        private static (int Total, int Overkill) ApplyDamageEffect(DuelState s, int attackerIdx, int defIdx, Damage d, Offense off, int vigor, double boost, DuelRules rules, List<DuelEvent> ev, List<Action> later)
         {
             var def = s[defIdx];
-            int total = 0;
+            int total = 0, overkill = 0;
             for (int hit = 0; hit < Math.Max(1, d.Hits); hit++)
             {
                 int baseDmg = d.Source == DamageSource.OwnBlock ? off.Block : d.Base;
@@ -601,7 +605,8 @@ namespace Sts2Pvp.DuelCore
                 if (d.Target == DamageTarget.Opponent || d.Target == DamageTarget.Both)
                 {
                     int hpBefore = def.Hp, blockBefore = def.Block, ostyBefore = def.OstyHp ?? 0;
-                    total += HitFighter(def, defIdx, dmg, d.Unblockable, d.Unpowered, ev);
+                    overkill += HitFighter(def, defIdx, dmg, d.Unblockable, d.Unpowered, ev);
+                    total += blockBefore - def.Block + ostyBefore - (def.OstyHp ?? 0) + hpBefore - def.Hp;
                     // Breaking block counts whatever did it, relic damage included.
                     if (blockBefore > 0 && def.Block == 0 && atk.Get(Powers.HandDrill) > 0) ApplyPowerTo(def, defIdx, Powers.Vulnerable, 2, ev, Phase.Chain);
                     if (d.Unpowered) OnHpLost(s, defIdx, hpBefore - def.Hp, ownTurn: false, ev);
@@ -640,42 +645,43 @@ namespace Sts2Pvp.DuelCore
                 }
                 else if (d.Target == DamageTarget.OpponentOsty) HitOsty(def, defIdx, dmg, ev);
             }
-            return total;
+            return (total, overkill);
         }
 
         /// <summary>Block absorbs first (unless unblockable). The unblocked rest goes to Osty if the damage is a powered card attack (not Unblockable or Unpowered) and the fighter has DieForYou and a live Osty (excess goes to the owner's HP), else to HP.</summary>
+        /// <returns>Overkill: what was left of the hit after Osty or the owner died.</returns>
         private static int HitFighter(Fighter def, int idx, int dmg, bool unblockable, bool unpowered, List<DuelEvent> ev)
         {
             if (dmg <= 0) return 0;
             dmg = CapHpLoss(def, dmg);
-            int dealt = dmg;
+            int overkill = 0;
             if (!unblockable && def.Block > 0)
             {
                 int absorbed = Math.Min(def.Block, dmg);
                 def.Block -= absorbed; dmg -= absorbed;
                 ev.Add(new DuelEvent(EventKind.DamageBlocked, idx, absorbed, null, Phase.Chain));
             }
-            if (dmg <= 0) return dealt;
+            if (dmg <= 0) return 0;
             if (!unblockable && !unpowered && def.Get(Powers.DieForYou) > 0 && def.OstyAlive)
             {
                 int excess = dmg - def.OstyHp!.Value;
                 HitOsty(def, idx, dmg, ev);
-                if (excess <= 0) return dealt;
+                if (excess <= 0) return 0;
+                overkill = excess;
                 dmg = CapHpLoss(def, excess); // what Osty couldn't take reaches the owner, past block
-                dealt -= excess - dmg;
             }
             if (def.Get(Powers.Buffer) > 0)
             {
                 def.Set(Powers.Buffer, def.Get(Powers.Buffer) - 1);
-                dealt -= dmg;
                 ev.Add(new DuelEvent(EventKind.PowerChanged, idx, -1, Powers.Buffer, Phase.Chain));
             }
             else
             {
+                overkill += Math.Max(0, dmg - def.Hp);
                 def.Hp = Math.Max(0, def.Hp - dmg);
                 ev.Add(new DuelEvent(EventKind.DamageToHp, idx, dmg, null, Phase.Chain));
             }
-            return dealt;
+            return overkill;
         }
 
         private static void HitOsty(Fighter def, int idx, int dmg, List<DuelEvent> ev)
