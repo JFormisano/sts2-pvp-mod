@@ -107,7 +107,7 @@ public static class AutoplayDecks
         },
         new AutoplayScenario("nested", "Ironclad: a Strike+ is put on top of the draw pile and Havoc plays it; both plays must be queued and the Strike's 9 damage counted once", 200, Array.Empty<string>(), null)
         {
-            Script = new[] { new ScriptTurn(Array.Empty<string>(), Ids("HAVOC")) { TopOfDraw = new[] { "STRIKE_IRONCLAD+" } } },
+            Script = new[] { new ScriptTurn(Ids("HAVOC"), Ids("HAVOC")) { TopOfDraw = new[] { "STRIKE_IRONCLAD+" } } },
             Verify = AutoplayChecks.Nested,
         },
         new AutoplayScenario("outside-abacus", "Ironclad with The Abacus: the draw pile runs out and is shuffled at the start of a later turn; the 6 block comes from a hook outside any card and must absorb that turn's Strike", 200, Array.Empty<string>(), null)
