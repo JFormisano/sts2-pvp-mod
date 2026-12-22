@@ -17,6 +17,19 @@ internal static class StateSync
     /// </summary>
     internal static readonly AsyncLocal<bool> Syncing = new();
 
+    /// <summary>
+    /// While the duel is being set up: the opponent's HP and Osty, shown through the Battle Start banner.
+    /// Sets the numbers directly, so no hook runs before combat has begun.
+    /// </summary>
+    public static void ShowOpponentAtStart(Fighter opp)
+    {
+        var c = DuelBridge.Opponent!;
+        c.SetMaxHpInternal(opp.MaxHp);
+        c.SetCurrentHpInternal(opp.Hp);
+        OpponentLook.ShowOsty(opp);
+        DuelBridge.Log($"opponent at start: {c.CurrentHp}/{c.MaxHp} HP, Osty {(opp.OstyAlive ? opp.OstyHp.ToString() : "none")}");
+    }
+
     public static Task ApplyTruthAsync(DuelState state)
     {
         var (self, opp) = (state[DuelBridge.Me], state[1 - DuelBridge.Me]);
