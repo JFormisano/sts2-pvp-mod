@@ -25,8 +25,7 @@ namespace DuelCore.Tests.Features
         private static string[] featureTags = ((string[])(null));
         
         private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Osty", "  Osty can be targeted. Osty soaks damage for the Necrobinder as in the base game" +
-                ".\r\n  Area attacks hit the Necrobinder only, and Osty soaks them like any attack." +
-                "", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+                ".\n  Area attacks hit the Necrobinder only, and Osty soaks them like any attack.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         

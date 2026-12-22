@@ -24,10 +24,10 @@ namespace DuelCore.Tests.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Now-or-later effects", "  Effects on the board are queued and calculated when they resolve.\r\n  (Effects o" +
-                "n your own hand, deck and energy are applied by the game at play time and are co" +
-                "vered by the\r\n  NowLaterClassification unit tests, because the engine never sees" +
-                " them.)", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Now-or-later effects", "  Effects on the board are queued and calculated when they resolve.\n  (Effects on" +
+                " your own hand, deck and energy are applied by the game at play time and are cov" +
+                "ered by the\n  NowLaterClassification unit tests, because the engine never sees t" +
+                "hem.)", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         

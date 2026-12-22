@@ -26,8 +26,8 @@ namespace GameAdapter.Tests.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Sudden death in the in-game duel", ("  From turn 15 card damage is doubled. Every third turn from turn 15 both players" +
-                "\r\n  lose HP that block cannot stop: 5 on turn 15, 10 on turn 18, 15 on turn 21."), global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Sudden death in the in-game duel", "  From turn 15 card damage is doubled. Every third turn from turn 15 both players" +
+                "\n  lose HP that block cannot stop: 5 on turn 15, 10 on turn 18, 15 on turn 21.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         
@@ -88,8 +88,8 @@ namespace GameAdapter.Tests.Features
 #line 5
   #line hidden
 #line 6
-    await testRunner.GivenAsync(("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
-                    "x HP"), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+    await testRunner.GivenAsync("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
+                    "x HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
         }
         
