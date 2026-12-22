@@ -68,6 +68,8 @@ public static class DuelBridge
     internal static readonly List<(KillReward Kind, int Amount)> KillRewards = new();
 
     private static int _endIssuedTurn;
+    /// <summary>The game turn whose planning timer ran out or is about to; card choices in it are answered for the player.</summary>
+    private static int _lateGameTurn;
     /// <summary>The game finished its start-of-turn orbs; publish them once the duel is on that turn.</summary>
     internal static bool OrbsToPublish { get; set; }
 
@@ -80,7 +82,7 @@ public static class DuelBridge
     internal static void ResetForNewDuel()
     {
         Open.Clear(); Started.Clear(); Pending.Clear(); KillRewards.Clear();
-        _endIssuedTurn = 0; ReadyTurn = 0; LostHpLastTurn = false; OrbsToPublish = false;
+        _endIssuedTurn = 0; _lateGameTurn = 0; ReadyTurn = 0; LostHpLastTurn = false; OrbsToPublish = false;
         _losses = new HpLossTracker();
         OrbDisplay.Reset();
         OpponentLook.Reset();
@@ -366,6 +368,7 @@ public static class DuelBridge
     {
         var s = Session;
         var before = s?.Phase;
+        if (s != null && Active) AnswerLateChoices(s);
         // End the game's turn a moment BEFORE the planning timer runs out, so end-of-turn effects (orb passives) are still recorded
         // while planning is open; the resolve step then closes planning. (The session would otherwise close it itself on expiry.)
         if (s != null && Active && before == AdapterPhase.Planning && s.Turn == ReadyTurn && s.Turn != _endIssuedTurn && s.TimeRemaining <= TimeSpan.FromSeconds(2) && Local?.Player != null)
@@ -388,6 +391,22 @@ public static class DuelBridge
             if (Autoplay.Enabled) Autoplay.NoteTimer();
             PlayerCmd.EndTurn(Local.Player, canBackOut: false);
         }
+    }
+
+    /// <summary>Near and past expiry, answers any open card choice, then ends the game turn again if a late choice took the end turn back.</summary>
+    private static void AnswerLateChoices(IAdapterSession s)
+    {
+        if (Local?.Player is not { PlayerCombatState: { } pcs } player) return;
+        if (s.Phase == AdapterPhase.Planning && s.Turn == ReadyTurn && ChoiceTimeout.Due(s.TimeRemaining)) _lateGameTurn = pcs.TurnNumber;
+        if (_lateGameTurn != pcs.TurnNumber) return;
+        try
+        {
+            CardChoices.AnswerOpen(player);
+            if (s.Phase != AdapterPhase.Planning && Open.Count == 0 && Local.CombatState?.CurrentSide == CombatSide.Player
+                && !CombatManager.Instance.IsPlayerReadyToEndTurn(player))
+                PlayerCmd.EndTurn(player, canBackOut: false);
+        }
+        catch (Exception e) { FailDuel("answering a card choice at the timer", e); }
     }
 }
 
