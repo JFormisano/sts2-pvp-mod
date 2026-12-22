@@ -83,7 +83,7 @@ Nothing in the catalog is NotBuilt.
 - Damage from a relic firing on its own is stopped before it reaches the opponent's stand-in.
 - A state sync, and the hooks it wakes, is never recorded into a card being played at the same moment.
 - Lizard Tail is marked used (`WasUsed`) after a duel in which it revived you.
-- Belt Buckle's Dexterity loss from a potion gained mid-card is not recorded. The duel still keeps that turn's +2.
+- Belt Buckle's Dexterity loss from a potion gained mid-card is not recorded. The duel still keeps that turn's +2. A card or enemy that really takes Dexterity away is recorded.
 
 ### Calculated amounts
 Time's Up, No Escape, Bully, Rend, Mirage, Mimic, Sacrifice, Protector and Unleash read the board. The duel works them out itself (`Formulas.Fix`) when the card is played: the start of the turn plus your own earlier plays, never the opponent's hidden ones. The game layer passes the card's base and per-stack values (upgrades included; variable names unverified). Stack and Squeeze read your own discard pile and deck, so the game's number stands. Mimic copies your own block, since a duel has no ally.

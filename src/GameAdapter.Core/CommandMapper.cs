@@ -139,7 +139,8 @@ public sealed class CommandMapper : ICommandMapper
         foreach (var command in card.Commands)
         {
             // Body Slam's damage is your Block when the chains resolve, not whatever Block you had when you played it.
-            var c = bodySlam && command.Kind == CommandKind.Damage ? command with { Amount = 0, Source = DamageSource.OwnBlock } : command;
+            // A relic's hit during the play (Kusarigama) is unpowered and keeps its own number.
+            var c = bodySlam && command is { Kind: CommandKind.Damage, Unpowered: false } ? command with { Amount = 0, Source = DamageSource.OwnBlock } : command;
             switch (c.Kind)
             {
                 case CommandKind.Damage:
