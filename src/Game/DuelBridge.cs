@@ -56,6 +56,8 @@ public static class DuelBridge
         public List<GameCommand> Commands { get; } = new();
         public CardModel? Card { get; init; }
         public PotionModel? Potion { get; init; }
+        /// <summary>The player chose the opponent's Osty as the target of this card or potion.</summary>
+        public bool AimedAtOsty { get; init; }
         /// <summary>Set for Defect orb passives: they have no card or potion. True = end of turn, false = turn start.</summary>
         public bool? OrbTurnEnd { get; init; }
     }
@@ -76,18 +78,26 @@ public static class DuelBridge
         _endIssuedTurn = 0; ReadyTurn = 0; LostHpLastTurn = false; OrbsToPublish = false;
         OrbDisplay.Reset();
         OpponentLook.Reset();
+        ReadoutDisplay.Reset();
     }
 
     public static List<GameCommand>? Recording => Open.Count > 0 && !StateSync.Syncing.Value ? Open[^1].Commands : null;
     public static void Log(string msg) { ModEntry.Log.Info("[duel] " + msg); TestLog.Write("[duel] " + msg); }
 
+    /// <summary>
+    /// Whether this damage was aimed at the opponent's Osty. A random hit (or an orb) can also pick him in the game;
+    /// those go to the opponent, so only a deliberate choice counts.
+    /// </summary>
+    internal static bool AimedAtOsty(CardModel? card) =>
+        Open.Count > 0 && Open[^1] is { AimedAtOsty: true } frame && (frame.Potion != null || (card != null && ReferenceEquals(frame.Card, card)));
+
     public static bool IsRecordingFor(CardModel? card) =>
         // Relic and power hooks that fire during a card or potion have no card source; they belong to that play.
         Recording != null && (card == null || Open.Any(f => ReferenceEquals(f.Card, card)));
 
-    internal static RecordFrame Begin(CardModel? card = null, PotionModel? potion = null, bool? orbTurnEnd = null)
+    internal static RecordFrame Begin(CardModel? card = null, PotionModel? potion = null, bool? orbTurnEnd = null, bool aimedAtOsty = false)
     {
-        var frame = new RecordFrame { Card = card, Potion = potion, OrbTurnEnd = orbTurnEnd };
+        var frame = new RecordFrame { Card = card, Potion = potion, OrbTurnEnd = orbTurnEnd, AimedAtOsty = aimedAtOsty };
         Open.Add(frame);
         Started.Add(frame);
         return frame;
@@ -226,6 +236,7 @@ public static class DuelBridge
         // The combat must already be ending when a fighter is shown at 0 HP.
         if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
         await StateSync.ApplyTruthAsync(s.State);
+        ReadoutDisplay.Update(s); // the frame hook stops once the duel is over, so the last turn is shown from here
         return true;
     }
 
@@ -280,6 +291,7 @@ public static class DuelBridge
         if (Tiebreaker.Active && !wasTiebreaker) await Tiebreaker.DealWholeDeckAsync(Local!.Player!);
         if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
         await StateSync.ApplyTruthAsync(s.State);
+        if (s.Phase == AdapterPhase.Over) ReadoutDisplay.Update(s); // a turn-start death
         Log($"turn {s.Turn} planning (phase {s.Phase})");
         if (s.Phase == AdapterPhase.Planning && Local?.Player != null)
         {
@@ -349,6 +361,7 @@ public static class DuelBridge
         // A turn-start card choice lets the game finish its turn start before the duel has advanced, so this waits for it.
         if (OrbsToPublish && s.Phase == AdapterPhase.Planning && s.Turn == ReadyTurn) { OrbsToPublish = false; PublishMyOrbs(s); }
         OrbDisplay.Update(s);
+        ReadoutDisplay.Update(s);
         if (before == AdapterPhase.Planning && s.Phase != AdapterPhase.Planning && Local?.Player != null)
         {
             Log("timer expired: ending the turn");

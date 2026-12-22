@@ -39,6 +39,16 @@ public static class AutoplayChecks
     private static bool Hits(TurnRecord t, int amount) => t.Plays.SelectMany(p => p.Effects).Any(e => e is Damage { Unpowered: true } d && d.Base == amount);
     private static bool TurnStartTrigger(TurnRecord t) => t.Plays.Any(p => p.TurnStart && p.Effects.Any(e => e is Damage or GainBlock));
 
+    public static string? AimOsty(RunRecord r)
+    {
+        var turn = r.Turn(1);
+        var opponent = turn.After![1];
+        return First(
+            (turn.Plays.SelectMany(p => p.Effects).Count(e => e is Damage { Target: DamageTarget.OpponentOsty }) == 2, "both Strikes should be recorded against Osty"),
+            (opponent.Hp == opponent.MaxHp, $"the bot lost HP ({opponent.Hp}/{opponent.MaxHp}) to hits aimed at Osty"),
+            (opponent.OstyHp == 3, $"Osty has {opponent.OstyHp} HP, expected 3: 10, less 12 damage, plus the bot's 5 block"));
+    }
+
     public static string? Stacks(RunRecord r)
     {
         var (one, two) = (r.Turn(1).After!, r.Turn(2).After!);

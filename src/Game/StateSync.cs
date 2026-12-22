@@ -30,7 +30,10 @@ internal static class StateSync
         var p = DuelBridge.Session?.Preview;
         if (p == null) return Task.CompletedTask;
         // A preview can be lethal; showing 0 HP would kill the creature for real before the turn resolves.
-        return ApplyAsync(NotDead(p.Self), NotDead(p.Opponent));
+        var opponent = NotDead(p.Opponent);
+        // Their block this turn is unknown, so a preview can't say Osty dies: he stays a target until the turn resolves.
+        if (DuelBridge.Session!.State[1 - DuelBridge.Me].OstyAlive && !opponent.OstyAlive) opponent.OstyHp = 1;
+        return ApplyAsync(NotDead(p.Self), opponent);
     }
 
     private static Fighter NotDead(Fighter f)

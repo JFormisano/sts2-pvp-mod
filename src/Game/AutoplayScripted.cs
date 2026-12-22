@@ -75,7 +75,7 @@ public static partial class Autoplay
             {
                 var card = me.PlayerCombatState.Hand.Cards.FirstOrDefault(c => c.Id.Entry == id);
                 if (card == null) { NoteFault($"{id} is not in hand on turn {s.Turn}"); continue; }
-                if (!card.TryManualPlay(card.TargetType == TargetType.AnyEnemy ? DuelBridge.Opponent : null)) { NoteFault($"could not play {id} on turn {s.Turn}"); continue; }
+                if (!card.TryManualPlay(card.TargetType != TargetType.AnyEnemy ? null : sc.AimAtOsty ? OpponentLook.Osty : DuelBridge.Opponent)) { NoteFault($"could not play {id} on turn {s.Turn}"); continue; }
             }
             if (!await Until(() => s.PendingPlays(DuelBridge.Me).Count > before, 8)) { NoteFault($"{id} never queued on turn {s.Turn}"); continue; }
             await Task.Delay(800); // draws and channels finish

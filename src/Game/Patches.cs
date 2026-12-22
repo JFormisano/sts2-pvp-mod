@@ -51,16 +51,26 @@ internal static class RecordDamagePatch
         {
             // Relics that fire on their own must not hurt the opponent's stand-in: DuelCore deals that damage, and a kill here
             // would end the fight before the turn resolves.
-            if (!DuelBridge.Active || !targets.Contains(DuelBridge.Opponent)) return true;
-            targets = targets.Where(t => t != DuelBridge.Opponent).ToList();
+            if (!DuelBridge.Active || !targets.Any(IsOpponentSide)) return true;
+            targets = targets.Where(t => !IsOpponentSide(t)).ToList();
             if (targets.Any()) return true;
             __result = Task.FromResult<IEnumerable<DamageResult>>(Array.Empty<DamageResult>());
             return false;
         }
-        foreach (var t in targets)
+        var all = targets.ToList();
+        foreach (var t in all)
         {
+            if (t == OpponentLook.Osty && OpponentLook.Osty != null)
+            {
+                // An area attack reaches the player only (Osty soaks it through the redirect).
+                if (all.Contains(DuelBridge.Opponent!)) continue;
+                DuelBridge.Recording!.Add(new GameCommand(CommandKind.Damage, (int)amount,
+                    Target: DuelBridge.AimedAtOsty(cardSource ?? cardPlay?.Card) ? CommandTarget.OpponentOsty : CommandTarget.Opponent,
+                    Unblockable: props.HasFlag(ValueProp.Unblockable), Unpowered: props.HasFlag(ValueProp.Unpowered)));
+                continue;
+            }
             var target = t == DuelBridge.Opponent ? CommandTarget.Opponent : t == DuelBridge.Local ? CommandTarget.Self : (CommandTarget?)null;
-            if (target == null) continue; // Osty and anything else: not part of the duel board
+            if (target == null) continue; // your own Osty and anything else: not part of the duel board
             bool unblockable = props.HasFlag(ValueProp.Unblockable);
             DuelBridge.Recording!.Add(target == CommandTarget.Self
                 ? new GameCommand(CommandKind.LoseHp, (int)amount)
@@ -70,6 +80,8 @@ internal static class RecordDamagePatch
         __result = Task.FromResult<IEnumerable<DamageResult>>(Array.Empty<DamageResult>());
         return false;
     }
+
+    private static bool IsOpponentSide(Creature c) => c == DuelBridge.Opponent || c == OpponentLook.Osty;
 }
 
 /// <summary>2b. Record block a card gives.</summary>
@@ -98,6 +110,8 @@ internal static class RecordPowerPatch
 
     static bool Prefix(PlayerChoiceContext choiceContext, PowerModel power, Creature target, decimal amount, Creature? applier, CardModel? cardSource, ref Task __result)
     {
+        // The duel has no powers on Osty, so nothing lands on him: not a debuff aimed at him, nor a relic's.
+        if (DuelBridge.Active && target == OpponentLook.Osty) { __result = Task.CompletedTask; return false; }
         if (!DuelBridge.IsRecordingFor(cardSource)) return true;
         if (ViciousDraw.For(choiceContext, power, target, amount, applier) is { } draw)
         {
@@ -201,9 +215,10 @@ internal static class RecordHealPatch
 [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnPlayWrapper))]
 internal static class CardPlayPatch
 {
-    static void Prefix(CardModel __instance, out DuelBridge.RecordFrame? __state)
+    static void Prefix(CardModel __instance, Creature? target, bool isAutoPlay, out DuelBridge.RecordFrame? __state)
     {
-        __state = DuelBridge.Active && __instance.Owner?.Creature == DuelBridge.Local ? DuelBridge.Begin(card: __instance) : null;
+        __state = DuelBridge.Active && __instance.Owner?.Creature == DuelBridge.Local
+            ? DuelBridge.Begin(card: __instance, aimedAtOsty: !isAutoPlay && target != null && target == OpponentLook.Osty) : null;
     }
 
     static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
@@ -268,9 +283,10 @@ internal static class FrameHook
 [HarmonyPatch(typeof(PotionModel), nameof(PotionModel.OnUseWrapper))]
 internal static class PotionUsePatch
 {
-    static void Prefix(PotionModel __instance, out DuelBridge.RecordFrame? __state)
+    static void Prefix(PotionModel __instance, Creature? target, out DuelBridge.RecordFrame? __state)
     {
-        __state = DuelBridge.Active && __instance.Owner?.Creature == DuelBridge.Local ? DuelBridge.Begin(potion: __instance) : null;
+        __state = DuelBridge.Active && __instance.Owner?.Creature == DuelBridge.Local
+            ? DuelBridge.Begin(potion: __instance, aimedAtOsty: target != null && target == OpponentLook.Osty) : null;
     }
 
     static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
@@ -347,4 +363,17 @@ internal static class OrbScope
 
     public static bool IsLocal(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue q) =>
         DuelBridge.Active && OwnerField?.GetValue(q) is Player p && p.Creature == DuelBridge.Local;
+}
+
+/// <summary>
+/// Cards and orbs that pick among "hittable enemies" (loops and random picks) must see one opponent, not also his Osty.
+/// Aiming goes through another list, so Osty stays targetable.
+/// </summary>
+[HarmonyPatch(typeof(CombatState), nameof(CombatState.HittableEnemies), MethodType.Getter)]
+internal static class HittableEnemiesPatch
+{
+    static void Postfix(ref IReadOnlyList<Creature> __result)
+    {
+        if (DuelBridge.Active && OpponentLook.Osty is { } osty && __result.Contains(osty)) __result = __result.Where(c => c != osty).ToList();
+    }
 }

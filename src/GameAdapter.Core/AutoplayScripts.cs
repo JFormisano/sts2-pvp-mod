@@ -24,6 +24,10 @@ public sealed record AutoplayScenario(string Name, string Description, int Hp, s
     public Func<RunRecord, string?>? Verify { get; init; }
     /// <summary>Starter relics taken away before the fight.</summary>
     public string[] RemoveRelics { get; init; } = Array.Empty<string>();
+    /// <summary>The bot's character, for a bot duel. Null leaves STS2PVP_OPPONENT_CHARACTER as it is.</summary>
+    public string? OpponentCharacter { get; init; }
+    /// <summary>Scripted cards that take an enemy target are aimed at the opponent's Osty.</summary>
+    public bool AimAtOsty { get; init; }
 }
 
 public sealed record AutoVerdict(bool Pass, string Reason);
@@ -81,6 +85,11 @@ public static class AutoplayScripts
             { StartRelics = new[] { "BRONZE_SCALES", "GORGET", "AKABEKO" } },
         new AutoplayScenario("opponent", "For screenshots of the opponent's character: one passed turn. Set STS2PVP_OPPONENT_CHARACTER", 200, Array.Empty<string>(), null)
             { Script = Passes(1), Verify = _ => null },
+        new AutoplayScenario("aimosty", "Two Strikes aimed at the opponent's Osty: he takes them past the bot's block and the bot takes nothing", 200, Array.Empty<string>(), null)
+        {
+            OpponentCharacter = "NECROBINDER", AimAtOsty = true, Verify = AutoplayChecks.AimOsty,
+            Script = new[] { All_("STRIKE_IRONCLAD STRIKE_IRONCLAD") },
+        },
     };
 
     public static readonly IReadOnlyList<AutoplayScenario> All = new AutoplayScenario[]
