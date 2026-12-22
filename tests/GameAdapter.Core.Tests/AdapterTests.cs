@@ -270,7 +270,7 @@ public class AutoplayScriptTests
         foreach (var sc in AutoplayScripts.All)
         {
             Assert.Same(sc, AutoplayScripts.Find(sc.Name.ToUpperInvariant()));
-            var steps = AutoplayScripts.PlanTurn(sc, 2, Hand, 3, false);
+            var steps = AutoplayScripts.PlanTurn(sc, sc.Name == "idletimeout" ? 3 : 2, Hand, 3, false); // idletimeout waits on turns 1 and 2
             Assert.Equal(StepKind.EndTurn, steps[^1].Kind);
         }
         Assert.Null(AutoplayScripts.Find("nope"));

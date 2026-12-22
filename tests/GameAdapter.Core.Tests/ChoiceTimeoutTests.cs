@@ -62,6 +62,19 @@ public class ChoiceTimeoutTests
     }
 
     [Theory]
+    [InlineData("choicetimeout", 1, "SURVIVOR", StepKind.WaitForTimer)]
+    [InlineData("idletimeout", 2, null, StepKind.WaitForTimer)]
+    [InlineData("idletimeout", 3, "SURVIVOR", StepKind.EndTurn)]
+    [InlineData("startchoice", 1, "TOOLS_OF_THE_TRADE", StepKind.EndTurn)]
+    public void Game_check_scenarios_wait_for_the_timer_where_they_should(string name, int turn, string? card, StepKind last)
+    {
+        var hand = new[] { new HandCard(card ?? "STRIKE_SILENT", 1) };
+        var steps = AutoplayScripts.PlanTurn(AutoplayScripts.Find(name)!, turn, hand, 3, false);
+        Assert.Equal(last, steps[^1].Kind);
+        Assert.Equal(card == null ? 1 : turn == 3 ? 1 : 2, steps.Count);
+    }
+
+    [Theory]
     [InlineData(6, false)]
     [InlineData(5, true)]
     [InlineData(0, true)]
