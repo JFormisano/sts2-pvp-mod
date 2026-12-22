@@ -173,18 +173,13 @@ internal static class MenuScreens
     {
         GameUi.OnScreen(content, GameUi.Stone(), 440, 140, 1040, 700);
         GameUi.OnScreen(content, GameUi.Text("Join a match", GameUi.TitleSize, bold: true, color: GameUi.Gold), 560, 182, 800, 46);
-        // The list of friends who are hosting goes here later.
-        GameUi.OnScreen(content, GameUi.Text("Join a Steam friend", GameUi.ButtonSize, bold: true), 560, 390, 800, 40);
-        var how = GameUi.Text("Accept your friend's Steam invite, or pick Join Game in Steam's friends list.");
-        how.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        how.CustomMinimumSize = new Vector2(640, 0);
-        GameUi.OnScreen(content, how, 640, 440, 640, 70);
         GameUi.OnScreen(content, Divider(), 520, 690, 880, 3);
         GameUi.OnScreen(content, GameUi.Text("Host's IP", GameUi.ButtonSize, bold: true, centered: false), 540, 769, 190, 40);
         var address = GameUi.Field(_address, "host's IP address", t => _address = t);
         GameUi.OnScreen(content, address, 740, 758, 360, 60);
         var join = GameUi.TealButton("Join by IP", () => MatchUi.Connect(_address.Trim(), PortraitRow.Picked, null, false));
         GameUi.OnScreen(content, join, 1140, 758, 240, 60);
+        if (SteamInvites.Available) FriendList.Add(content, join);
         return join;
     }
 

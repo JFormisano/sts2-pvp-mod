@@ -130,7 +130,9 @@ internal static class GameUi
         b.AddThemeStyleboxOverride("normal", normal);
         b.AddThemeStyleboxOverride("hover", hover);
         b.AddThemeStyleboxOverride("pressed", Flat(new("21605E"), Gold, 5, 8));
-        b.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        var focus = Flat(Colors.Transparent, Gold, 5, 8);
+        focus.DrawCenter = false; // drawn over the other styles: a controller has to see where it is
+        b.AddThemeStyleboxOverride("focus", focus);
         b.AddThemeStyleboxOverride("disabled", Flat(new(new Color("2A7472"), 0.4f), new(new Color("174746"), 0.4f), 5, 8));
         b.MouseEntered += () => SfxCmd.Play("event:/sfx/ui/clicks/ui_hover");
         b.Pressed += () => { SfxCmd.Play("event:/sfx/ui/clicks/ui_click"); Press(onPressed); };

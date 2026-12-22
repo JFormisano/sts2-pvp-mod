@@ -79,13 +79,19 @@ internal static class SteamInvites
     public static async Task<ITransport> HostAsync(CancellationToken ct)
     {
         var waiting = SteamTransport.AcceptAsync(SteamSockets.Instance, ct);
+        // The two values friends read for their list of hosts; both are gone as soon as the slot is taken or given up.
+        SteamFriends.SetRichPresence(FriendHosts.BuildKey, MatchFlow.BuildMarker);
         SteamFriends.SetRichPresence("connect", SteamInvite.Format(SteamUser.GetSteamID().m_SteamID));
         try
         {
             if (!waiting.IsCompleted) OpenInviteWindow();
             return await waiting;
         }
-        finally { SteamFriends.SetRichPresence("connect", null); }
+        finally
+        {
+            SteamFriends.SetRichPresence("connect", null);
+            SteamFriends.SetRichPresence(FriendHosts.BuildKey, null);
+        }
     }
 
     public static async Task<ITransport> JoinAsync(ulong host, CancellationToken ct) =>
@@ -99,6 +105,41 @@ internal static class SteamInvites
             return;
         }
         SteamFriends.ActivateGameOverlayInviteDialogConnectString(SteamInvite.Format(SteamUser.GetSteamID().m_SteamID));
+    }
+
+    // ---------------------------------------------------------------- friends who are hosting
+
+    /// <summary>Friends playing this game who are waiting for an opponent. Cheap: Steam answers from its own cache.</summary>
+    public static IReadOnlyList<HostingFriend> HostingFriends()
+    {
+        if (FakeHosts > 0)
+            return Enumerable.Range(1, FakeHosts).Select(i => new HostingFriend((ulong)i, $"Test friend {i}")).ToList();
+        var game = SteamUtils.GetAppID();
+        var playing = new List<FriendPresence>();
+        int count = SteamFriends.GetFriendCount(EFriendFlags.k_EFriendFlagImmediate);
+        for (int i = 0; i < count; i++)
+        {
+            var friend = SteamFriends.GetFriendByIndex(i, EFriendFlags.k_EFriendFlagImmediate);
+            if (!SteamFriends.GetFriendGamePlayed(friend, out var played) || played.m_gameID.AppID() != game) continue;
+            playing.Add(new(friend.m_SteamID, SteamFriends.GetFriendPersonaName(friend),
+                SteamFriends.GetFriendRichPresence(friend, "connect"),
+                SteamFriends.GetFriendRichPresence(friend, FriendHosts.BuildKey)));
+        }
+        return FriendHosts.From(playing, MatchFlow.BuildMarker);
+    }
+
+    /// <summary>TEST: STS2PVP_FAKE_HOSTS=n lists n made-up friends, to check the rows on one account.</summary>
+    private static int FakeHosts { get; } =
+        int.TryParse(System.Environment.GetEnvironmentVariable("STS2PVP_FAKE_HOSTS"), out var n) ? n : 0;
+
+    /// <summary>A friend's Steam picture, or null while Steam doesn't have it.</summary>
+    public static Texture2D? Picture(ulong friend)
+    {
+        int image = SteamFriends.GetMediumFriendAvatar(new CSteamID(friend));
+        if (image <= 0 || !SteamUtils.GetImageSize(image, out var width, out var height)) return null;
+        var pixels = new byte[width * height * 4];
+        if (!SteamUtils.GetImageRGBA(image, pixels, pixels.Length)) return null;
+        return ImageTexture.CreateFromImage(Image.CreateFromData((int)width, (int)height, false, Image.Format.Rgba8, pixels));
     }
 
     // ---------------------------------------------------------------- self-test

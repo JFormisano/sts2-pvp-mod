@@ -1,5 +1,6 @@
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -111,11 +112,11 @@ internal static class MatchUi
         _ = MatchFlow.ConnectSteamAsync(null, character, seed);
     }
 
-    private static void JoinSteam(string friend, ulong host, CharacterModel character)
+    /// <summary>Over Steam, to a friend we picked from the list or whose invite we accepted.</summary>
+    public static void JoinSteam(string friend, ulong host, CharacterModel character)
     {
         if (!SteamInvites.CanJoinNow) { CloseModal(); SteamInvites.Offer(host); return; } // a run began under this screen
         if (MatchFlow.Busy) return;
-        LeaveSubmenus();
         _attempt = new(false, null, friend, character, () => JoinSteam(friend, host, character));
         ShowJoining(friend);
         _ = MatchFlow.ConnectSteamAsync(host, character);
@@ -128,7 +129,11 @@ internal static class MatchUi
         _popup = new Popup(Layer(), "PVP invite",
             $"{friend} invited you to a PVP match.\n\nThe run is not saved, and leaving it forfeits the match.\nBuild {MatchFlow.ModVersion}",
             red: new("Decline", CloseModal),
-            green: new("Join", () => JoinSteam(friend, host, PortraitRow.Picked)));
+            green: new("Join", () =>
+            {
+                LeaveSubmenus(); // the invite may have come up over any screen under the menu
+                JoinSteam(friend, host, PortraitRow.Picked);
+            }));
         MenuScreens.AddPortraits(_popup.Root);
     }
 
@@ -213,6 +218,7 @@ internal static class MatchUi
         string Body() => text + "\n\n" + (armed ? "Press Forfeit again to give up the match." : Opponent(f.Match));
         // No key presses it: two taps of Esc must not lose the match.
         _popup = new Popup(Layer(), title, Body(), red: new("Forfeit", () => { if (armed) f.Match.Forfeit(); else armed = true; }, Hotkey: false));
+        _popup.LetControllerFocus(_popup.Red!);
         _liveText = Body;
     }
 
@@ -322,6 +328,8 @@ internal static class MatchUi
     /// <summary>A popup or the lobby is over the game.</summary>
     public static bool Covering => _popup != null || _lobby != null;
 
+    public static void FocusPadButton() => _popup?.FocusPadButton();
+
     /// <summary>The run is starting: let the lobby fade away as the game's own screen goes black under it.</summary>
     public static void FadeOutLobby()
     {
@@ -359,5 +367,18 @@ internal static class CoveredFocusPatch
         if (!MatchUi.Covering) return true;
         GameUi.DropFocus();
         return false;
+    }
+}
+
+/// <summary>A controller reaches Forfeit only by asking: the first direction press gives it focus.</summary>
+[HarmonyPatch(typeof(NControllerManager), nameof(NControllerManager._Input))]
+internal static class PadDirectionPatch
+{
+    static void Postfix(NControllerManager __instance, InputEvent inputEvent)
+    {
+        if (__instance.InputType != InputType.Controller) return; // keyboard arrows are directions too
+        if (inputEvent.IsActionPressed(MegaInput.up) || inputEvent.IsActionPressed(MegaInput.down)
+            || inputEvent.IsActionPressed(MegaInput.left) || inputEvent.IsActionPressed(MegaInput.right))
+            MatchUi.FocusPadButton();
     }
 }
