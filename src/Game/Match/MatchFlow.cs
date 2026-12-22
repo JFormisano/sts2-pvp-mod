@@ -80,22 +80,36 @@ internal sealed class MatchFlow
     public static bool Busy => Current != null || _connecting != null;
 
     /// <param name="address">Null to host, else the host's address.</param>
-    public static async Task ConnectAsync(string? address, CharacterModel character, string? seed = null, bool autoReady = false)
+    public static Task ConnectAsync(string? address, CharacterModel character, string? seed = null, bool autoReady = false)
+    {
+        bool host = address == null;
+        return ConnectAsync(host, host ? $"hosting on port {TcpTransport.DefaultPort}" : "joining", async ct => host
+            ? await TcpTransport.AcceptAsync(TcpTransport.DefaultPort, ct)
+            : await TcpTransport.ConnectAsync(address!, TcpTransport.DefaultPort, ct), character, seed, autoReady, host ? "Host" : "Client");
+    }
+
+    /// <summary>The same match over Steam: null to host and invite a friend, else the Steam id of the friend who invited us.</summary>
+    public static Task ConnectSteamAsync(ulong? inviter, CharacterModel character, string? seed = null)
+    {
+        bool host = inviter == null;
+        return ConnectAsync(host, host ? "hosting for a Steam friend" : "joining a Steam friend",
+            ct => host ? SteamInvites.HostAsync(ct) : SteamInvites.JoinAsync(inviter!.Value, ct), character, seed, false, SteamInvites.MyName);
+    }
+
+    private static async Task ConnectAsync(bool host, string what, Func<CancellationToken, Task<ITransport>> open,
+        CharacterModel character, string? seed, bool autoReady, string name)
     {
         if (Busy) return;
         FrameHook.Install();
-        bool host = address == null;
         var cts = _connecting = new CancellationTokenSource();
         try
         {
-            Log(host ? $"hosting on port {TcpTransport.DefaultPort}" : "joining");
-            ITransport transport = host
-                ? await TcpTransport.AcceptAsync(TcpTransport.DefaultPort, cts.Token)
-                : await TcpTransport.ConnectAsync(address!, TcpTransport.DefaultPort, cts.Token);
+            Log(what);
+            ITransport transport = await open(cts.Token);
             if (cts.IsCancellationRequested) { transport.Close(); return; }
             var net = new NetSession(transport, host, new SessionOptions
             {
-                PlayerName = host ? "Host" : "Client",
+                PlayerName = name,
                 GameVersion = ReleaseInfoManager.Instance.ReleaseInfo?.Version ?? "unknown",
                 ModVersion = IsTestRun ? ModVersion + "-test" : ModVersion,
                 Seed = host ? SeedHelper.CanonicalizeSeed(string.IsNullOrWhiteSpace(seed) ? SeedHelper.GetRandomSeed() : seed) : "",
@@ -107,15 +121,18 @@ internal sealed class MatchFlow
         catch (OperationCanceledException) { Log("connecting cancelled"); }
         catch (Exception e)
         {
+            if (cts.IsCancellationRequested) { Log("connecting cancelled"); return; }
             Log("connecting failed: " + e.Message);
             MatchUi.ShowLobbyError(host ? "Could not host: " + e.Message : "Could not reach the host: " + e.Message);
         }
-        finally { _connecting = null; cts.Dispose(); }
+        finally { if (_connecting == cts) _connecting = null; cts.Dispose(); }
     }
 
     public static void CancelLobby()
     {
-        _connecting?.Cancel();
+        var connecting = _connecting;
+        _connecting = null; // free at once: the cancelled attempt finishes on a later frame
+        connecting?.Cancel();
         if (Current is { _runStarted: false }) Close();
     }
 
