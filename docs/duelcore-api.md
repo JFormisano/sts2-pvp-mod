@@ -36,8 +36,8 @@ A `Play` is one card or potion: `new Play("Bash", new Damage(8), new ApplyPower(
 
 ## Resolution (order is exact)
 
-1. **Block** for both players.
-2. **Self effects**: self powers, HP loss, heal, Osty summon, each player in play order. (Dexterity gained this turn therefore does not boost this turn's block.)
+1. **Block** for both players, in play order. Your own Dexterity changes (gains, losses, temporary Dexterity) apply here too, at their place in that order, so each block uses the Dexterity you had when you played it, as in the base game. Dexterity the opponent changes on you applies in step 3, after your block.
+2. **Self effects**: the other self powers, HP loss, heal, Osty summon, each player in play order.
 3. **Attack chains**: each player's Damage and opponent-targeting ApplyPower, in play order. Inside a card, effects run in the order listed (Bash: damage, then Vulnerable).
    * Damage per hit: `floor((Base + Str * StrengthMultiplier) * (Weak ? 0.75 : 1) * (target Vulnerable ? 1.5 : 1))`, min 0, then x2 in sudden death.
    * `Source = OwnBlock` (Body Slam) uses your block after steps 1 and 2.

@@ -68,10 +68,10 @@ public class SignatureScenarios
         var h = new Harness().PlayA("Leg Sweep").PlayB("Strike"); h.Resolve();
         Assert.Equal(80, h.A.Hp);
     }
-    [Fact] public void Dexterity_gained_this_turn_does_not_boost_this_turns_block()
+    [Fact] public void Dexterity_gained_this_turn_boosts_block_played_after_it()
     {
         var h = new Harness().PlayA("Footwork", "Defend"); h.Resolve();
-        Assert.Equal(5, h.A.Block);        // PROPOSED engine choice, see bible
+        Assert.Equal(7, h.A.Block);        // the reference Footwork gives 2
         h.Next(); h.PlayA("Defend"); h.Resolve();
         Assert.Equal(7, h.A.Block);
     }
