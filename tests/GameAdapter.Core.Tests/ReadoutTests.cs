@@ -196,4 +196,42 @@ public class ReadoutTests
         var game = new Dictionary<string, int> { [Powers.Strength] = 2, [Powers.Thorns] = 3 };
         Assert.Equal(new[] { (Powers.Plating, 4), (Powers.Thorns, 6) }, DuelReadout.NeedingIcon(f, n => game.TryGetValue(n, out var a) ? a : null));
     }
+
+    [Fact]
+    public void The_killing_turns_plays_are_there_to_show_once_the_duel_is_over()
+    {
+        IAdapterSession s = new HotSeatSession(new Fighter(6), new Fighter(6));
+        s.Start();
+        s.AddPlay(new Play("Defend", new GainBlock(5))); s.EndPlanning(); s.ConfirmHandoff();
+        s.AddPlay(Potion); s.EndPlanning();
+        Assert.Equal(AdapterPhase.Over, s.Phase);
+        Assert.Equal("FIRE_POTION", Assert.Single(s.LastPlayedAgainst(0)!).Label);
+
+        var net = new Net(hp: 6);
+        net.End(net.Client, Strike);
+        net.End(net.Host);
+        Assert.Equal(AdapterPhase.Over, net.Host.Phase);
+        Assert.Equal("Strike", Assert.Single(((IAdapterSession)net.Host).LastPlayedAgainst(0)!).Label);
+    }
+
+    [Fact]
+    public void A_fixed_viewer_never_sees_the_turn_being_planned()
+    {
+        IAdapterSession s = new HotSeatSession(new Fighter(200), new Fighter(200));
+        s.Start();
+        s.AddPlay(Strike); s.EndPlanning(); s.ConfirmHandoff();
+        Assert.Null(s.LastPlayedAgainst(1)); // player 0 has planned, nothing has resolved
+        s.AddPlay(Potion); s.EndPlanning(); s.Continue(); s.ConfirmHandoff();
+        s.AddPlay(new Play("Bash", new Damage(8))); s.EndPlanning(); s.ConfirmHandoff();
+        Assert.Equal("Strike", Assert.Single(s.LastPlayedAgainst(1)!).Label);
+    }
+
+    [Fact]
+    public void Matching_numbers_need_no_duel_icon_for_negative_stats_and_the_pen_nib_count()
+    {
+        var f = new Fighter(50);
+        f.Set(Powers.Strength, -2); f.Set(Powers.PenNib, 4);
+        var game = new Dictionary<string, int> { [Powers.Strength] = -2, [Powers.PenNib] = 3 };
+        Assert.Empty(DuelReadout.NeedingIcon(f, n => game.TryGetValue(n, out var a) ? a : null));
+    }
 }
