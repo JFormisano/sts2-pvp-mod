@@ -101,7 +101,7 @@ public class SignatureScenarios
     {
         var h = new Harness().PlayA("Summon Osty 6 (test)"); h.Resolve(); h.Next();
         h.PlayB("Strike", "Strike"); h.Resolve();
-        Assert.False(h.A.OstyAlive); Assert.Equal(74, h.A.Hp);   // overkill on Osty is lost
+        Assert.False(h.A.OstyAlive); Assert.Equal(74, h.A.Hp);   // the first Strike is exactly lethal to Osty
     }
     [Fact] public void Osty_does_not_soak_poison()
     {

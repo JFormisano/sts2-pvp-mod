@@ -11,6 +11,12 @@ namespace Sts2Pvp.Game;
 /// <summary>Makes the two game creatures show a DuelCore <see cref="Fighter"/> (HP, block and the powers DuelCore models). DuelCore is the truth; the game just displays it.</summary>
 internal static class StateSync
 {
+    /// <summary>
+    /// Set inside a sync, and only there (it follows the sync's own async calls): what the sync and the hooks it wakes do is display,
+    /// never part of a card being played at the same moment.
+    /// </summary>
+    internal static readonly AsyncLocal<bool> Syncing = new();
+
     public static Task ApplyTruthAsync(DuelState state)
     {
         var (self, opp) = (state[DuelBridge.Me], state[1 - DuelBridge.Me]);
@@ -36,6 +42,7 @@ internal static class StateSync
 
     private static async Task ApplyAsync(Fighter self, Fighter opp)
     {
+        Syncing.Value = true; // set in an async method, so the caller never sees it
         try
         {
             await Show(DuelBridge.Local!, self);

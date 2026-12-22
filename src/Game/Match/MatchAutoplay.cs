@@ -27,6 +27,7 @@ internal static class MatchAutoplay
     private static bool _busy, _finished;
     private static double _wait = 3, _idle;
     private static string _last = "";
+    private static NRewardsScreen? _pressed;
     private static (NetDuelSession?, bool, int) _plannedTurn;
 
     // STS2PVP_SHOTS=<folder>: a screenshot shortly after every phase change and before every reward screen is closed.
@@ -92,7 +93,7 @@ internal static class MatchAutoplay
                 await PlayTurnAsync(player, attack: Mode == "win" || (Mode == "draw" && d.IsTiebreaker));
                 return;
             }
-            if (NOverlayStack.Instance?.Peek() is NRewardsScreen rewards) { await PressProceedAsync(rewards); _wait = 3; return; }
+            if (NOverlayStack.Instance?.Peek() is NRewardsScreen rewards && rewards != _pressed) { await PressProceedAsync(rewards); _wait = 3; return; }
             if (m.Phase != MatchPhase.InRun) return;
             if (!CombatManager.Instance.IsInProgress)
             {
@@ -140,10 +141,13 @@ internal static class MatchAutoplay
 
     private static async Task PressProceedAsync(NRewardsScreen screen)
     {
+        _pressed = screen; // the act boss's rewards stay up while we wait for the opponent
         var set = AccessTools.FieldRefAccess<NRewardsScreen, RewardsSet>("_rewardsSet")(screen);
         Shot("rewards");
         MatchFlow.Log($"rewards offered: {string.Join(", ", set.Rewards.Select(r => r.GetType().Name))}");
         foreach (var gold in set.Rewards.OfType<GoldReward>().ToList()) await RunManager.Instance.RewardsSetSynchronizer.SelectLocalReward(gold);
+        foreach (var relic in set.Rewards.OfType<RelicReward>().ToList())
+            await Task.WhenAny(RunManager.Instance.RewardsSetSynchronizer.SelectLocalReward(relic), Task.Delay(5000)); // some relics ask for a choice
         AccessTools.Method(typeof(NRewardsScreen), "OnProceedButtonPressed").Invoke(screen, new object?[] { null });
     }
 }

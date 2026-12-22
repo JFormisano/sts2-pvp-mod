@@ -13,13 +13,17 @@ public static class PlayCodec
     {
         var es = play.Effects.Select(Encode).ToList();
         if (play.TurnStart) es.Insert(0, new E("turnstart"));
+        if (play.TurnEnd) es.Insert(0, new E("turnend"));
+        if (play.Traits != PlayTraits.None) es.Insert(0, new E("traits", (int)play.Traits));
         return new PlayItem(play.Label, handIndex, targetIndex, false, JsonSerializer.Serialize(es));
     }
 
     public static Play FromItem(PlayItem item)
     {
         var es = JsonSerializer.Deserialize<List<E>>(item.Extra ?? "[]") ?? new();
-        return new Play(item.Id, es.Where(e => e.K != "turnstart").Select(Decode).ToList()) { TurnStart = es.Any(e => e.K == "turnstart") };
+        return new Play(item.Id, es.Where(e => e.K is not ("turnstart" or "turnend" or "traits")).Select(Decode).ToList())
+        { TurnStart = es.Any(e => e.K == "turnstart"), TurnEnd = es.Any(e => e.K == "turnend"),
+          Traits = (PlayTraits)(es.FirstOrDefault(e => e.K == "traits")?.A ?? 0) };
     }
 
     private static E Encode(Effect e) => e switch
@@ -31,7 +35,11 @@ public static class PlayCodec
         LoseHp l => new E("lose", l.Amount),
         Heal h => new E("heal", h.Amount),
         HealOsty h => new E("healosty", h.Amount),
+        BlockIfNone b => new E("blockifnone", b.Amount),
+        BlockIfNoAttack b => new E("blockifnoattack", b.Amount),
+        DamageIfBlock c => new E("dmgifblock", c.MinBlock, c.Amount),
         SummonOsty s => new E("osty", s.Hp),
+        KillOsty => new E("killosty"),
         _ => throw new NotSupportedException(e.GetType().Name),
     };
 
@@ -44,7 +52,11 @@ public static class PlayCodec
         "lose" => new LoseHp(e.A),
         "heal" => new Heal(e.A),
         "healosty" => new HealOsty(e.A),
+        "blockifnone" => new BlockIfNone(e.A),
+        "blockifnoattack" => new BlockIfNoAttack(e.A),
+        "dmgifblock" => new DamageIfBlock(e.A, e.B),
         "osty" => new SummonOsty(e.A),
+        "killosty" => new KillOsty(),
         _ => throw new FormatException("unknown effect " + e.K),
     };
 }

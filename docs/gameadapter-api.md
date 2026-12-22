@@ -58,7 +58,7 @@ Enabled by the environment variable **`STS2PVP_DUEL`**: `1` is a single-machine 
 ## Status and known gaps
 * Verified: Core unit tests (mapper, codec, hot-seat flow, hidden plans, handoff clock pause, timer, two `NetDuelSession`s over loopback). The mod builds, loads in the real game (v0.111.1) and applies all patches without error.
 * **Not yet verified in an actual duel combat.** Setup (removing the encounter's enemies), proxy visuals, recording through real cards and `StateSync` still need the manual run in `docs/m2-verification.md` (tester PR).
-* Not intercepted: `CreatureCmd.Heal`/`GainMaxHp`, Osty summon commands. Potions are intercepted like cards. Unmodelled effects pass through to the game and are overwritten by the next sync.
+* `OstyCmd.Summon` and `CreatureCmd.Heal` are recorded during a card or potion (never run against the game yet). Osty's HP on screen is not synced with the duel. Not intercepted: `GainMaxHp`. Potions are intercepted like cards. Unmodelled effects pass through to the game and are overwritten by the next sync.
 * The game's own start-of-turn Poison, Doom and block clearing run too; the sync at turn start overwrites them with DuelCore's result (a lethal game-side Poison tick could kill you a moment before the sync).
 * The proxy shows the placeholder name "Big Dummy" and Defect visuals. No handoff cover UI yet (the bot duel needs none); `HotSeatSession` exposes `Handoff` for it.
 * A human second player on one screen needs a second hand and deck; M2 ships the bot and network opponents plus the hot-seat session logic.

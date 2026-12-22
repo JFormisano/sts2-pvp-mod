@@ -43,9 +43,19 @@ internal static class RecordDamagePatch
     static MethodBase TargetMethod() => AccessTools.Method(typeof(CreatureCmd), nameof(CreatureCmd.Damage),
         new[] { typeof(PlayerChoiceContext), typeof(IEnumerable<Creature>), typeof(decimal), typeof(ValueProp), typeof(Creature), typeof(CardModel), typeof(CardPlay) });
 
-    static bool Prefix(IEnumerable<Creature>? targets, decimal amount, ValueProp props, CardModel? cardSource, CardPlay? cardPlay, ref Task<IEnumerable<DamageResult>> __result)
+    static bool Prefix(ref IEnumerable<Creature>? targets, decimal amount, ValueProp props, CardModel? cardSource, CardPlay? cardPlay, ref Task<IEnumerable<DamageResult>> __result)
     {
-        if (!DuelBridge.IsRecordingFor(cardSource ?? cardPlay?.Card) || targets == null) return true;
+        if (targets == null) return true;
+        if (!DuelBridge.IsRecordingFor(cardSource ?? cardPlay?.Card))
+        {
+            // Relics that fire on their own must not hurt the opponent's stand-in: DuelCore deals that damage, and a kill here
+            // would end the fight before the turn resolves.
+            if (!DuelBridge.Active || !targets.Contains(DuelBridge.Opponent)) return true;
+            targets = targets.Where(t => t != DuelBridge.Opponent).ToList();
+            if (targets.Any()) return true;
+            __result = Task.FromResult<IEnumerable<DamageResult>>(Array.Empty<DamageResult>());
+            return false;
+        }
         foreach (var t in targets)
         {
             var target = t == DuelBridge.Opponent ? CommandTarget.Opponent : t == DuelBridge.Local ? CommandTarget.Self : (CommandTarget?)null;
@@ -53,7 +63,8 @@ internal static class RecordDamagePatch
             bool unblockable = props.HasFlag(ValueProp.Unblockable);
             DuelBridge.Recording!.Add(target == CommandTarget.Self
                 ? new GameCommand(CommandKind.LoseHp, (int)amount)
-                : new GameCommand(CommandKind.Damage, (int)amount, Target: CommandTarget.Opponent, Unblockable: unblockable));
+                : new GameCommand(CommandKind.Damage, (int)amount, Target: CommandTarget.Opponent, Unblockable: unblockable,
+                    Unpowered: props.HasFlag(ValueProp.Unpowered)));
         }
         __result = Task.FromResult<IEnumerable<DamageResult>>(Array.Empty<DamageResult>());
         return false;
@@ -67,10 +78,11 @@ internal static class RecordBlockPatch
     static MethodBase TargetMethod() => AccessTools.Method(typeof(CreatureCmd), nameof(CreatureCmd.GainBlock),
         new[] { typeof(Creature), typeof(decimal), typeof(ValueProp), typeof(CardPlay), typeof(bool) });
 
-    static bool Prefix(Creature creature, decimal amount, CardPlay? cardPlay, ref Task<decimal> __result)
+    static bool Prefix(Creature creature, decimal amount, ValueProp props, CardPlay? cardPlay, ref Task<decimal> __result)
     {
         if (!DuelBridge.IsRecordingFor(cardPlay?.Card)) return true;
-        if (creature == DuelBridge.Local) DuelBridge.Recording!.Add(new GameCommand(CommandKind.GainBlock, (int)amount, Target: CommandTarget.Self));
+        if (creature == DuelBridge.Local) DuelBridge.Recording!.Add(new GameCommand(CommandKind.GainBlock, (int)amount, Target: CommandTarget.Self,
+            Unpowered: props.HasFlag(ValueProp.Unpowered)));
         __result = Task.FromResult(0m);
         return false;
     }
@@ -89,9 +101,56 @@ internal static class RecordPowerPatch
         // Own hand/energy/deck powers (EnergyNextTurn, RetainHand...) are "now": let the game apply them.
         if (target == DuelBridge.Local && CommandMapper.IsPassThroughPower(power.Id.Entry)) return true;
         var who = target == DuelBridge.Local ? CommandTarget.Self : target == DuelBridge.Opponent ? CommandTarget.Opponent : (CommandTarget?)null;
+        if (target == DuelBridge.Local && CommandMapper.IsAlsoAppliedInGame(power.Id.Entry))
+        {
+            DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: CommandTarget.Self, PowerId: power.Id.Entry));
+            return true;
+        }
         if (who != null) DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)amount, Target: who.Value, PowerId: power.Id.Entry));
         __result = Task.CompletedTask;
         return false;
+    }
+}
+
+// Summons and heals are recorded but still run in the game: the next StateSync overwrites HP with DuelCore's result.
+// Parameters are read from __args so these don't depend on the exact overloads.
+
+/// <summary>2d. Record Osty summons made by a card or potion.</summary>
+[HarmonyPatch]
+internal static class RecordSummonPatch
+{
+    /// <summary>True inside OstyCmd.Summon (it flows into the async method), so its own heals aren't counted twice.</summary>
+    internal static readonly AsyncLocal<bool> InSummon = new();
+
+    static IEnumerable<MethodBase> TargetMethods() => AccessTools.GetDeclaredMethods(typeof(OstyCmd)).Where(m => m.Name == nameof(OstyCmd.Summon));
+
+    static void Prefix(object[] __args, out bool __state)
+    {
+        __state = InSummon.Value;
+        InSummon.Value = true;
+        if (DuelBridge.Recording == null || __state) return;
+        var amount = __args.FirstOrDefault(a => a is decimal or int);
+        if (amount != null) DuelBridge.Recording.Add(new GameCommand(CommandKind.SummonOsty, Convert.ToInt32(amount), Target: CommandTarget.Self));
+    }
+
+    static void Finalizer(bool __state) => InSummon.Value = __state;
+}
+
+/// <summary>2e. Record heals on yourself or your Osty.</summary>
+[HarmonyPatch]
+internal static class RecordHealPatch
+{
+    static IEnumerable<MethodBase> TargetMethods() => AccessTools.GetDeclaredMethods(typeof(CreatureCmd)).Where(m => m.Name == nameof(CreatureCmd.Heal));
+
+    static void Prefix(object[] __args)
+    {
+        if (DuelBridge.Recording == null || RecordSummonPatch.InSummon.Value) return;
+        var target = __args.OfType<Creature>().FirstOrDefault();
+        var amount = __args.FirstOrDefault(a => a is decimal or int);
+        if (target == null || amount == null) return;
+        var who = target == DuelBridge.Local ? CommandTarget.Self
+            : target.PetOwner != null && target.PetOwner == DuelBridge.Local?.Player ? CommandTarget.SelfOsty : (CommandTarget?)null;
+        if (who != null) DuelBridge.Recording.Add(new GameCommand(CommandKind.Heal, Convert.ToInt32(amount), Target: who.Value));
     }
 }
 
@@ -99,23 +158,23 @@ internal static class RecordPowerPatch
 [HarmonyPatch(typeof(CardModel), nameof(CardModel.OnPlayWrapper))]
 internal static class CardPlayPatch
 {
-    static void Prefix(CardModel __instance)
+    static void Prefix(CardModel __instance, out DuelBridge.RecordFrame? __state)
     {
-        if (!DuelBridge.Active || __instance.Owner?.Creature != DuelBridge.Local) return;
-        DuelBridge.Recording = new List<GameCommand>();
-        DuelBridge.RecordingCard = __instance;
+        __state = DuelBridge.Active && __instance.Owner?.Creature == DuelBridge.Local ? DuelBridge.Begin(card: __instance) : null;
     }
 
-    static void Postfix(CardModel __instance, ref Task __result)
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
     {
-        if (!ReferenceEquals(__instance, DuelBridge.RecordingCard)) return;
-        __result = Finish(__instance, __result);
+        if (__state != null) __result = Recorder.Finish(__state, __result);
     }
+}
 
-    private static async Task Finish(CardModel card, Task inner)
+internal static class Recorder
+{
+    public static async Task Finish(DuelBridge.RecordFrame frame, Task inner)
     {
         try { await inner; }
-        finally { DuelBridge.CommitRecording(card); }
+        finally { DuelBridge.End(frame); }
     }
 }
 
@@ -131,6 +190,18 @@ internal static class TurnStartPatch
     }
 
     private static async Task Chain(Task inner) { await inner; await DuelBridge.BeginNextTurnAsync(); }
+}
+
+/// <summary>4b. End of the player's turn, while the hand is still there.</summary>
+[HarmonyPatch]
+internal static class TurnEndRelicPatch
+{
+    static IEnumerable<MethodBase> TargetMethods() => AccessTools.GetDeclaredMethods(typeof(Hook)).Where(m => m.Name == "BeforeSideTurnEnd");
+
+    static void Prefix(object[] __args)
+    {
+        if (__args.OfType<CombatSide>().FirstOrDefault() == CombatSide.Player) DuelBridge.EndOfTurnRelics();
+    }
 }
 
 internal static class FrameHook
@@ -154,22 +225,43 @@ internal static class FrameHook
 [HarmonyPatch(typeof(PotionModel), nameof(PotionModel.OnUseWrapper))]
 internal static class PotionUsePatch
 {
-    static void Prefix(PotionModel __instance)
+    static void Prefix(PotionModel __instance, out DuelBridge.RecordFrame? __state)
     {
-        if (!DuelBridge.Active || __instance.Owner?.Creature != DuelBridge.Local) return;
-        DuelBridge.Recording = new List<GameCommand>();
-        DuelBridge.RecordingPotion = __instance;
+        __state = DuelBridge.Active && __instance.Owner?.Creature == DuelBridge.Local ? DuelBridge.Begin(potion: __instance) : null;
     }
 
-    static void Postfix(PotionModel __instance, ref Task __result)
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
     {
-        if (!ReferenceEquals(__instance, DuelBridge.RecordingPotion)) return;
-        __result = Finish(__instance, __result);
+        if (__state != null) __result = Recorder.Finish(__state, __result);
+    }
+}
+
+/// <summary>
+/// 3c. Relics and card powers that can fire outside any card or potion (an end-of-turn exhaust, a turn-start shuffle): their hooks
+/// are recorded as their own play. Inside a play they are already recorded with it.
+/// </summary>
+[HarmonyPatch]
+internal static class OutsidePlayTriggerPatch
+{
+    static IEnumerable<MethodBase> TargetMethods()
+    {
+        foreach (var name in OutsidePlayTriggers.Relics.Concat(OutsidePlayTriggers.Powers))
+        {
+            var type = AccessTools.TypeByName(name);
+            if (type == null) { ModEntry.Log.Error("[duel] no type " + name); continue; }
+            foreach (var m in AccessTools.GetDeclaredMethods(type).Where(m => m.Name.StartsWith("After") && m.ReturnType == typeof(Task)))
+                yield return m;
+        }
     }
 
-    private static async Task Finish(PotionModel potion, Task inner)
+    static void Prefix(object __instance, out DuelBridge.RecordFrame? __state)
     {
-        try { await inner; }
-        finally { DuelBridge.CommitPotion(potion); }
+        var owner = __instance is RelicModel relic ? relic.Owner?.Creature : (__instance as PowerModel)?.Owner;
+        __state = DuelBridge.Active && DuelBridge.Recording == null && owner == DuelBridge.Local ? DuelBridge.Begin() : null;
+    }
+
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
+    {
+        if (__state != null) __result = Recorder.Finish(__state, __result);
     }
 }

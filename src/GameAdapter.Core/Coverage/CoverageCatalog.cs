@@ -24,5 +24,6 @@ public static class CoverageCatalog
 
     /// <summary>Maps a Card or Potion entry that carries Commands through the real mapper.</summary>
     public static MappedPlay Mapped(CatalogEntry e, ICommandMapper? mapper = null)
-        => (mapper ?? new CommandMapper()).Map(new CardInfo(e.Id, e.Id, e.Commands ?? Array.Empty<GameCommand>()));
+        => (mapper ?? new CommandMapper()).Map(new CardInfo(e.Id, e.Id, e.Commands ?? Array.Empty<GameCommand>(),
+            Traits: e.Kind == EntryKind.Potion ? Sts2Pvp.DuelCore.PlayTraits.Potion : Sts2Pvp.DuelCore.PlayTraits.None));
 }

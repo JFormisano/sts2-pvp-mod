@@ -13,6 +13,14 @@ public sealed class CommandMapper : ICommandMapper
         ["Intangible"] = Powers.Intangible, ["Buffer"] = Powers.Buffer, ["Thorns"] = Powers.Thorns, ["Vigor"] = Powers.Vigor,
         ["DemonForm"] = Powers.DemonForm, ["Ritual"] = Powers.Ritual, ["NoxiousFumes"] = Powers.NoxiousFumes,
         ["WraithForm"] = Powers.WraithForm, ["FlexPotion"] = Powers.FlexPotion,
+        ["SetupStrike"] = Powers.FlexPotion, ["FeedingFrenzy"] = Powers.FlexPotion,
+        ["SpeedPotion"] = Powers.TempDexterity, ["Anticipate"] = Powers.TempDexterity,
+        ["DarkShackles"] = Powers.StrengthSap, ["PiercingWail"] = Powers.StrengthSap, ["ShacklingPotion"] = Powers.StrengthSap,
+        ["EnfeeblingTouch"] = Powers.StrengthSap, ["Mangle"] = Powers.StrengthSap, ["CrushUnder"] = Powers.StrengthSap, ["DyingStar"] = Powers.StrengthSap,
+        ["Blur"] = Powers.Blur, ["Regen"] = Powers.Regen, ["FlameBarrier"] = Powers.FlameBarrier, ["Envenom"] = Powers.Envenom,
+        ["SummonNextTurn"] = Powers.SummonNextTurn,
+        ["Countdown"] = Powers.Countdown, ["PrepTime"] = Powers.PrepTime, ["Neurosurge"] = Powers.Neurosurge, ["CrimsonMantle"] = Powers.CrimsonMantle, ["Inferno"] = Powers.Inferno, ["RollingBoulder"] = Powers.RollingBoulder, ["ShadowStep"] = Powers.ShadowStep, ["Gigantification"] = Powers.Gigantification, ["Lethality"] = Powers.Lethality, ["Cruelty"] = Powers.Cruelty, ["Tracking"] = Powers.Tracking, ["Shrink"] = Powers.Shrink, ["Debilitate"] = Powers.Debilitate, ["Colossus"] = Powers.Colossus, ["NoBlock"] = Powers.NoBlock, ["Shadowmeld"] = Powers.Shadowmeld, ["Reflect"] = Powers.Reflect, ["TheGambit"] = Powers.TheGambit, ["ReaperForm"] = Powers.ReaperForm, ["MonarchsGaze"] = Powers.MonarchsGaze, ["Strangle"] = Powers.Strangle, ["Oblivion"] = Powers.Oblivion, ["SleightOfFlesh"] = Powers.SleightOfFlesh, ["Shroud"] = Powers.Shroud, ["Rupture"] = Powers.Rupture, ["Juggernaut"] = Powers.Juggernaut, ["Demise"] = Powers.Demise, ["TheBomb"] = Powers.TheBomb, ["SelfFormingClay"] = Powers.SelfFormingClay, ["Accelerant"] = Powers.Accelerant, ["Ambergris"] = Powers.ExtraTurnLater,
+        ["Fasten"] = Powers.Fasten, ["Unmovable"] = Powers.Unmovable, ["PhantomBlades"] = Powers.PhantomBlades, ["Calcify"] = Powers.Calcify, ["Hang"] = Powers.Hang, ["Conqueror"] = Powers.Conqueror, ["Parry"] = Powers.Parry, ["SicEm"] = Powers.SicEm, ["NecroMastery"] = Powers.NecroMastery, ["Monologue"] = Powers.Monologue, ["ToricToughness"] = Powers.ToricToughness,
     };
 
     /// <summary>
@@ -22,8 +30,57 @@ public sealed class CommandMapper : ICommandMapper
     private static readonly HashSet<string> PassThrough = new(StringComparer.OrdinalIgnoreCase)
     {
         "EnergyNextTurn", "DrawCardsNextTurn", "StarNextTurn", "RetainHand", "NoDraw", "Confused", "Automation",
-        "Accuracy", "Focus", "BiasedCognition", "Burst",
+        "Accuracy", "Focus", "BiasedCognition", "Burst", "FocusedStrike", "Hotfix", "Synchronize", "HyperbeamFocusDown",
+        // Card generation, draw, cost, energy, stars and replay counts: the game runs them, and any card they play is recorded.
+        "Aggression", "CallOfTheVoid", "Clarity", "Corruption", "CreativeAi", "DarkEmbrace", "Demesne", "Duplication", "EchoForm",
+        "Entropy", "ForegoneConclusion", "Free", "FreeAttack", "FreeSkill", "Friendship", "Genesis", "HelloWorld", "Hellraiser",
+        "InfiniteBlades", "Iteration", "MachineLearning", "MasterPlanner", "Mayhem", "Nightmare", "Nostalgia", "OneTwoPunch",
+        "Orbit", "Radiance", "Rebound", "SignalBoost", "SpectrumShift", "Stampede", "Stratagem", "ToolsOfTheTrade", "Tyranny",
+        "Veilpiercer", "VoidForm", "WellLaidPlans",
+        // Card-triggered powers: the game runs them, and the damage, block and powers they issue during a card are recorded.
+        "Afterimage", "Rage", "Panache", "SerpentForm", "FeelNoPain", "DanseMacabre", "SpiritOfAsh", "Haunt", "Smokestack",
+        "PillarOfCreation", "Arsenal", "BlackHole", "ChildOfTheStars", "DevourLife", "Speedster",
+        // Forge, stars, card and cost powers.
+        "Furnace", "SwordSage", "SentryMode", "Feral", "FreePower", "Pagestorm", "Juggling", "TheSealedThrone", "Subroutine",
+        "BorrowedTime", "Pyre", "FanOfKnives", "SeekingEdge",
+        // Trigger on draws or cards played; the game runs them and the play records what they issue.
+        "Calamity", "CorrosiveWave", "PaleBlueDot",
     };
+
+    /// <summary>Powers the game also needs for a hand effect (Phantom Blades' Retain): recorded and applied.</summary>
+    public static bool IsAlsoAppliedInGame(string gamePowerId) => !string.IsNullOrEmpty(gamePowerId) && Normalize(gamePowerId).Equals("PhantomBlades", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The traits an id alone tells us; the game layer adds tags, upgrades and enchantments.</summary>
+    private static PlayTraits TraitsOfId(string id) => Normalize(id).ToUpperInvariant() switch
+    {
+        "SOVEREIGNBLADE" => PlayTraits.SovereignBlade,
+        "HANG" => PlayTraits.Hang,
+        "SHIV" => PlayTraits.Shiv,
+        var s when s.StartsWith("STRIKE", StringComparison.Ordinal) => PlayTraits.Strike,
+        var s when s.StartsWith("DEFEND", StringComparison.Ordinal) => PlayTraits.Defend,
+        var s when s.StartsWith("MINION", StringComparison.Ordinal) => PlayTraits.Minion,
+        _ => PlayTraits.None,
+    };
+
+    /// <summary>
+    /// Cards whose amount reads the duel board, with their v0.111.1 base values. Stack and Squeeze are calculated too, but from
+    /// your own discard pile and deck, so the game's number is right for them.
+    /// </summary>
+    private static readonly Dictionary<string, (CommandKind Kind, FormulaSource Source, int Base, int Per, int Step)> Calculated = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["TIMES_UP"] = (CommandKind.Damage, FormulaSource.TargetDoom, 0, 1, 1),
+        ["NO_ESCAPE"] = (CommandKind.ApplyPower, FormulaSource.TargetDoom, 10, 5, 10),
+        ["BULLY"] = (CommandKind.Damage, FormulaSource.TargetVulnerable, 4, 2, 1),
+        ["REND"] = (CommandKind.Damage, FormulaSource.TargetDebuffs, 10, 5, 1),
+        ["MIRAGE"] = (CommandKind.GainBlock, FormulaSource.TargetPoison, 0, 1, 1),
+        ["MIMIC"] = (CommandKind.GainBlock, FormulaSource.OwnCurrentBlock, 0, 1, 1),
+        ["SACRIFICE"] = (CommandKind.GainBlock, FormulaSource.OstyMaxHp, 0, 3, 1),
+        ["PROTECTOR"] = (CommandKind.Damage, FormulaSource.OstyMaxHp, 10, 1, 1),
+        ["UNLEASH"] = (CommandKind.Damage, FormulaSource.OstyHp, 6, 1, 1),
+        ["AMBERGRIS"] = (CommandKind.Heal, FormulaSource.OwnMaxHp, 0, 1, 2), // half your max HP
+    };
+
+    public static bool IsCalculated(string cardId) => Calculated.ContainsKey(cardId);
 
     private static string Normalize(string id)
     {
@@ -54,6 +111,7 @@ public sealed class CommandMapper : ICommandMapper
         var effects = new List<Effect>();
         var warnings = new List<string>();
         bool bodySlam = Normalize(card.Id).Equals("BodySlam", StringComparison.OrdinalIgnoreCase);
+        bool calculated = Calculated.TryGetValue(card.Id, out var calc);
         foreach (var command in card.Commands)
         {
             // Body Slam's damage is your Block when the chains resolve, not whatever Block you had when you played it.
@@ -71,14 +129,14 @@ public sealed class CommandMapper : ICommandMapper
                         if (c.Target == CommandTarget.Self) { warnings.Add($"{card.Label}: damage to self mapped to LoseHp"); effects.Add(new LoseHp(c.Amount * Math.Max(1, c.Hits))); break; }
                         // Merge consecutive identical single hits (the game issues one Damage call per hit).
                         if (effects.Count > 0 && effects[^1] is Damage prev && prev.Target == target && prev.Base == c.Amount
-                            && prev.Unblockable == c.Unblockable && prev.Source == c.Source && prev.StrengthMultiplier == c.StrengthMultiplier)
+                            && prev.Unblockable == c.Unblockable && prev.Unpowered == c.Unpowered && prev.Source == c.Source && prev.StrengthMultiplier == c.StrengthMultiplier)
                             effects[^1] = prev with { Hits = prev.Hits + Math.Max(1, c.Hits) };
                         else
-                            effects.Add(new Damage(c.Amount, Math.Max(1, c.Hits), target, c.Unblockable, c.Source, c.StrengthMultiplier));
+                            effects.Add(new Damage(c.Amount, Math.Max(1, c.Hits), target, c.Unblockable, c.Source, c.StrengthMultiplier, c.Unpowered));
                         break;
                     }
                 case CommandKind.GainBlock:
-                    if (c.Target == CommandTarget.Self) effects.Add(new GainBlock(c.Amount));
+                    if (c.Target == CommandTarget.Self) effects.Add(new GainBlock(c.Amount, c.Unpowered));
                     else warnings.Add($"{card.Label}: block on the opponent ignored");
                     break;
                 case CommandKind.ApplyPower:
@@ -96,6 +154,14 @@ public sealed class CommandMapper : ICommandMapper
                 case CommandKind.Now: effects.Add(new NowEffect(c.NowKind, c.Amount)); break;
             }
         }
-        return new MappedPlay(new Play(card.Label, effects), warnings);
+        if (calculated)
+        {
+            // The game's own number reads a board that may be stale, so the duel works it out from the card's two values.
+            var formula = new Formula(calc.Source, card.FormulaBase ?? calc.Base, card.FormulaPer ?? calc.Per, calc.Step);
+            int i = effects.FindIndex(e => calc.Kind switch { CommandKind.Heal => e is Heal, CommandKind.Damage => e is Damage, CommandKind.GainBlock => e is GainBlock, _ => e is ApplyPower { Power: Powers.Doom } });
+            if (i >= 0) effects[i] = effects[i] with { Formula = formula };
+            if (Normalize(card.Id).Equals("SACRIFICE", StringComparison.OrdinalIgnoreCase)) effects.Add(new KillOsty());
+        }
+        return new MappedPlay(new Play(card.Label, effects) { TurnEnd = card.TurnEnd, Traits = card.Traits | TraitsOfId(card.Id) }, warnings);
     }
 }

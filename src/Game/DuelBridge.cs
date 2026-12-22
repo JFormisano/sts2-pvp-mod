@@ -1,4 +1,6 @@
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -31,12 +33,6 @@ public static class DuelBridge
     /// <summary>Network duels: completes once the handshake is done and the duel session is running. Turn 1 waits for it.</summary>
     public static Task? Connecting { get; internal set; }
 
-    // Commands issued by the card being played right now. Null outside a card play.
-    public static List<GameCommand>? Recording { get; internal set; }
-    public static CardModel? RecordingCard { get; internal set; }
-    /// <summary>Set while a potion is being used (potions issue commands with no card source).</summary>
-    public static PotionModel? RecordingPotion { get; internal set; }
-
     /// <summary>The duel turn whose start-of-turn work (draw, relic plays, state sync) is finished; test drivers wait for it.</summary>
     public static int ReadyTurn { get; internal set; }
 
@@ -47,33 +43,96 @@ public static class DuelBridge
     /// <summary>Forget the finished duel, so the next fight is a normal one.</summary>
     internal static void ResetDuel()
     {
-        Session = null; Match = null; Local = null; Opponent = null; Bot = null; Connecting = null;
-        Recording = null; RecordingCard = null; RecordingPotion = null; ReadyTurn = 0;
+        Session = null; Match = null; Local = null; Opponent = null; Bot = null; Connecting = null; ReadyTurn = 0;
+        Open.Clear(); Started.Clear(); Pending.Clear();
     }
 
+    /// <summary>One card, potion or relic/power hook whose commands are being recorded.</summary>
+    internal sealed class RecordFrame
+    {
+        public List<GameCommand> Commands { get; } = new();
+        public CardModel? Card { get; init; }
+        public PotionModel? Potion { get; init; }
+    }
+
+    // Cards can play other cards, so recording is a stack. Plays join the duel in the order they started.
+    private static readonly List<RecordFrame> Open = new();
+    private static readonly List<RecordFrame> Started = new();
+    private static readonly List<Play> Pending = new();
+
+    public static List<GameCommand>? Recording => Open.Count > 0 && !StateSync.Syncing.Value ? Open[^1].Commands : null;
     public static void Log(string msg) { ModEntry.Log.Info("[duel] " + msg); TestLog.Write("[duel] " + msg); }
 
     public static bool IsRecordingFor(CardModel? card) =>
-        Recording != null && (RecordingPotion != null ? card == null : card != null && ReferenceEquals(card, RecordingCard));
+        // Relic and power hooks that fire during a card or potion have no card source; they belong to that play.
+        Recording != null && (card == null || Open.Any(f => ReferenceEquals(f.Card, card)));
 
-    /// <summary>Called when a card's OnPlay finished: turn what it issued into a DuelCore Play and queue it.</summary>
-    internal static void CommitRecording(CardModel card)
+    internal static RecordFrame Begin(CardModel? card = null, PotionModel? potion = null)
     {
-        var title = card.Title;
-        Commit(card.Id.Entry, string.IsNullOrEmpty(title) ? card.Id.Entry : title);
+        var frame = new RecordFrame { Card = card, Potion = potion };
+        Open.Add(frame);
+        Started.Add(frame);
+        return frame;
     }
 
-    /// <summary>Potions cost no energy and queue in the chain at the point they were used, exactly like a card.</summary>
-    internal static void CommitPotion(PotionModel potion) => Commit(potion.Id.Entry, potion.Id.Entry);
-
-    private static void Commit(string id, string label)
+    /// <summary>Called when the card, potion or hook finished. Once nothing is left open, everything recorded becomes plays.</summary>
+    internal static void End(RecordFrame frame)
     {
-        var cmds = Recording; Recording = null; RecordingCard = null; RecordingPotion = null;
-        if (cmds == null || Session == null || Session.Phase != AdapterPhase.Planning) return;
-        var mapped = Mapper.Map(new CardInfo(id, label, cmds));
+        if (!Open.Remove(frame) || Open.Count > 0) return;
+        foreach (var f in Started)
+        {
+            var buckle = Local?.Player?.Relics.Any(r => r.Id.Entry == "BELT_BUCKLE") == true;
+            if (f.Card is { } card) Commit(card.Id.Entry, string.IsNullOrEmpty(card.Title) ? card.Id.Entry : card.Title, Traits(card),
+                CommandFilters.WithoutBeltBuckleLoss(f.Commands, buckle),
+                Var(card, "CalculationBase"), Var(card, "ExtraDamage") ?? Var(card, "CalculationExtra"));
+            else if (f.Potion is { } potion)
+            {
+                var player = Local?.Player;
+                var cmds = player == null ? f.Commands : CommandFilters.WithoutBeltBuckle(potion.Id.Entry, f.Commands,
+                    player.Relics.Any(r => r.Id.Entry == "BELT_BUCKLE"), player.Potions.Count());
+                Commit(potion.Id.Entry, potion.Id.Entry, PlayTraits.Potion, cmds);
+            }
+            else if (f.Commands.Count > 0) Commit("TRIGGER", "Trigger", PlayTraits.Potion, f.Commands); // not a card: no per-card effects
+        }
+        Started.Clear();
+        Flush();
+    }
+
+    /// <summary>A calculated card's base or per-stack value, with its upgrade.</summary>
+    private static int? Var(CardModel card, string name) =>
+        CommandMapper.IsCalculated(card.Id.Entry) && card.DynamicVars.TryGetValue(name, out var v) ? (int)v.BaseValue : null;
+
+    private static PlayTraits Traits(CardModel card)
+    {
+        var traits = PlayTraits.None;
+        if (card.Type == CardType.Attack) traits |= PlayTraits.Attack;
+        if (card.IsUpgraded) traits |= PlayTraits.Upgraded;
+        if (card.Enchantment != null) traits |= PlayTraits.Enchanted;
+        if (card.Tags.Contains(CardTag.Strike)) traits |= PlayTraits.Strike;
+        if (card.Tags.Contains(CardTag.Defend)) traits |= PlayTraits.Defend;
+        if (card.Tags.Contains(CardTag.Minion)) traits |= PlayTraits.Minion;
+        if (card.Tags.Contains(CardTag.OstyAttack)) traits |= PlayTraits.OstyAttack;
+        if (card.Tags.Contains(CardTag.Shiv)) traits |= PlayTraits.Shiv;
+        return traits;
+    }
+
+    private static void Commit(string id, string label, PlayTraits traits, IReadOnlyList<GameCommand> cmds, int? formulaBase = null, int? formulaPer = null)
+    {
+        var mapped = Mapper.Map(new CardInfo(id, label, cmds, Traits: traits, FormulaBase: formulaBase, FormulaPer: formulaPer));
         foreach (var w in mapped.Warnings) Log("mapper: " + w);
-        Session.AddPlay(mapped.Play);
-        Log($"queued {mapped.Play.Label}: {string.Join(", ", mapped.Play.Effects)}");
+        Pending.Add(mapped.Play);
+    }
+
+    /// <summary>Adds recorded plays to the duel. Triggers that fire before planning opens (a turn-start shuffle) wait for it.</summary>
+    private static void Flush()
+    {
+        if (Session == null || Session.Phase != AdapterPhase.Planning || Pending.Count == 0) return;
+        foreach (var play in Pending)
+        {
+            Session.AddPlay(play);
+            Log($"queued {play.Label}: {string.Join(", ", play.Effects)}");
+        }
+        Pending.Clear();
         _ = StateSync.ApplyPreviewAsync();
     }
 
@@ -91,18 +150,13 @@ public static class DuelBridge
         {
             if (s.Phase == AdapterPhase.Planning) s.EndPlanning();
             if (s is HotSeatSession) Bot!.PlayTurn(s);
-            // The frame hook pumps the link; here we only wait.
-            while (s.Phase is AdapterPhase.WaitingForOpponent or AdapterPhase.Planning)
+            if (!await ShowResolvedAsync(s)) return;
+            // The opponent's extra turns (Ambergris) happen while our game waits here, so we don't draw a hand for them.
+            while (s.Phase == AdapterPhase.TurnResolved && s.State.ExtraNext(1 - Me) && !s.State.ExtraNext(Me))
             {
-                if (Aborted) { AbortDuel(); return; }
-                if (Session != s) return; // the run was left
-                await Task.Delay(50);
+                s.Continue();
+                if (!await ShowResolvedAsync(s)) return;
             }
-            Log(ResolutionLog.Format(s.State, s.LastResult!));
-            if (Autoplay.Enabled) Autoplay.OnResolved(s.State);
-            // The combat must already be ending when a fighter is shown at 0 HP.
-            if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
-            await StateSync.ApplyTruthAsync(s.State);
             if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
         }
         catch (Exception e)
@@ -111,9 +165,29 @@ public static class DuelBridge
         }
     }
 
+    /// <summary>Waits for the turn's result and shows it. False: the match ended or the run was left, so stop.</summary>
+    private static async Task<bool> ShowResolvedAsync(IAdapterSession s)
+    {
+        // The frame hook pumps the link; here we only wait.
+        while (s.Phase is AdapterPhase.WaitingForOpponent or AdapterPhase.Planning or AdapterPhase.Handoff)
+        {
+            if (Aborted) { AbortDuel(); return false; }
+            if (Session != s) return false;
+            if (s.Phase != AdapterPhase.WaitingForOpponent && s is HotSeatSession) Bot!.PlayTurn(s);
+            await Task.Delay(50);
+        }
+        Log(ResolutionLog.Format(s.State, s.LastResult!));
+        if (Autoplay.Enabled) Autoplay.OnResolved(s.State);
+        // The combat must already be ending when a fighter is shown at 0 HP.
+        if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
+        await StateSync.ApplyTruthAsync(s.State);
+        return true;
+    }
+
     private static async Task EndDuelAsync(DuelOutcome outcome)
     {
         Log("duel over: " + outcome);
+        MarkUsedRelics();
         if (Autoplay.Enabled) Autoplay.OnDuelOver(outcome);
         if (MatchFlow.InDuel) { CombatManager.Instance.LoseCombat(); return; } // ends the fight with no death, rewards or win hooks
         bool iWon = (outcome == DuelOutcome.Player0Wins && Me == 0) || (outcome == DuelOutcome.Player1Wins && Me == 1);
@@ -165,15 +239,37 @@ public static class DuelBridge
         if (s.Phase == AdapterPhase.Planning && Local?.Player != null)
         {
             // Relic effects join the turn as plays, so the preview shows them and the opponent receives them.
-            foreach (var play in RelicTriggers.For(Local.Player.Relics.Select(r => r.Id.Entry), s.Turn))
+            foreach (var play in RelicTriggers.For(Local.Player.Relics.Select(r => r.Id.Entry), s.State.OwnTurn(Me),
+                id => Local.Player.Relics.FirstOrDefault(r => r.Id.Entry == id) is { } relic ? (relic.IsUsedUp ? -1 : relic.DisplayAmount) : 0, Local.Player.Potions.Count()))
             {
                 s.AddPlay(play);
                 Log($"relic {play.Label}");
             }
             await StateSync.ApplyPreviewAsync();
         }
-        ReadyTurn = s.Turn;
+        Flush();
+        ReadyTurn = s.Turn; // after relic plays and the preview sync
         if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
+    }
+
+    /// <summary>Lizard Tail works once per run: if it saved us in this duel, the real relic is used up.</summary>
+    private static void MarkUsedRelics()
+    {
+        if (Session?.State[Me].LizardTailUsed != true) return;
+        var tail = Local?.Player?.Relics.FirstOrDefault(r => r.Id.Entry == "LIZARD_TAIL");
+        if (tail != null) AccessTools.Property(tail.GetType(), "WasUsed")?.SetValue(tail, true);
+    }
+
+    /// <summary>Runs before the hand is discarded: relics that count the cards still in it.</summary>
+    internal static void EndOfTurnRelics()
+    {
+        if (!Active || Session!.Phase != AdapterPhase.Planning || Local?.Player == null) return;
+        int inHand = Local.Player.PlayerCombatState?.Hand.Cards.Count ?? 0;
+        foreach (var play in RelicTriggers.ForTurnEnd(Local.Player.Relics.Select(r => r.Id.Entry), inHand))
+        {
+            Session.AddPlay(play);
+            Log($"relic {play.Label}");
+        }
     }
 
     /// <summary>Once per frame: advance timers, pump the network, end the turn automatically when the 120 s timer runs out.</summary>
