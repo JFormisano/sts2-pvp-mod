@@ -235,6 +235,23 @@ internal static class TurnStartPatch
     private static async Task Chain(Task inner) { await inner; await DuelBridge.BeginNextTurnAsync(); }
 }
 
+/// <summary>
+/// 4c. Phylactery Unbound summons in the game after the turn-start sync, on top of the Osty HP the duel already counts:
+/// show the duel's numbers again.
+/// </summary>
+[HarmonyPatch]
+internal static class SideTurnStartResyncPatch
+{
+    static IEnumerable<MethodBase> TargetMethods() => AccessTools.GetDeclaredMethods(typeof(Hook)).Where(m => m.Name == nameof(Hook.AfterSideTurnStart));
+
+    static void Postfix(object[] __args, ref Task __result)
+    {
+        if (DuelBridge.Active && __args.OfType<CombatSide>().FirstOrDefault() == CombatSide.Player) __result = Chain(__result);
+    }
+
+    private static async Task Chain(Task inner) { await inner; await StateSync.ApplyPreviewAsync(); }
+}
+
 /// <summary>4b. End of the player's turn, while the hand is still there.</summary>
 [HarmonyPatch]
 internal static class TurnEndRelicPatch

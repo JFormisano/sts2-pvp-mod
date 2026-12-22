@@ -1,9 +1,11 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using Sts2Pvp.DuelCore;
 using Sts2Pvp.GameAdapter;
+using Sts2Pvp.GameAdapter.Coverage;
 using Sts2Pvp.NetLink;
 using Sts2Pvp.NetLink.Transport;
 
@@ -47,6 +49,9 @@ internal static class DuelSetup
         FrameHook.Install();
     }
 
+    /// <summary>The Osty this player's relics give them at the start of a duel.</summary>
+    internal static int? StartingOsty(Player player) => RelicTriggers.StartingOsty(player.Relics.Select(r => r.Id.Entry));
+
     /// <summary>STS2PVP_DUEL: a single duel in whatever fight was entered.</summary>
     public static void Run()
     {
@@ -64,7 +69,7 @@ internal static class DuelSetup
         {
             DuelBridge.Me = 0;
             DuelBridge.Bot = new BotOpponent();
-            var s = new HotSeatSession(new Fighter(hp), new Fighter(hp));
+            var s = new HotSeatSession(new Fighter(hp, StartingOsty(DuelBridge.Local!.Player!)), new Fighter(hp));
             DuelBridge.Session = s;
             s.Start();
             DuelBridge.Log($"bot duel started, {hp} HP each");
@@ -90,7 +95,7 @@ internal static class DuelSetup
         await Until(() => match.CanReady);
         match.Ready();
         await Until(() => match.Phase == MatchPhase.InRun);
-        match.BossDefeated(1, 16, new DuelLoadout(hp), hp); // straight to the act 1 duel
+        match.BossDefeated(1, 16, new DuelLoadout(hp, StartingOsty(DuelBridge.Local!.Player!)), hp); // straight to the act 1 duel
         await Until(() => match.Phase == MatchPhase.DuelStarting);
         var s = match.Duel!;
         s.Faulted += m => { DuelBridge.Log("FAULT: " + m); if (Autoplay.Enabled) Autoplay.NoteFault(m); };

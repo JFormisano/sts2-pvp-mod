@@ -55,7 +55,6 @@ internal sealed class MatchFlow
     private readonly bool _autoReady, _isHost;
     private bool _runStarted, _closed, _passThrough, _rewardPending, _holding, _bossBeaten;
     private int _act = 1, _floor = 1;
-    private int? _ostyHp;
 
     private MatchFlow(IMatchSession match, CharacterModel character, bool isHost, bool autoReady)
     {
@@ -201,9 +200,6 @@ internal sealed class MatchFlow
         Try("floor", () => Match.FloorEntered(act, floor));
     }
 
-    /// <summary>Just before the game clears the player's pets at the end of a fight.</summary>
-    internal void CaptureOsty(Player p) => _ostyHp = p.IsOstyAlive ? p.Osty!.CurrentHp : null;
-
     /// <summary>CombatManager.CombatWon. A lost duel combat never raises it.</summary>
     internal void OnCombatWon(CombatRoom room)
     {
@@ -221,7 +217,7 @@ internal sealed class MatchFlow
         if (!_bossBeaten) return;
         _bossBeaten = false;
         var me = RunManager.Instance.DebugOnlyGetState()!.Players[0].Creature;
-        var loadout = new DuelLoadout(me.MaxHp, _ostyHp);
+        var loadout = new DuelLoadout(me.MaxHp, DuelSetup.StartingOsty(me.Player!));
         Log($"boss defeated: act {_act} floor {_floor} max HP {loadout.MaxHp} run HP {me.CurrentHp} Osty {loadout.OstyHp?.ToString() ?? "none"}");
         Match.BossDefeated(_act, _floor, loadout, me.CurrentHp);
     }
