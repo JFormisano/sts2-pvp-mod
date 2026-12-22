@@ -11,7 +11,8 @@ Single-threaded facade. Call `session.Pump()` every frame on the game thread. IO
 ## Transport (`Sts2Pvp.NetLink.Transport`)
 - `ITransport`: `IsConnected`, `Send(byte[])`, `TryReceive(out byte[])`, `Close()`.
 - `TcpTransport.AcceptAsync(port, ct)` (host, `DefaultPort` 33772) / `TcpTransport.ConnectAsync(host, port, ct)` (client). 4-byte length-prefixed frames, 1 MiB max.
-- `LoopbackTransport.CreatePair()` in-memory pair; `DropOutgoing` simulates a stalled link. Steam transport later = another `ITransport`.
+- `LoopbackTransport.CreatePair()` in-memory pair; `DropOutgoing` simulates a stalled link.
+- `SteamTransport.AcceptAsync(steam)` / `SteamTransport.ConnectAsync(steam, hostSteamId)`: Steam peer to peer on virtual port 7, friends only, one message per frame, 512 KiB max. `ISteamSockets` is the game-free seam (`src/Game/Match/SteamSockets.cs` implements it). See `docs/steam-invites.md`.
 
 ## Session
 ```csharp
@@ -42,4 +43,4 @@ Events: `PhaseChanged, HandshakeCompleted, Rejected(reason), MatchStarted, Oppon
 JSON, discriminator `t`: hello, welcome, reject, ready, progress, actDone, died, duelStart, commit, reveal, hash, result, ping, bye. See `Messages.cs`.
 
 ## Not included (later)
-UDP LAN discovery (use direct IP for now), Steam transport, reconnect/resume, encryption.
+UDP LAN discovery (use direct IP for now), reconnect/resume, encryption.

@@ -1,5 +1,6 @@
 using Godot;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using Sts2Pvp.GameAdapter;
 
@@ -16,7 +17,7 @@ internal static class MatchUi
     private static Control? _modal;
     private static Label? _live;            // line of the open modal that is refreshed every frame
     private static Func<string>? _liveText;
-    private static Button? _ready, _primary;
+    private static Button? _ready, _primary, _invite;
     private static double _noticeUntil;
     private static string _address = "127.0.0.1", _seed = "";
     private static int _character;
@@ -51,6 +52,8 @@ internal static class MatchUi
         b.OffsetRight = -40; b.OffsetLeft = -260; b.OffsetTop = 140; b.OffsetBottom = 200;
         menu.AddChild(b);
         if (menu.SubmenuStack.GetParent() == menu) menu.MoveChild(b, menu.SubmenuStack.GetIndex()); // submenus cover it
+        SteamInvites.SelfTest();
+        SteamInvites.OnMainMenu();
     }
 
     private static List<CharacterModel> Characters => ModelDb.AllCharacters.ToList();
@@ -79,14 +82,10 @@ internal static class MatchUi
     private static void ShowSetup()
     {
         var box = Modal("PVP Match", "Each player climbs their own run on the same seed. You duel after every act boss.\nThe run is not saved, and leaving it forfeits the match.");
-        var pick = new OptionButton();
-        pick.AddThemeFontSizeOverride("font_size", 24);
-        foreach (var c in Characters) pick.AddItem(c.Title.GetFormattedText());
-        pick.Selected = _character;
-        pick.ItemSelected += i => _character = (int)i;
-        box.AddChild(Row("Character", pick));
+        box.AddChild(CharacterRow());
         var seed = Field(_seed, "random"); seed.TextChanged += t => _seed = t;
         box.AddChild(Row("Seed (host)", seed));
+        if (SteamInvites.Available) box.AddChild(Buttons(MakeButton("Invite a Steam friend", () => HostSteam(Characters[_character], _seed))));
         var ip = Field(_address, "host's IP address"); ip.TextChanged += t => _address = t;
         box.AddChild(Row("Host's address", ip));
         box.AddChild(Buttons(
@@ -95,24 +94,73 @@ internal static class MatchUi
             MakeButton("Close", CloseModal)));
     }
 
+    private static HBoxContainer CharacterRow()
+    {
+        var pick = new OptionButton();
+        pick.AddThemeFontSizeOverride("font_size", 24);
+        foreach (var c in Characters) pick.AddItem(c.Title.GetFormattedText());
+        pick.Selected = _character;
+        pick.ItemSelected += i => _character = (int)i;
+        return Row("Character", pick);
+    }
+
     private static void Connect(string? address, CharacterModel character, string? seed, bool autoReady)
     {
         if (MatchFlow.Busy) return;
         var where = address == null
             ? $"Waiting for your opponent to join.\nYour address: {string.Join("  or  ", MatchFlow.LocalAddresses())}"
             : $"Joining {address}...";
+        ShowLobby(where);
+        _ = MatchFlow.ConnectAsync(address, character, seed, autoReady);
+    }
+
+    private static void HostSteam(CharacterModel character, string? seed)
+    {
+        if (MatchFlow.Busy) return;
+        var box = ShowLobby("Waiting for your friend to accept the invite.");
+        box.AddChild(Buttons(_invite = MakeButton("Open invite window", SteamInvites.OpenInviteWindow)));
+        _ = MatchFlow.ConnectSteamAsync(null, character, seed);
+    }
+
+    /// <summary>A friend's invite, waiting for this player to pick a character and join.</summary>
+    public static void ShowInvite(string friend, ulong host)
+    {
+        var box = Modal("PVP invite", $"{friend} invited you to a PVP match.\nThe run is not saved, and leaving it forfeits the match.");
+        box.AddChild(CharacterRow());
+        box.AddChild(Buttons(
+            MakeButton("Join", () =>
+            {
+                if (!SteamInvites.CanJoinNow) { CloseModal(); SteamInvites.Offer(host); return; } // a run began under this screen
+                if (MatchFlow.Busy) return;
+                LeaveSubmenus();
+                ShowLobby($"Joining {friend}...");
+                _ = MatchFlow.ConnectSteamAsync(host, Characters[_character]);
+            }),
+            MakeButton("Decline", CloseModal)));
+    }
+
+    /// <summary>The run starts from the main menu itself, so close whatever screen is open on it.</summary>
+    private static void LeaveSubmenus()
+    {
+        var menu = NGame.Instance?.MainMenu;
+        while (menu?.SubmenuStack.Peek() != null) menu.SubmenuStack.Pop();
+    }
+
+    private static VBoxContainer ShowLobby(string where)
+    {
         var box = Modal("PVP Match", "");
         Live(box, () => MatchFlow.Current switch
         {
             null => where,
-            { Readied: true } => "Ready. Waiting for your opponent.",
+            { Readied: true } f => $"Ready. Waiting for {f.FriendName ?? "your opponent"}.",
+            { Match.CanReady: true, FriendName: { } friend } => $"{friend} joined. Press Ready to start, or Cancel.",
             { Match.CanReady: true } => "Connected. Press Ready to start.",
             _ => "Connected. Checking versions...",
         });
         _ready = MakeButton("Ready", () => MatchFlow.Current?.Ready());
         _ready.Disabled = true;
         box.AddChild(Buttons(_ready, MakeButton("Cancel", () => { MatchFlow.CancelLobby(); CloseModal(); })));
-        _ = MatchFlow.ConnectAsync(address, character, seed, autoReady);
+        return box;
     }
 
     public static void ShowLobbyError(string message)
@@ -177,13 +225,22 @@ internal static class MatchUi
     {
         Layer();
         _notice!.Text = text; _notice.Visible = true;
+        if (_notice.GetParent() == _layer) _layer!.MoveChild(_notice, -1); // above an open modal
         _noticeUntil = Time.GetTicksMsec() + 8000;
+        _ = HideNoticeAsync(); // Refresh only runs during a match
+    }
+
+    private static async Task HideNoticeAsync()
+    {
+        await Task.Delay(8100);
+        if (_notice != null && GodotObject.IsInstanceValid(_notice) && Time.GetTicksMsec() > _noticeUntil) _notice.Visible = false;
     }
 
     /// <summary>Every frame while a match exists.</summary>
     public static void Refresh(MatchFlow f)
     {
         Layer();
+        if (_invite != null) _invite.Visible = false; // a match exists, so the friend is here
         if (_ready != null) _ready.Disabled = !f.Match.CanReady || f.Readied;
         if (_live != null) _live.Text = _liveText!();
         if (_notice!.Visible && Time.GetTicksMsec() > _noticeUntil) _notice.Visible = false;
@@ -210,7 +267,7 @@ internal static class MatchUi
     public static void CloseModal()
     {
         if (_modal != null && GodotObject.IsInstanceValid(_modal)) _modal.QueueFree();
-        _modal = null; _live = null; _liveText = null; _ready = null; _primary = null;
+        _modal = null; _live = null; _liveText = null; _ready = null; _primary = null; _invite = null;
     }
 
     /// <summary>For the test driver: press the open result screen's Continue button.</summary>
