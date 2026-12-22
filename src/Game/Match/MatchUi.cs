@@ -1,5 +1,6 @@
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -327,12 +328,7 @@ internal static class MatchUi
     /// <summary>A popup or the lobby is over the game.</summary>
     public static bool Covering => _popup != null || _lobby != null;
 
-    /// <summary>What a controller may focus while <see cref="Covering"/>: nothing under the popup or lobby.</summary>
-    public static void FocusCover()
-    {
-        if (_popup != null) _popup.TakeFocus();
-        else GameUi.DropFocus();
-    }
+    public static void FocusPadButton() => _popup?.FocusPadButton();
 
     /// <summary>The run is starting: let the lobby fade away as the game's own screen goes black under it.</summary>
     public static void FadeOutLobby()
@@ -369,7 +365,20 @@ internal static class CoveredFocusPatch
     static bool Prefix()
     {
         if (!MatchUi.Covering) return true;
-        MatchUi.FocusCover();
+        GameUi.DropFocus();
         return false;
+    }
+}
+
+/// <summary>A controller reaches Forfeit only by asking: the first direction press gives it focus.</summary>
+[HarmonyPatch(typeof(NControllerManager), nameof(NControllerManager._Input))]
+internal static class PadDirectionPatch
+{
+    static void Postfix(NControllerManager __instance, InputEvent inputEvent)
+    {
+        if (__instance.InputType != InputType.Controller) return; // keyboard arrows are directions too
+        if (inputEvent.IsActionPressed(MegaInput.up) || inputEvent.IsActionPressed(MegaInput.down)
+            || inputEvent.IsActionPressed(MegaInput.left) || inputEvent.IsActionPressed(MegaInput.right))
+            MatchUi.FocusPadButton();
     }
 }
