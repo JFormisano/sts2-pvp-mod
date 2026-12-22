@@ -98,7 +98,10 @@ public class ReadoutTests
         var names = typeof(Powers).GetFields().Where(x => x.IsLiteral).Select(x => (string)x.GetRawConstantValue()!).ToList();
         var f = new Fighter(50);
         foreach (var n in names) f.Set(n, 2);
-        var shown = DuelReadout.ShownPowers(f).Select(p => p.Power).ToList();
+        // The relic markers only show while their relic does something.
+        f.Hp = 20; f.Set(Powers.PaelsLegion, 1);
+        var foe = new Fighter(50) { Hp = 2 }; foe.Set(Powers.Doom, 2);
+        var shown = DuelReadout.ShownPowers(f, foe).Select(p => p.Power).ToList();
         Assert.Equal(new[] { Powers.DieForYou, Powers.ToricToughnessLater }.Order(), names.Except(shown).Order());
     }
 
@@ -233,5 +236,29 @@ public class ReadoutTests
         f.Set(Powers.Strength, -2); f.Set(Powers.PenNib, 4);
         var game = new Dictionary<string, int> { [Powers.Strength] = -2, [Powers.PenNib] = 3 };
         Assert.Empty(DuelReadout.NeedingIcon(f, n => game.TryGetValue(n, out var a) ? a : null));
+    }
+
+    [Theory]
+    [InlineData(Powers.RedSkull, 24, 1, 0, false)] // above half of 40
+    [InlineData(Powers.RedSkull, 20, 1, 0, true)]
+    [InlineData(Powers.PaelsLegion, 40, 1, 0, true)]
+    [InlineData(Powers.PaelsLegion, 40, 3, 0, false)] // cooling down
+    [InlineData(Powers.UndyingSigil, 40, 1, 39, false)]
+    [InlineData(Powers.UndyingSigil, 40, 1, 40, true)] // the other fighter is doomed
+    public void A_relic_marker_shows_only_while_the_relic_does_something(string marker, int hp, int stacks, int foeDoom, bool shown)
+    {
+        var f = new Fighter(40) { Hp = hp }; f.Set(marker, stacks);
+        var foe = new Fighter(40); foe.Set(Powers.Doom, foeDoom);
+        Assert.Equal(shown, DuelReadout.ShownPowers(f, foe).Any());
+    }
+
+    [Fact]
+    public void After_the_duel_the_games_own_icon_takes_the_duels_number()
+    {
+        var f = new Fighter(40); f.Set(Powers.Plating, 2);
+        Assert.Equal(2, DuelReadout.FinalAmount(f, "PLATING"));
+        Assert.Equal(0, DuelReadout.FinalAmount(f, "THORNS"));
+        Assert.Null(DuelReadout.FinalAmount(f, "DIEFORYOU"));
+        Assert.Null(DuelReadout.FinalAmount(f, "SURROUNDED"));
     }
 }

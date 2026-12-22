@@ -27,8 +27,9 @@ internal static class ReadoutDisplay
             // The same board StateSync shows: during planning, with your own queued plays applied.
             var preview = s.Preview;
             var (self, opp) = preview != null ? (preview.Self, preview.Opponent) : (s.State[DuelBridge.Me], s.State[1 - DuelBridge.Me]);
-            Mine.Show(DuelBridge.Local!, self);
-            Theirs.Show(DuelBridge.Opponent!, opp);
+            bool over = s.Phase == AdapterPhase.Over;
+            Mine.Show(DuelBridge.Local!, self, opp, over);
+            Theirs.Show(DuelBridge.Opponent!, opp, self, over);
             ShowPlayed(s.LastPlayedAgainst(DuelBridge.Me));
         }
         catch (Exception e) { ModEntry.Log.Error("[duel] readout: " + e.Message); }
@@ -71,11 +72,12 @@ internal static class ReadoutDisplay
 
         public void Reset() { _row = null; _shown = ""; }
 
-        public void Show(Creature creature, Fighter f)
+        public void Show(Creature creature, Fighter f, Fighter foe, bool over)
         {
+            if (over) SettleGameIcons(creature, f);
             // Powers the creature really has (StateSync's, or one the game applied itself) already have an icon.
             var real = creature.Powers.GroupBy(p => Key(p.Id.Entry)).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
-            var powers = DuelReadout.NeedingIcon(f, name => real.TryGetValue(Key(name), out var amount) ? amount : null);
+            var powers = DuelReadout.NeedingIcon(f, name => real.TryGetValue(Key(name), out var amount) ? amount : null, foe);
             var text = string.Join(",", powers.Select(p => $"{p.Power} {p.Amount}"));
             bool alive = _row != null && GodotObject.IsInstanceValid(_row);
             if (text == _shown && (text.Length == 0 || alive)) return;
@@ -83,7 +85,7 @@ internal static class ReadoutDisplay
             if (node == null) return; // not there yet: try again next frame
             if (!alive)
             {
-                _row = new HFlowContainer { Position = new Vector2(-150, 150), Size = new Vector2(300, 0) };
+                _row = new HFlowContainer { Position = new Vector2(-150, 150), Size = new Vector2(300, 0), MouseFilter = Control.MouseFilterEnum.Ignore };
                 node.AddChild(_row);
             }
             foreach (var child in _row!.GetChildren()) { _row.RemoveChild(child); child.QueueFree(); }
@@ -92,17 +94,28 @@ internal static class ReadoutDisplay
             DuelBridge.Log($"duel powers on {(creature == DuelBridge.Local ? "me" : "opponent")}: {(text.Length == 0 ? "none" : text)}");
         }
 
+        /// <summary>The fight is over, so nothing acts on these powers any more: a relic's (Gorget) may still read its old number.</summary>
+        private static void SettleGameIcons(Creature creature, Fighter f)
+        {
+            foreach (var power in creature.Powers.ToList())
+            {
+                if (DuelReadout.FinalAmount(f, Key(power.Id.Entry)) is not { } want || want == power.Amount) continue;
+                if (want == 0) power.RemoveInternal(); else power.SetAmount(want, silent: true);
+            }
+        }
+
         private static Control Chip(string power, int amount)
         {
             var (icon, title) = Look(power);
-            var chip = new HBoxContainer { TooltipText = $"{title} {amount} (duel total)", MouseFilter = Control.MouseFilterEnum.Stop };
+            // Nothing here may take the mouse: the row sits by the fighter and would block targeting. So no hover text either.
+            var chip = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
             if (icon != null)
                 chip.AddChild(new TextureRect
                 {
                     Texture = icon, CustomMinimumSize = new Vector2(36, 36), MouseFilter = Control.MouseFilterEnum.Ignore,
                     ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 });
-            var label = new Label { Text = icon == null ? $"{title} {amount}" : amount.ToString() };
+            var label = new Label { Text = icon == null ? $"{title} {amount}" : amount.ToString(), MouseFilter = Control.MouseFilterEnum.Ignore };
             label.AddThemeFontSizeOverride("font_size", 20);
             chip.AddChild(label);
             return chip;
