@@ -24,8 +24,8 @@ public static class Dispositions
     /// <summary>Relics that only act outside combat (a duel starts at full HP and is not a room).</summary>
     private static readonly HashSet<string> OutOfCombat = new(StringComparer.OrdinalIgnoreCase) { "BLACK_BLOOD", "BURNING_BLOOD", "BOOK_REPAIR_KNIFE", "FRAGRANT_MUSHROOM", "LAVA_LAMP", "LEES_WAFFLE", "FAKE_LEES_WAFFLE", "MEAL_TICKET", "MEAT_ON_THE_BONE", "PRECARIOUS_SHEARS", "REGAL_PILLOW", "ETERNAL_FEATHER", "PLANISPHERE", "SLING_OF_COURAGE", "PANTOGRAPH", "DATA_DISK" };
 
-    /// <summary>Relics that act while a card is played: the game runs them and the play records what they do.</summary>
-    private static readonly HashSet<string> GameRun = new(StringComparer.OrdinalIgnoreCase) { "BONE_FLUTE", "BOOK_OF_FIVE_RINGS", "CHARONS_ASHES", "DAUGHTER_OF_THE_WIND", "FORGOTTEN_SOUL", "GALACTIC_DUST", "INTIMIDATING_HELMET", "KUNAI", "KUSARIGAMA", "LETTER_OPENER", "LOST_WISP", "MINI_REGENT", "ORNAMENTAL_FAN", "PERMAFROST", "RAINBOW_RING", "REGALITE", "SHURIKEN", "THE_ABACUS", "TINGSHA", "TOUGH_BANDAGES", "TUNING_FORK", "FAKE_SNECKO_EYE", "SNECKO_EYE" };
+    /// <summary>Relics the game runs, with what they do to the board recorded.</summary>
+    private static readonly HashSet<string> GameRun = new(StringComparer.OrdinalIgnoreCase) { "BONE_FLUTE", "BOOK_OF_FIVE_RINGS", "CHARONS_ASHES", "DAUGHTER_OF_THE_WIND", "FORGOTTEN_SOUL", "GALACTIC_DUST", "INTIMIDATING_HELMET", "KUNAI", "KUSARIGAMA", "LETTER_OPENER", "LOST_WISP", "MINI_REGENT", "ORNAMENTAL_FAN", "PERMAFROST", "RAINBOW_RING", "REGALITE", "SHURIKEN", "THE_ABACUS", "TINGSHA", "TOUGH_BANDAGES", "TUNING_FORK", "FAKE_SNECKO_EYE", "SNECKO_EYE", "EMOTION_CHIP", "INFUSED_CORE", "METRONOME" };
 
     /// <summary>Proposed to Jacob, with the reason. Empty: he chose to keep everything (2026-12-21).</summary>
     public static readonly IReadOnlyDictionary<string, string> ProposedBans = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -44,9 +44,6 @@ public static class Dispositions
 
     private static string Key(string id) => id.Replace("_", "");
 
-    private static readonly HashSet<string> OrbPowers = new(StringComparer.OrdinalIgnoreCase)
-    { "StormPower", "TrashToTreasurePower", "LoopPower", "LightningRodPower", "SpinnerPower", "ThunderPower", "CoolantPower", "ConsumingShadowPower", "HailstormPower" };
-
     private static Disposition Of(CatalogEntry r, ICommandMapper mapper, HashSet<string> given)
     {
         bool Modelled(string id) => mapper.MapPower(id) != null || CommandMapper.IsPassThroughPower(id)
@@ -55,14 +52,11 @@ public static class Dispositions
         if (Multiplayer.Contains(r.Kind == EntryKind.Power && r.Id.EndsWith("_POWER") ? r.Id[..^6] : r.Id)) return Disposition.NoDuelEffect;
         if (r.Kind == EntryKind.Relic && OutOfCombat.Contains(r.Id)) return Disposition.NoDuelEffect;
         if (r.Kind == EntryKind.Relic && GameRun.Contains(r.Id)) return Disposition.Works;
-        // Orb triggers need the game layer to capture what orbs do (docs/card-coverage.md).
-        if (r.Kind == EntryKind.Power && OrbPowers.Contains(Key(r.Id))) return Disposition.NotBuilt;
         switch (r.Kind)
         {
             case EntryKind.Card:
             case EntryKind.Potion:
                 if (r.Status == CoverageStatus.Full) return Disposition.Works;
-                if ((r.Commands ?? Array.Empty<GameCommand>()).Any(c => c.PowerId != null && OrbPowers.Contains(Key(c.PowerId)))) return Disposition.NotBuilt;
                 var missing = (r.Commands ?? Array.Empty<GameCommand>())
                     .Where(c => c.Kind == CommandKind.ApplyPower && !Modelled(c.PowerId ?? "")).ToList();
                 return missing.Count == 0 ? Disposition.Works : Disposition.NotBuilt;

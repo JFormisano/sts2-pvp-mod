@@ -18,6 +18,7 @@ public sealed class HotSeatSession : IAdapterSession
     public DuelState State => _duel.State;
     public DuelOutcome Outcome => _duel.Outcome;
     public TurnResult? LastResult { get; private set; }
+    public TurnResult? LastTurnStart { get; private set; }
     public TimeSpan TimeRemaining => Phase == AdapterPhase.Planning ? _remaining : TimeSpan.Zero;
     public OpponentPreview? Preview => Phase == AdapterPhase.Planning ? _preview : null;
 
@@ -91,6 +92,7 @@ public sealed class HotSeatSession : IAdapterSession
     private void BeginTurn(bool handoffFirst)
     {
         var r = _duel.BeginTurn();
+        LastTurnStart = r;
         _plays[0].Clear(); _plays[1].Clear();
         if (r.Outcome != DuelOutcome.Ongoing) { LastResult = r; Finish(r); return; }
         ActivePlayer = _duel.State.Takes(0) ? 0 : 1; // an extra turn may be one player's alone
