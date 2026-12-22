@@ -36,6 +36,8 @@ public static class DuelBridge
     /// <summary>HP was lost during our previous turn: its start (Poison) or a resolution since (Emotion Chip).</summary>
     public static bool LostHpLastTurn { get; private set; }
 
+    private static HpLossTracker _losses = new();
+
     /// <summary>The duel turn whose start-of-turn work (draw, relic plays, state sync) is finished; test drivers wait for it.</summary>
     public static int ReadyTurn { get; internal set; }
 
@@ -76,6 +78,7 @@ public static class DuelBridge
     {
         Open.Clear(); Started.Clear(); Pending.Clear();
         _endIssuedTurn = 0; ReadyTurn = 0; LostHpLastTurn = false; OrbsToPublish = false;
+        _losses = new HpLossTracker();
         OrbDisplay.Reset();
         OpponentLook.Reset();
         ReadoutDisplay.Reset();
@@ -172,7 +175,12 @@ public static class DuelBridge
         }
         Pending.Clear();
         _ = StateSync.ApplyPreviewAsync();
+        _ = NotePlannedLossesAsync();
     }
+
+    private static Task NotePlannedLossesAsync() =>
+        Session is { Phase: AdapterPhase.Planning, Preview: { } preview } s && s.ActivePlayer == Me
+            ? CombatFacts.LostHpAsync(Local!, _losses.Planned(preview.SelfHpLosses)) : Task.CompletedTask;
 
     /// <summary>
     /// Runs as the opponent's move during the enemy phase, i.e. right after the local player ends their turn.
@@ -194,6 +202,7 @@ public static class DuelBridge
             {
                 if (!await ContinueAsync(s)) return;
                 LostHpLastTurn |= s.LastTurnStart is { } start && DuelSignals.LostHp(start, Me);
+                if (s.Phase != AdapterPhase.Over) await CombatFacts.LostHpAsync(Local!, _losses.TurnStart(s.LastTurnStart, Me));
                 PublishMyOrbs(s); // the drinker still sees what we hold at the start of this (their) extra turn
                 if (!await ShowResolvedAsync(s)) return;
             }
@@ -237,6 +246,8 @@ public static class DuelBridge
         if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
         await StateSync.ApplyTruthAsync(s.State);
         ReadoutDisplay.Update(s); // the frame hook stops once the duel is over, so the last turn is shown from here
+        // Told during the enemy's turn, as their hits are in the base game.
+        if (s.Phase != AdapterPhase.Over) await CombatFacts.LostHpAsync(Local!, _losses.Resolved(s.LastResult!, Me));
         return true;
     }
 
@@ -293,6 +304,7 @@ public static class DuelBridge
         await StateSync.ApplyTruthAsync(s.State);
         if (s.Phase == AdapterPhase.Over) ReadoutDisplay.Update(s); // a turn-start death
         Log($"turn {s.Turn} planning (phase {s.Phase})");
+        if (s.Phase != AdapterPhase.Over && Local != null) await CombatFacts.LostHpAsync(Local, _losses.TurnStart(s.LastTurnStart, Me));
         if (s.Phase == AdapterPhase.Planning && Local?.Player != null)
         {
             // Relic effects join the turn as plays, so the preview shows them and the opponent receives them.
@@ -305,6 +317,7 @@ public static class DuelBridge
             await StateSync.ApplyPreviewAsync();
         }
         Flush();
+        await NotePlannedLossesAsync(); // relic plays added above don't go through Flush
         // The game's turn-start relics have run by now. What this turn's start cost counts at the next one.
         LostHpLastTurn = s.LastTurnStart is { } start && DuelSignals.LostHp(start, Me);
         ReadyTurn = s.Turn; // after relic plays and the preview sync
