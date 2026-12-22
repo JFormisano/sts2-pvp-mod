@@ -25,7 +25,7 @@ internal static class MatchMenuPatch
         try
         {
             if (Autoplay.Enabled) return;
-            MatchUi.AddMenuButton(__instance);
+            MatchUi.OnMainMenu(__instance);
             if (_autoStarted || string.IsNullOrEmpty(MatchFlow.Setting)) return;
             _autoStarted = true;
             MatchUi.StartFromEnvironment();
