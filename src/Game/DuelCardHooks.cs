@@ -69,6 +69,18 @@ internal static class ViciousSyncPatch
     }
 }
 
+/// <summary>DuelCore gives Red Skull's Strength itself; the game relic reacting to a heal card would record it a second time.</summary>
+[HarmonyPatch(typeof(RedSkull), "ModifyStrengthIfNecessary")]
+internal static class RedSkullPatch
+{
+    static bool Prefix(ref Task __result)
+    {
+        if (!DuelBridge.Active) return true;
+        __result = Task.CompletedTask;
+        return false;
+    }
+}
+
 /// <summary>Emotion Chip reads the game's damage history, which a duel never writes: the duel's turn result answers instead.</summary>
 [HarmonyPatch(typeof(EmotionChip), "LostHpInPreviousTurn", MethodType.Getter)]
 internal static class EmotionChipPatch

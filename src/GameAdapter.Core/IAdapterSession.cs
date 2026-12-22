@@ -30,6 +30,8 @@ public interface IAdapterSession
     DuelState State { get; }
     DuelOutcome Outcome { get; }
     TurnResult? LastResult { get; }
+    /// <summary>What happened at the start of the current turn (the Poison tick and per-turn powers), or null before the first one.</summary>
+    TurnResult? LastTurnStart { get; }
     /// <summary>Time left to plan this turn (counts down from <see cref="DuelRules.TurnTimerSeconds"/>); zero outside planning.</summary>
     TimeSpan TimeRemaining { get; }
 

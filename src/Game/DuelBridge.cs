@@ -33,7 +33,7 @@ public static class DuelBridge
     /// <summary>Network duels: completes once the handshake is done and the duel session is running. Turn 1 waits for it.</summary>
     public static Task? Connecting { get; internal set; }
 
-    /// <summary>HP was lost in a turn resolved since our last turn started (Emotion Chip).</summary>
+    /// <summary>HP was lost during our previous turn: its start (Poison) or a resolution since (Emotion Chip).</summary>
     public static bool LostHpLastTurn { get; private set; }
 
     /// <summary>The duel turn whose start-of-turn work (draw, relic plays, state sync) is finished; test drivers wait for it.</summary>
@@ -61,6 +61,8 @@ public static class DuelBridge
     }
 
     private static int _endIssuedTurn;
+    /// <summary>The game finished its start-of-turn orbs; publish them once the duel is on that turn.</summary>
+    internal static bool OrbsToPublish { get; set; }
 
     // Cards can play other cards, so recording is a stack. Plays join the duel in the order they started.
     private static readonly List<RecordFrame> Open = new();
@@ -71,7 +73,7 @@ public static class DuelBridge
     internal static void ResetForNewDuel()
     {
         Open.Clear(); Started.Clear(); Pending.Clear();
-        _endIssuedTurn = 0; ReadyTurn = 0; LostHpLastTurn = false;
+        _endIssuedTurn = 0; ReadyTurn = 0; LostHpLastTurn = false; OrbsToPublish = false;
         OrbDisplay.Reset();
     }
 
@@ -176,6 +178,7 @@ public static class DuelBridge
             while (s.Phase == AdapterPhase.TurnResolved && s.State.ExtraNext(1 - Me) && !s.State.ExtraNext(Me))
             {
                 if (!await ContinueAsync(s)) return;
+                LostHpLastTurn |= s.LastTurnStart is { } start && DuelSignals.LostHp(start, Me);
                 PublishMyOrbs(s); // the drinker still sees what we hold at the start of this (their) extra turn
                 if (!await ShowResolvedAsync(s)) return;
             }
@@ -285,7 +288,8 @@ public static class DuelBridge
             await StateSync.ApplyPreviewAsync();
         }
         Flush();
-        LostHpLastTurn = false; // the game's turn-start relics have run by now
+        // The game's turn-start relics have run by now. What this turn's start cost counts at the next one.
+        LostHpLastTurn = s.LastTurnStart is { } start && DuelSignals.LostHp(start, Me);
         ReadyTurn = s.Turn; // after relic plays and the preview sync
         if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
     }
@@ -336,6 +340,8 @@ public static class DuelBridge
         if (MatchFlow.Current is { } match) match.Tick(delta);
         else if (Active) s!.Tick(TimeSpan.FromSeconds(delta));
         if (s == null || s != Session || !Active) return;
+        // A turn-start card choice lets the game finish its turn start before the duel has advanced, so this waits for it.
+        if (OrbsToPublish && s.Phase == AdapterPhase.Planning && s.Turn == ReadyTurn) { OrbsToPublish = false; PublishMyOrbs(s); }
         OrbDisplay.Update(s);
         if (before == AdapterPhase.Planning && s.Phase != AdapterPhase.Planning && Local?.Player != null)
         {
