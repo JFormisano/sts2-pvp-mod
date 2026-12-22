@@ -23,7 +23,9 @@ public class ScenarioSimTests
     private static Play Card(string label, PlayTraits t, params Effect[] e) => new(label, e) { Traits = t };
 
     /// <summary>The play the game records for a card id ("X+" is the upgraded card). Numbers are v0.111.1 base and upgraded values.</summary>
-    internal static Play Book(string idPlus)
+    private static readonly CommandMapper Mapper = new();
+
+    internal static Play Book(string idPlus, int turn = 1)
     {
         bool up = idPlus.EndsWith("+");
         string id = up ? idPlus[..^1] : idPlus;
@@ -61,6 +63,14 @@ public class ScenarioSimTests
             "BULLY" => new Play(id, new Damage(0) { Formula = new Formula(FormulaSource.TargetVulnerable, U(4, 7), U(2, 3), 1) }) { Traits = attack },
             "REND" => new Play(id, new Damage(0) { Formula = new Formula(FormulaSource.TargetDebuffs, U(10, 15), U(5, 8), 1) }) { Traits = attack },
             "HAVOC" => Card(id, u),
+            "BLOODLETTING" => Card(id, u, new LoseHp(3), new NowEffect(NowKind.GainEnergy, 2)),
+            // the card's own hit counts as the game works them out when it is played (docs/card-coverage.md, "What the game is told about damage")
+            "SPITE" => Card(id, attack, Hit(5, turn >= 3 ? 2 : 1)),
+            "TEAR_ASUNDER" => Card(id, attack, Hit(5, turn >= 3 ? 4 : 2)),
+            "FISTICUFFS" => Mapper.Map(new CardInfo(id, "Fisticuffs", new[] { new GameCommand(CommandKind.Damage, U(7, 9)), new GameCommand(CommandKind.GainBlock, 0, Target: CommandTarget.Self) }, Traits: attack)).Play,
+            "BLIGHT_STRIKE" => Mapper.Map(new CardInfo(id, "Blight Strike", new[] { new GameCommand(CommandKind.Damage, U(8, 10)), new GameCommand(CommandKind.ApplyPower, 0, PowerId: "DoomPower") }, Traits: attack)).Play,
+            "BEAT_INTO_SHAPE" => Card(id, attack, Hit(5)),
+            "SOVEREIGN_BLADE" => Card(id, attack | PlayTraits.SovereignBlade, Hit(20)),
             "ALCHEMIZE" => Card(id, u),
             "LETHALITY" => Card(id, u),
             // potions
@@ -81,10 +91,10 @@ public class ScenarioSimTests
     /// <summary>Runs a scenario's script against the bot through a hot-seat session (which works out calculated amounts as each card is added, like the real duel) and returns what the run would record.</summary>
     internal static RunRecord Run(AutoplayScenario sc)
     {
-        var s = new HotSeatSession(new Fighter(sc.Hp), new Fighter(sc.Hp));
+        var relics = Starter[sc.Character].Where(r => !sc.RemoveRelics.Contains(r)).Concat(sc.StartRelics).ToList();
+        var s = new HotSeatSession(new Fighter(sc.Hp, RelicTriggers.StartingOsty(relics)), new Fighter(sc.Hp));
         s.Start();
         var rec = new RunRecord { Start = sc.Hp };
-        var relics = Starter[sc.Character].Concat(sc.StartRelics).Where(r => !sc.RemoveRelics.Contains(r)).ToList();
         int potions = sc.StartPotions.Length;
         for (int turn = 1; turn <= sc.Script!.Length; turn++)
         {
@@ -93,7 +103,14 @@ public class ScenarioSimTests
             potions += st.GivePotions.Length;
             foreach (var id in st.Play)
             {
-                s.AddPlay(Book(id));
+                var play = Book(id, turn);
+                if (play.Has(PlayTraits.Potion))
+                {
+                    potions--;
+                    // Drinking the last potion makes Belt Buckle give its Dexterity at once; the game layer turns that into the duel's own BeltBuckle power.
+                    if (potions == 0 && relics.Contains("BELT_BUCKLE")) play = new Play(play.Label, play.Effects.Append(Self(Powers.BeltBuckle, 2)).ToArray()) { Traits = play.Traits };
+                }
+                s.AddPlay(play);
                 if (id == "ALCHEMIZE") potions++; // it puts a potion on the belt
             }
             s.EndPlanning(); s.ConfirmHandoff();
@@ -121,6 +138,12 @@ public class ScenarioSimTests
     [Theory]
     [InlineData("deck-ironclad")]
     [InlineData("deck-defect")]
+    [InlineData("dealt-necro")]
+    [InlineData("dealt-ironclad")]
+    [InlineData("buckle-last-potion")]
+    [InlineData("osty-fresh")]
+    [InlineData("earlier-damage")]
+    [InlineData("beat-into-shape")]
     [InlineData("lizard")]
     [InlineData("stonecalendar")]
     [InlineData("deck-silent")]

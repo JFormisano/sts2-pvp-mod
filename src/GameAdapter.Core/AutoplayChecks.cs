@@ -24,6 +24,8 @@ public sealed class TurnRecord
     public List<string>? OpponentOrbs { get; set; }
     /// <summary>The duel said this planning phase is an extra turn (Ambergris) for me.</summary>
     public bool Extra { get; set; }
+    /// <summary>Cards in my hand when the turn opened, before the script clears it.</summary>
+    public int HandAtStart { get; set; }
     /// <summary>The duel after this turn resolved.</summary>
     public DuelState? After { get; set; }
 }
@@ -47,7 +49,7 @@ public sealed class RunRecord
 
 /// <summary>What the duel should show after a turn resolved. A null field is not checked.</summary>
 public sealed record Want(int Turn, int? MyHp = null, int? OppHp = null, int? MyBlock = null, int? OppBlock = null, int? MyStr = null, int? MyDex = null,
-    int? OppVuln = null, int? OppWeak = null, int? OppPoison = null, int? OppDoom = null);
+    int? OppVuln = null, int? OppWeak = null, int? OppPoison = null, int? OppDoom = null, int? MyOsty = null);
 
 /// <summary>The checks of the scripted scenarios. Each returns what is wrong, or null.</summary>
 public static class AutoplayChecks
@@ -167,6 +169,33 @@ public static class AutoplayChecks
             (r.Outcome == DuelOutcome.Player0Wins, $"outcome was {r.Outcome}, expected Player0Wins"));
     }
 
+
+    /// <summary>Centennial Puzzle, first HP loss from my own card: the first Bloodletting (HP loss 3) draws 3 cards (the hand grows by 2 once the card has left), the second draws none; the next turn opens with the usual 5.</summary>
+    public static string? PuzzleSelf(RunRecord r)
+    {
+        if (r.Mismatches.Count > 0) return "the screen did not match the duel: " + r.Mismatches[0];
+        if (r.Networked) return null;
+        var t1 = r.Turn(1);
+        if (t1.After == null || r.Turn(2).After == null) return "turn 2 never resolved";
+        return First(
+            (t1.Hand.Count == 2 && t1.Hand[0] == ("BLOODLETTING", 2) && t1.Hand[1] == ("BLOODLETTING", -1),
+                "hand changes across the two Bloodlettings: " + string.Join(", ", t1.Hand.Select(h => $"{h.Card} {h.Delta:+#;-#;0}")) + "; expected +2 (3 drawn, the card left) then -1"),
+            (t1.After[0].Hp == t1.After[0].MaxHp - 3 - 3 - 6, $"my HP after turn 1 was {t1.After[0].Hp}, expected {t1.After[0].MaxHp - 12} (two Bloodlettings and the Strike)"),
+            (r.Turn(2).HandAtStart == 5, $"hand at the start of turn 2 was {r.Turn(2).HandAtStart}, expected 5"));
+    }
+
+    /// <summary>Centennial Puzzle, first HP loss from the opponent's attack: turn 1 resolves (my first loss), the 3 cards are drawn then and are still in hand when turn 2 opens (5 + 3), and not again later.</summary>
+    public static string? PuzzleEnemy(RunRecord r)
+    {
+        if (r.Mismatches.Count > 0) return "the screen did not match the duel: " + r.Mismatches[0];
+        if (r.Networked) return null;
+        if (r.Turn(3).HandAtStart == 0 && r.Turn(3).After == null) return "turn 3 never resolved";
+        return First(
+            (r.Turn(1).HandAtStart == 5, $"hand at the start of turn 1 was {r.Turn(1).HandAtStart}, expected 5"),
+            (r.Turn(2).HandAtStart == 8, $"hand at the start of turn 2 was {r.Turn(2).HandAtStart}, expected 8 (5 drawn plus the 3 from Centennial Puzzle after turn 1's hit)"),
+            (r.Turn(3).HandAtStart == 5, $"hand at the start of turn 3 was {r.Turn(3).HandAtStart}, expected 5 (Centennial Puzzle acts once a combat)"));
+    }
+
     public static string? Expect(RunRecord r, params Want[] wants)
     {
         if (r.Mismatches.Count > 0) return "the screen did not match the duel: " + r.Mismatches[0];
@@ -181,6 +210,7 @@ public static class AutoplayChecks
                 Bad("my HP", w.MyHp, after[0].Hp), Bad("opponent HP", w.OppHp, after[1].Hp), Bad("my block", w.MyBlock, after[0].Block), Bad("opponent block", w.OppBlock, after[1].Block),
                 Bad("my Strength", w.MyStr, after[0].Strength), Bad("my Dexterity", w.MyDex, after[0].Dexterity), Bad("opponent Vulnerable", w.OppVuln, after[1].Vulnerable),
                 Bad("opponent Weak", w.OppWeak, after[1].Weak), Bad("opponent Poison", w.OppPoison, after[1].Poison), Bad("opponent Doom", w.OppDoom, after[1].Doom),
+                Bad("my Osty HP", w.MyOsty, after[0].OstyHp ?? 0),
             }.FirstOrDefault(x => x != null);
             if (bad != null) return bad;
         }

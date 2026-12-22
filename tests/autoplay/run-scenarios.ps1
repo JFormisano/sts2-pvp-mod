@@ -10,7 +10,7 @@ Logs: tests\autoplay\out\<scenario>-single.log, <scenario>-host.log and <scenari
 -Tiebreaker also plays one match where both players draw the act 3 duel and the host (it holds Vajra: +1 Strength, so its three Strikes hit for 21 against 18) must win the tiebreaker. Deck size does not matter: the tiebreaker hand is limited by energy.
 #>
 param(
-  [string[]]$Scenarios = @('deck-ironclad','deck-silent','deck-defect','deck-necro','deck-regent','potions','ambergris','calc-necro','calc-ironclad','nested','outside-abacus','outside-ethereal','lizard','stonecalendar','beltbuckle','poisononce','doomonce'),
+  [string[]]$Scenarios = @('deck-ironclad','deck-silent','deck-defect','deck-necro','deck-regent','potions','ambergris','calc-necro','calc-ironclad','nested','outside-abacus','outside-ethereal','lizard','stonecalendar','beltbuckle','poisononce','doomonce','dealt-necro','dealt-ironclad','buckle-last-potion','osty-fresh','earlier-damage','beat-into-shape','puzzle-self','puzzle-enemy'),
   [switch]$SkipSingle,
   [switch]$SkipNet,
   [switch]$Tiebreaker,

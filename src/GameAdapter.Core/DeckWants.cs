@@ -21,14 +21,14 @@ internal static class DeckWants
     };
 
     /// <summary>
-    /// Oddly Smooth Stone: Dexterity 1; Footwork+ 3 more, but Dexterity gained this turn does not boost this turn's block (PROPOSED engine rule, docs/duelcore-api.md), so Dexterity is 4 afterwards.
-    /// T1: Defend+ 8+1 and Leg Sweep+ 14+1 = 24, minus the Strike weakened by Red Mask to 4 = 20. Attacks: Neutralize+ 4, Backstab+ 15, Strike+ 9 = 28 - 5 = 23: 177. Poison 7; Weak 1+3+2 less one tick = 5.
+    /// Oddly Smooth Stone: Dexterity 1; Footwork+ 3 more, and as in the base game it counts for the block played after it: Dexterity 4 for the rest.
+    /// T1: Defend+ 8+4 and Leg Sweep+ 14+4 = 30, minus the Strike weakened by Red Mask to 4 = 26. Attacks: Neutralize+ 4, Backstab+ 15, Strike+ 9 = 28 - 5 = 23: 177. Poison 7; Weak 1+3+2 less one tick = 5.
     /// T2: Poison ticks 7 (block does not stop it), then Neutralize+ 4 + Strike 6 - 5 = 5: 165; Defend+ 8+4 = 12 - 4 = 8; Weak 5+2-1 = 6, Poison 6.
     /// T3: Poison 6: 159; blocks 12 + 9 = 21 - 4 = 17; the bot's 5 block is untouched.
     /// </summary>
     public static readonly Want[] Silent =
     {
-        new(1, MyHp: 200, OppHp: 177, MyBlock: 20, MyDex: 4, OppWeak: 5, OppPoison: 7),
+        new(1, MyHp: 200, OppHp: 177, MyBlock: 26, MyDex: 4, OppWeak: 5, OppPoison: 7),
         new(2, MyHp: 200, OppHp: 165, MyBlock: 8, OppWeak: 6, OppPoison: 6),
         new(3, MyHp: 200, OppHp: 159, MyBlock: 17, OppBlock: 5, OppWeak: 5, OppPoison: 5),
     };
@@ -94,4 +94,64 @@ internal static class DeckWants
         new(2, MyHp: 188, OppHp: 195, OppPoison: 4),
         new(3, MyHp: 182, OppHp: 191, OppPoison: 3),
     };
+
+    /// <summary>
+    /// Blight Strike+ (10): the bot's Defend takes 5 and 5 gets through, so it dealt 10 and gives Doom 10: Doom 10, opponent 195. Osty (1 HP, fresh each turn) soaks 1 of the Strike: I lose 5.
+    /// T2: Fear 7 (5 into the block, 2 HP) puts Vulnerable on, then Blight Strike (8 x 1.5 = 12, all HP) gives Doom 12: Doom 22, opponent 195 - 2 - 12 = 181.
+    /// </summary>
+    public static readonly Want[] DealtNecro =
+    {
+        new(1, MyHp: 195, OppHp: 195, OppDoom: 10),
+        new(2, MyHp: 190, OppHp: 181, OppDoom: 22, OppVuln: 1),
+    };
+
+    /// <summary>
+    /// Vajra (+1). Fisticuffs 7+1 = 8: 5 into the bot's block, 3 into its HP: block 8 for me, the Strike takes 6: 2 left, opponent 197.
+    /// T2: Bash 9 (5 block, 4 HP) puts Vulnerable 2 on, Fisticuffs (7+1)*1.5 = 12 (all HP) gives block 12, minus 6 = 6: opponent 197 - 4 - 12 = 181.
+    /// T3: Fisticuffs+ (9+1)*1.5 = 15 (5 into the block, 10 HP) gives block 15, minus 6 = 9: opponent 171; Vulnerable 2 less one tick = 1.
+    /// </summary>
+    public static readonly Want[] DealtIronclad =
+    {
+        new(1, MyHp: 200, MyBlock: 2, MyStr: 1, OppHp: 197),
+        new(2, MyHp: 200, MyBlock: 6, OppHp: 181, OppVuln: 2),
+        new(3, MyHp: 200, MyBlock: 9, OppHp: 171, OppVuln: 1),
+    };
+
+    /// <summary>
+    /// Belt Buckle with one potion held: no Dexterity yet. Defend 5, then the last potion (Strength 2) is drunk and the Buckle gives its 2 Dexterity at once: Defend 5+2 = 7, Strike 6+2 = 8.
+    /// Block 5 + 7 = 12 minus the Strike 6 = 6; the Strike takes 5 of the bot's block and 3 HP: 197. Turn 2 (no potion left): Defend 5+2 = 7, minus 6 = 1.
+    /// </summary>
+    public static readonly Want[] BuckleLast =
+    {
+        new(1, MyHp: 200, MyBlock: 6, MyStr: 2, OppHp: 197),
+        new(2, MyHp: 200, MyBlock: 1, MyStr: 2, OppHp: 197),
+    };
+
+    /// <summary>
+    /// Phylactery Unbound: Osty 5 at combat start and 2 more at the start of turn 1: 7. The Strike (6, no block) lands on Osty: 1 left, I lose nothing.
+    /// T2: Osty 1+2 = 3: the Strike kills him and 3 gets through: 197. T3: a new Osty with 2: 4 gets through: 193.
+    /// </summary>
+    public static readonly Want[] OstyFresh =
+    {
+        new(1, MyHp: 200, MyOsty: 1),
+        new(2, MyHp: 197, MyOsty: 0),
+        new(3, MyHp: 193, MyOsty: 0),
+    };
+
+    /// <summary>
+    /// T1: only End turn: the Strike costs me HP (194), which Tear Asunder (one more hit for every time I lost HP this combat) counts later; it is not "this turn" for Spite in turn 2.
+    /// T2: Spite 1 hit (5), Tear Asunder 1+1 = 2 hits (10): 15 - 5 block = 10: 190; me 188.
+    /// T3: Bloodletting costs 3 HP at once, so Spite hits twice (10) and Tear Asunder 1+3 = 4 times (20): 30 - 5 = 25: 165; me 188 - 3 - 6 = 179.
+    /// </summary>
+    public static readonly Want[] EarlierDamage =
+    {
+        new(1, MyHp: 194, OppHp: 200),
+        new(2, MyHp: 188, OppHp: 190),
+        new(3, MyHp: 179, OppHp: 165),
+    };
+
+    /// <summary>
+    /// Strike 6, then Beat Into Shape 5 and Forge 5 + 5 per earlier hit this turn = 10, then Sovereign Blade 10 + 10 = 20: 31 - 5 block = 26: 174; the Strike costs me 6.
+    /// </summary>
+    public static readonly Want[] BeatIntoShape = { new(1, MyHp: 194, OppHp: 174) };
 }

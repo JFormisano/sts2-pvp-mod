@@ -146,5 +146,46 @@ public static class AutoplayDecks
             Character = "NECROBINDER", Script = new[] { Hand("NO_ESCAPE"), Hand("NO_ESCAPE"), Hand("NO_ESCAPE") },
             Verify = AutoplayChecks.DoomOnce,
         },
+
+        // ---- Fixes since the first run: damage dealt, Belt Buckle, fresh Osty, earlier damage, Centennial Puzzle ----------------------------
+        new AutoplayScenario("dealt-necro", "Necrobinder: Blight Strike+ then (turn 2) Fear and Blight Strike: its Doom equals the damage it dealt, block and Vulnerable included", 200, Array.Empty<string>(), null)
+        {
+            Character = "NECROBINDER", Script = new[] { Hand("BLIGHT_STRIKE+"), Hand("FEAR BLIGHT_STRIKE") },
+            Verify = r => AutoplayChecks.Expect(r, DeckWants.DealtNecro),
+        },
+        new AutoplayScenario("dealt-ironclad", "Ironclad with Vajra: Fisticuffs gives block equal to the damage it dealt (turn 1), after a Bash so it hits a Vulnerable target (turn 2), upgraded (turn 3)", 200, Array.Empty<string>(), null)
+        {
+            StartRelics = new[] { "VAJRA" }, Script = new[] { Hand("FISTICUFFS"), Hand("BASH FISTICUFFS"), Hand("FISTICUFFS+") },
+            Verify = r => AutoplayChecks.Expect(r, DeckWants.DealtIronclad),
+        },
+        new AutoplayScenario("buckle-last-potion", "Silent with Belt Buckle and one potion: Defend, drink the last potion (Strength Potion), Defend, Strike: the Buckle's 2 Dexterity counts for the second Defend; turn 2 Defend gets it too", 200, new[] { "STRENGTH_POTION" }, null)
+        {
+            Character = "SILENT", StartRelics = new[] { "BELT_BUCKLE" },
+            Script = new[] { Turn("DEFEND_SILENT DEFEND_SILENT STRIKE_SILENT", "DEFEND_SILENT STRENGTH_POTION DEFEND_SILENT STRIKE_SILENT"), Hand("DEFEND_SILENT") },
+            Verify = r => AutoplayChecks.Expect(r, DeckWants.BuckleLast),
+        },
+        new AutoplayScenario("osty-fresh", "Necrobinder with Phylactery Unbound instead of Bound Phylactery, only End turn: Osty starts the duel with 7 HP (5 + 2), soaks the Strikes and is summoned again with 2 each turn", 200, Array.Empty<string>(), null)
+        {
+            Character = "NECROBINDER", StartRelics = new[] { "PHYLACTERY_UNBOUND" }, RemoveRelics = new[] { "BOUND_PHYLACTERY" }, Script = Passes(3),
+            Verify = r => AutoplayChecks.Expect(r, DeckWants.OstyFresh),
+        },
+        new AutoplayScenario("earlier-damage", "Ironclad: only End turn (the Strike costs HP), then Spite and Tear Asunder, then Bloodletting, Spite and Tear Asunder: cards that count HP lost count it as in the base game", 200, Array.Empty<string>(), null)
+        {
+            Script = new[] { ScriptTurn.Pass, Hand("SPITE TEAR_ASUNDER"), Hand("BLOODLETTING SPITE TEAR_ASUNDER") },
+            Verify = r => AutoplayChecks.Expect(r, DeckWants.EarlierDamage),
+        },
+        new AutoplayScenario("beat-into-shape", "Regent: Strike, Beat Into Shape (Forge 5 + 5 per earlier hit this turn), then the Sovereign Blade it forged", 200, Array.Empty<string>(), null)
+        {
+            Character = "REGENT", Script = new[] { Turn("STRIKE_REGENT BEAT_INTO_SHAPE", "STRIKE_REGENT BEAT_INTO_SHAPE SOVEREIGN_BLADE") },
+            Verify = r => AutoplayChecks.Expect(r, DeckWants.BeatIntoShape),
+        },
+        new AutoplayScenario("puzzle-self", "Ironclad with Centennial Puzzle: two Bloodlettings; the first HP loss draws 3 cards at once, the second none", 200, Array.Empty<string>(), null)
+        {
+            StartRelics = new[] { "CENTENNIAL_PUZZLE" }, Script = new[] { Hand("BLOODLETTING BLOODLETTING"), ScriptTurn.Pass }, Verify = AutoplayChecks.PuzzleSelf,
+        },
+        new AutoplayScenario("puzzle-enemy", "Ironclad with Centennial Puzzle and only End turn: the opponent's Strike is the first HP loss, so 3 cards are drawn during its turn and are still in hand when turn 2 opens (8 cards), and not again in turn 3", 200, Array.Empty<string>(), null)
+        {
+            StartRelics = new[] { "CENTENNIAL_PUZZLE" }, Script = Passes(3), Verify = AutoplayChecks.PuzzleEnemy,
+        },
     };
 }

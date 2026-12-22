@@ -70,6 +70,17 @@ Every run does two things:
 | `poisononce` | Silent | Poison 5: ticks 5 then 4, each once |
 | `doomonce` | Necrobinder, 40 HP | three No Escapes (Doom 10, 25, 45): killed once at the end of turn 3 |
 
+| `dealt-necro` | Necrobinder | Blight Strike's Doom equals the damage dealt (block and Vulnerable included): Doom 10, then 22 (PR #28) |
+| `dealt-ironclad` | Ironclad, Vajra | Fisticuffs' block equals the damage it dealt: 8 (5 into block, 3 HP), 12 after a Bash, 15 upgraded (PR #28) |
+| `buckle-last-potion` | Silent, Belt Buckle, 1 potion | Defend, drink the last potion, Defend: the second Defend gets +2 (7), and turn 2's does too (PR #26) |
+| `osty-fresh` | Necrobinder, Phylactery Unbound | Osty starts the duel with 7 HP (Bound Phylactery: 1), soaks, and is summoned again with 2 a turn (PR #27) |
+| `earlier-damage` | Ironclad | Spite (2 hits only if HP was lost this turn) and Tear Asunder (1 hit + 1 per HP loss this combat, own Bloodletting counted at once, the bot's Strike at resolution) (PR #29) |
+| `beat-into-shape` | Regent | Strike, Beat Into Shape (Forge 5 + 5 per earlier hit this turn = 10), Sovereign Blade 10 + 10 (PR #29) |
+| `puzzle-self` | Ironclad, Centennial Puzzle | the first Bloodletting draws 3 cards at once (hand +2), the second none (PR #29) |
+| `puzzle-enemy` | Ironclad, Centennial Puzzle | the opponent's first hit draws 3 cards during its turn: turn 2 opens with 8 cards, turn 3 with 5 (PR #29) |
+
+**Kill rewards in a match (PR #30):** `powershell -File tests\autoplay\run-kills.ps1` plays two matches with an 8 HP run (`STS2PVP_MAXHP`) and a card played first in each duel (`STS2PVP_DUELCARDS`): match 1 the host kills with Feed (act 1), The Hunt (act 2), Hand of Greed (act 3, nothing is paid); match 2 both players kill each other in act 1 (host Feed, client Hand of Greed: both paid), in act 2 only the host kills. The checks read the `[match] kill reward:` and `duel rewards done` log lines. About 30 minutes.
+
 **Tiebreaker that one player wins:** `run-scenarios.ps1 -Tiebreaker` (or `run-match.ps1 -HostMode draw -ClientMode draw -HostRelic VAJRA`): both draw the act 3 duel, so the tiebreaker decides. The host holds Vajra (`STS2PVP_RELIC=VAJRA`, test only): +1 Strength, so its three Strikes hit for 21 against 18 (62 HP against 59). Deck size does not matter, because the tiebreaker hand is limited by energy (3); a first try with a 40 card host deck drew. Passed in the game: host `Verdict=Win Reason=Tiebreaker`, client `Verdict=Loss`, 91 duel turns with identical hashes on both sides.
 
 Result of the first full run (build 58c22cd plus the hand-clearing fix, Jacob's PC, game 0.111.1): all 17 scenarios passed single and net (hashes equal on every turn, e.g. stonecalendar 7 of 7), and the tiebreaker above.

@@ -77,11 +77,44 @@ internal static class MatchAutoplay
         _ = StepAsync(flow, state);
     }
 
+    private static object? _duelRef;
+    private static int _duelNo;
+
+    /// <summary>
+    /// STS2PVP_DUELCARDS=A|B|C: the card (by id) generated into this copy's hand and played first on turn 1 of the 1st, 2nd and 3rd duel
+    /// (empty entry: none). A kill with Feed, Hand of Greed or The Hunt in a match, against a small STS2PVP_MAXHP.
+    /// </summary>
+    private static async Task PlayDuelCardsAsync(Player me, NetDuelSession d)
+    {
+        if (!ReferenceEquals(_duelRef, d)) { _duelRef = d; _duelNo++; }
+        var list = (System.Environment.GetEnvironmentVariable("STS2PVP_DUELCARDS") ?? "").Split('|');
+        if (_duelNo > list.Length || string.IsNullOrWhiteSpace(list[_duelNo - 1])) return;
+        string id = list[_duelNo - 1].Trim();
+        var model = MegaCrit.Sts2.Core.Models.ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == id);
+        if (model == null) { MatchFlow.Log("test: unknown duel card " + id); return; }
+        await PlayerCmd.GainEnergy(10, me);
+        var card = me.Creature.CombatState!.CreateCard(model, me);
+        await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, me);
+        await Task.Delay(1000);
+        int before = d.PendingPlays(DuelBridge.Me).Count;
+        bool played = card.TryManualPlay(DuelBridge.Opponent);
+        for (double t = 0; t < 8 && played && d.PendingPlays(DuelBridge.Me).Count <= before; t += 0.05) await Task.Delay(50);
+        MatchFlow.Log($"test: duel {_duelNo} turn 1: played {id} first (played={played})");
+        await Task.Delay(500);
+    }
+
     /// <summary>STS2PVP_DECK=n: fills the deck up to n cards with copies of its own, to try big tiebreaker hands.</summary>
     private static async Task PadDeckAsync(RunState state, Player player)
     {
         if (_padded) return;
         _padded = true;
+        // STS2PVP_MAXHP=n: a small run max HP, so one card can kill in a duel.
+        if (int.TryParse(System.Environment.GetEnvironmentVariable("STS2PVP_MAXHP"), out int maxHp) && maxHp > 0)
+        {
+            player.Creature.SetMaxHpInternal(maxHp);
+            player.Creature.SetCurrentHpInternal(maxHp);
+            MatchFlow.Log($"test: run max HP set to {maxHp}");
+        }
         // STS2PVP_RELIC=VAJRA,...: relics granted to this copy before its first fight (a tiebreaker that one side wins: Strength makes the same three Strikes hit harder).
         foreach (var id in (System.Environment.GetEnvironmentVariable("STS2PVP_RELIC") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
@@ -113,6 +146,7 @@ internal static class MatchAutoplay
                 if (turn.Equals(_plannedTurn)) return;
                 _plannedTurn = turn;
                 if (d.IsTiebreaker) { await Task.Delay(1500); Shot("tiebreaker-hand"); }
+                else if (d.Turn == 1) await PlayDuelCardsAsync(player, d);
                 await PlayTurnAsync(player, attack: Mode == "win" || (Mode == "draw" && d.IsTiebreaker));
                 return;
             }
