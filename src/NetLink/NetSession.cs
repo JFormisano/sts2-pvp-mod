@@ -98,6 +98,8 @@ public sealed class NetSession : IDisposable
     public event Action<int>? OpponentUnresponsive;
     public event Action<int, string>? DuelResultAgreed;
     public event Action<string>? Disconnected;
+    /// <summary>The opponent has worked out who won the match.</summary>
+    public event Action? OpponentDecided;
 
     // ---- lobby ----
     /// <summary>Client: send hello to the host. Host: no-op (it answers the client's hello). Safe to call once connected.</summary>
@@ -193,6 +195,12 @@ public sealed class NetSession : IDisposable
         if (_t.Send(Codec.Encode(new DuelResultMsg(_act, result)))) CheckResult();
     }
 
+    /// <summary>Tell the opponent that we have worked out who won the match.</summary>
+    public void ReportDecided() => Send(new DecidedMsg());
+
+    /// <summary>The opponent's result for the current duel has arrived, whether or not ours is in yet.</summary>
+    public bool OpponentReportedResult => _oppResult != null;
+
     /// <summary>Leave duel state and return to Running (next act).</summary>
     public void EndDuel()
     {
@@ -265,6 +273,7 @@ public sealed class NetSession : IDisposable
             case OrbsMsg ob: _oppOrbs[(ob.Act, ob.Turn)] = ob.Orbs; OpponentOrbsReceived?.Invoke(ob.Turn); break;
             case TurnHashMsg th: _oppHash[(th.Act, th.Turn)] = th.StateHash; CheckTurnHash(th.Act, th.Turn); break;
             case DuelResultMsg dr: _oppResult = dr.Result; CheckResult(); break;
+            case DecidedMsg: OpponentDecided?.Invoke(); break;
         }
     }
 

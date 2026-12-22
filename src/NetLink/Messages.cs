@@ -22,6 +22,7 @@ public sealed record PlayItem(string Id, int HandIndex = -1, int TargetIndex = -
 [JsonDerivedType(typeof(OrbsMsg), "orbs")]
 [JsonDerivedType(typeof(PingMsg), "ping")]
 [JsonDerivedType(typeof(ByeMsg), "bye")]
+[JsonDerivedType(typeof(DecidedMsg), "decided")]
 public abstract record Msg;
 
 public sealed record HelloMsg(int ProtocolVersion, string GameVersion, string ModVersion, string PlayerName, string Character = "") : Msg;
@@ -40,6 +41,8 @@ public sealed record DuelResultMsg(int Act, string Result) : Msg;
 public sealed record OrbsMsg(int Act, int Turn, string[] Orbs) : Msg;
 public sealed record PingMsg(long Ticks) : Msg;
 public sealed record ByeMsg(string Reason) : Msg;
+/// <summary>The sender has worked out who won the match.</summary>
+public sealed record DecidedMsg : Msg;
 
 internal static class Codec
 {
