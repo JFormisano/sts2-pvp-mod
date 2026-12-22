@@ -494,7 +494,7 @@ namespace Sts2Pvp.DuelCore
                 or Powers.Oblivion or Powers.Hang or Powers.Conqueror or Powers.Demise or Powers.SicEm or Powers.Debilitate or Powers.Shrink;
 
         private static bool IsDexterity(Effect e) =>
-            e is ApplyPower { Power: Powers.Dexterity or Powers.TempDexterity, Target: PowerTarget.Self };
+            e is ApplyPower { Power: Powers.Dexterity or Powers.TempDexterity or Powers.BeltBuckle, Target: PowerTarget.Self };
 
         private static IEnumerable<Effect> Flatten(IReadOnlyList<Play> plays, Phase phase)
         {
@@ -525,6 +525,10 @@ namespace Sts2Pvp.DuelCore
                 case ApplyPower ap when ap.Power == Powers.FlexPotion:
                     ApplyPowerTo(f, p, Powers.Strength, ap.Amount, ev, Phase.SelfPower);
                     f.AddPower(Powers.FlexPotion, ap.Amount); break;
+                case ApplyPower ap when ap.Power == Powers.BeltBuckle:
+                    if (f.Get(Powers.BeltBuckle) > 0) break;
+                    f.Set(Powers.BeltBuckle, 1);
+                    ApplySelf(s, p, ap with { Power = Powers.TempDexterity }, ev); break;
                 case ApplyPower ap when ap.Power == Powers.TempDexterity:
                     ApplyPowerTo(f, p, Powers.Dexterity, ap.Amount, ev, Phase.SelfPower);
                     f.AddPower(Powers.TempDexterity, ap.Amount); break;
@@ -706,6 +710,7 @@ namespace Sts2Pvp.DuelCore
                 if (f.Get(timed) > 0) f.AddPower(timed, -1);
             int dex = f.Get(Powers.TempDexterity);
             if (dex > 0) { f.AddPower(Powers.Dexterity, -dex); f.Set(Powers.TempDexterity, 0); }
+            f.Set(Powers.BeltBuckle, 0);
             f.Fresh.TryGetValue(Powers.StrengthSap, out int newSap);
             int oldSap = f.Get(Powers.StrengthSap) - newSap;
             if (oldSap > 0) { f.AddPower(Powers.Strength, oldSap); f.Set(Powers.StrengthSap, newSap); }

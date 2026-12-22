@@ -14,7 +14,7 @@ public sealed class CommandMapper : ICommandMapper
         ["DemonForm"] = Powers.DemonForm, ["Ritual"] = Powers.Ritual, ["NoxiousFumes"] = Powers.NoxiousFumes,
         ["WraithForm"] = Powers.WraithForm, ["FlexPotion"] = Powers.FlexPotion,
         ["SetupStrike"] = Powers.FlexPotion, ["FeedingFrenzy"] = Powers.FlexPotion,
-        ["SpeedPotion"] = Powers.TempDexterity, ["Anticipate"] = Powers.TempDexterity,
+        ["SpeedPotion"] = Powers.TempDexterity, ["Anticipate"] = Powers.TempDexterity, ["BeltBuckle"] = Powers.BeltBuckle,
         ["DarkShackles"] = Powers.StrengthSap, ["PiercingWail"] = Powers.StrengthSap, ["ShacklingPotion"] = Powers.StrengthSap,
         ["EnfeeblingTouch"] = Powers.StrengthSap, ["Mangle"] = Powers.StrengthSap, ["CrushUnder"] = Powers.StrengthSap, ["DyingStar"] = Powers.StrengthSap,
         ["Blur"] = Powers.Blur, ["Regen"] = Powers.Regen, ["FlameBarrier"] = Powers.FlameBarrier, ["Envenom"] = Powers.Envenom,

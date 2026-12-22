@@ -48,6 +48,8 @@ namespace Sts2Pvp.DuelCore
 
         /// <summary>M3: Dexterity that applies before this turn's block and is taken away at end of turn.</summary>
         public const string TempDexterity = "TempDexterity";
+        /// <summary>Belt Buckle's Dexterity for this turn (no potions). Unlike TempDexterity it never stacks: one Buckle gives it once a turn.</summary>
+        public const string BeltBuckle = "BeltBuckle";
         /// <summary>M3: Strength the opponent takes from you for your next turn (Dark Shackles, Piercing Wail...).</summary>
         public const string StrengthSap = "StrengthSap";
         /// <summary>M3: block is not cleared for this many turn starts.</summary>
