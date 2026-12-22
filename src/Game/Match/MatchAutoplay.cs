@@ -34,7 +34,7 @@ internal static class MatchAutoplay
     // STS2PVP_SHOTS=<folder>: a screenshot shortly after every phase change and before every reward screen is closed.
     private static readonly string? Shots = System.Environment.GetEnvironmentVariable("STS2PVP_SHOTS");
     private static int _shot;
-    private static double _shotIn = -1;
+    private static double _shotIn = -1, _shotEarly = -1;
     private static string _shotPhase = "";
 
     public static void Shot(string name)
@@ -46,8 +46,10 @@ internal static class MatchAutoplay
 
     private static void ShotOnChange(string what, double dt)
     {
-        if (what != _shotPhase) { _shotPhase = what; _shotIn = 2.5; }
+        if (what != _shotPhase) { _shotPhase = what; _shotIn = 2.5; _shotEarly = what.EndsWith("-duel") ? 0.6 : -1; }
         else if (_shotIn > 0 && (_shotIn -= dt) <= 0) Shot(what);
+        // The Battle Start banner is up only a moment: one more picture early in a duel.
+        if (_shotEarly > 0 && (_shotEarly -= dt) <= 0) Shot(what + "-early");
     }
 
     public static void Frame(MatchFlow flow, double dt)
@@ -77,11 +79,53 @@ internal static class MatchAutoplay
         _ = StepAsync(flow, state);
     }
 
+    private static object? _fightLogged;
+    private static object? _duelRef;
+    private static int _duelNo;
+
+    /// <summary>
+    /// STS2PVP_DUELCARDS=A|B|C: the card (by id) generated into this copy's hand and played first on turn 1 of the 1st, 2nd and 3rd duel
+    /// (empty entry: none). A kill with Feed, Hand of Greed or The Hunt in a match, against a small STS2PVP_MAXHP.
+    /// </summary>
+    private static async Task PlayDuelCardsAsync(Player me, NetDuelSession d)
+    {
+        if (!ReferenceEquals(_duelRef, d)) { _duelRef = d; _duelNo++; }
+        var list = (System.Environment.GetEnvironmentVariable("STS2PVP_DUELCARDS") ?? "").Split('|');
+        if (_duelNo > list.Length || string.IsNullOrWhiteSpace(list[_duelNo - 1])) return;
+        string id = list[_duelNo - 1].Trim();
+        var model = MegaCrit.Sts2.Core.Models.ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == id);
+        if (model == null) { MatchFlow.Log("test: unknown duel card " + id); return; }
+        await PlayerCmd.GainEnergy(10, me);
+        var card = me.Creature.CombatState!.CreateCard(model, me);
+        await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, me);
+        await Task.Delay(1000);
+        int before = d.PendingPlays(DuelBridge.Me).Count;
+        bool played = card.TryManualPlay(DuelBridge.Opponent);
+        for (double t = 0; t < 8 && played && d.PendingPlays(DuelBridge.Me).Count <= before; t += 0.05) await Task.Delay(50);
+        MatchFlow.Log($"test: duel {_duelNo} turn 1: played {id} first (played={played})");
+        await Task.Delay(500);
+    }
+
     /// <summary>STS2PVP_DECK=n: fills the deck up to n cards with copies of its own, to try big tiebreaker hands.</summary>
     private static async Task PadDeckAsync(RunState state, Player player)
     {
         if (_padded) return;
         _padded = true;
+        // STS2PVP_MAXHP=n: a small run max HP, so one card can kill in a duel.
+        if (int.TryParse(System.Environment.GetEnvironmentVariable("STS2PVP_MAXHP"), out int maxHp) && maxHp > 0)
+        {
+            player.Creature.SetMaxHpInternal(maxHp);
+            player.Creature.SetCurrentHpInternal(maxHp);
+            MatchFlow.Log($"test: run max HP set to {maxHp}");
+        }
+        // STS2PVP_RELIC=VAJRA,...: relics granted to this copy before its first fight (a tiebreaker that one side wins: Strength makes the same three Strikes hit harder).
+        foreach (var id in (System.Environment.GetEnvironmentVariable("STS2PVP_RELIC") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var relic = MegaCrit.Sts2.Core.Models.ModelDb.AllRelics.FirstOrDefault(r => r.Id.Entry == id);
+            if (relic == null) { MatchFlow.Log("test: unknown relic " + id); continue; }
+            await MegaCrit.Sts2.Core.Commands.RelicCmd.Obtain(relic.ToMutable(), player);
+            MatchFlow.Log("test: granted relic " + id);
+        }
         if (!int.TryParse(System.Environment.GetEnvironmentVariable("STS2PVP_DECK"), out int size)) return;
         var own = player.Deck.Cards.ToList();
         for (int i = 0; player.Deck.Cards.Count < Math.Min(size, 60); i++)
@@ -105,6 +149,12 @@ internal static class MatchAutoplay
                 if (turn.Equals(_plannedTurn)) return;
                 _plannedTurn = turn;
                 if (d.IsTiebreaker) { await Task.Delay(1500); Shot("tiebreaker-hand"); }
+                else if (d.Turn == 1)
+                {
+                    await PlayDuelCardsAsync(player, d);
+                    var opp = DuelBridge.Opponent;
+                    MatchFlow.Log($"test: duel turn 1: my HP {player.Creature.CurrentHp}/{player.Creature.MaxHp}, Strength {player.Creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>()}, opponent HP {opp?.CurrentHp}/{opp?.MaxHp}");
+                }
                 await PlayTurnAsync(player, attack: Mode == "win" || (Mode == "draw" && d.IsTiebreaker));
                 return;
             }
@@ -119,10 +169,18 @@ internal static class MatchAutoplay
             }
             if (!CanPlay(player)) return;
             var fight = CombatManager.Instance.DebugOnlyGetState()!;
+            // With STS2PVP_RUNHP (a hurt run): what this normal fight starts with, once per fight (Red Skull must work here, after a duel too).
+            if (!ReferenceEquals(fight, _fightLogged) && System.Environment.GetEnvironmentVariable("STS2PVP_RUNHP") != null)
+            {
+                _fightLogged = fight;
+                MatchFlow.Log($"test: fight: my HP {player.Creature.CurrentHp}/{player.Creature.MaxHp}, Strength {player.Creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>()}");
+            }
             if (Mode == "die") player.Creature.SetCurrentHpInternal(1);
             else
             {
-                player.Creature.SetCurrentHpInternal(player.Creature.MaxHp);
+                // STS2PVP_RUNHP=n: stay hurt (n HP) through the run, so the duel opens with a hurt run and must still show full HP.
+                int runHp = int.TryParse(System.Environment.GetEnvironmentVariable("STS2PVP_RUNHP"), out var rh) && rh > 0 ? Math.Min(rh, player.Creature.MaxHp) : player.Creature.MaxHp;
+                player.Creature.SetCurrentHpInternal(runHp);
                 BossSkip.Weaken(fight);
             }
             await PlayTurnAsync(player, attack: Mode != "die");
