@@ -62,6 +62,17 @@ public sealed class NetDuelSession : IAdapterSession
     public int Turn => State.Turn;
     public DuelState State => _tiebreak ?? _duel.State;
     public DuelOutcome Outcome => TiebreakerPending ? DuelOutcome.Ongoing : State.Outcome;
+    /// <summary>The result as far as this side can already work it out: <see cref="Outcome"/>, or the death that the next turn
+    /// start is sure to bring (Poison) while the turn just resolved is still on screen. <see cref="DuelOutcome.Ongoing"/> otherwise.</summary>
+    public DuelOutcome DecidedOutcome
+    {
+        get
+        {
+            if (Outcome != DuelOutcome.Ongoing || Phase != AdapterPhase.TurnResolved || TiebreakerPending || IsTiebreaker) return Outcome;
+            var next = new Duel(_duel.State.Clone(), _duel.Rules).BeginTurn().Outcome;
+            return next == DuelOutcome.Draw && _tiebreakOnDraw ? DuelOutcome.Ongoing : next;
+        }
+    }
     public TurnResult? LastResult { get; private set; }
     public IReadOnlyList<Play>? OpponentLastPlayed { get; private set; }
     public TurnResult? LastTurnStart { get; private set; }

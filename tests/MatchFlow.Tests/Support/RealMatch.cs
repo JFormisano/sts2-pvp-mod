@@ -25,7 +25,7 @@ public sealed class RealPair : IMatchPair
     /// <summary>Pass both transports to run over something other than the in-memory link.</summary>
     public RealPair(string seed, ITransport? host = null, ITransport? client = null, DuelRules? clientRules = null)
     {
-        _socket = host != null;
+        _socket = host is TcpTransport;
         if (host == null || client == null) (host, client) = LoopbackTransport.CreatePair();
         (_hostLink, _clientLink) = (host, client);
         SessionOptions Options(string s) => new() { GameVersion = "1", ModVersion = "1", Seed = s, Clock = _clock };
