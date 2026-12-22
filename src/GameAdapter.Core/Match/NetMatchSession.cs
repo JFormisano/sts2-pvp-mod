@@ -79,6 +79,7 @@ public sealed class NetMatchSession : IMatchSession
 
     public void FloorEntered(int act, int floor)
     {
+        NoticeClosedLink();
         if (Decided) return; // the run may carry on after the match is decided
         Require(MatchPhase.InRun);
         Advance(new RunProgress(act, floor), cleared: false);
@@ -88,6 +89,7 @@ public sealed class NetMatchSession : IMatchSession
 
     public void BossDefeated(int act, int floor, DuelLoadout loadout, int runHp)
     {
+        NoticeClosedLink();
         if (Decided) return;
         Require(MatchPhase.InRun);
         if (act != _nextDuelAct || act > FinalAct) throw new ArgumentException($"Expected the boss of act {_nextDuelAct}.", nameof(act));
@@ -103,6 +105,7 @@ public sealed class NetMatchSession : IMatchSession
             if (_net.IsLinkOpen && Passed(OpponentSpot, _spot, _clearedSpot))
             {
                 _net.FinishAct(act, floor, encoded);
+                SetPhase(MatchPhase.WaitingAtBoss); // the game holds here until the opponent confirms
                 CheckDeathRule();
             }
             else
@@ -119,6 +122,7 @@ public sealed class NetMatchSession : IMatchSession
 
     public void PlayerDied(int act, int floor)
     {
+        NoticeClosedLink();
         if (Decided) return;
         Require(MatchPhase.InRun);
         Advance(new RunProgress(act, floor), cleared: false);
@@ -126,6 +130,12 @@ public sealed class NetMatchSession : IMatchSession
         _net.ReportDeath(act, floor);
         SetPhase(MatchPhase.Spectating);
         if (_net.IsLinkOpen) CheckDeathRule(); // else Tick reports the lost link
+    }
+
+    /// <summary>A link that closed since the last <see cref="Tick"/> is settled first: a move the opponent can no longer hear of must not decide anything.</summary>
+    private void NoticeClosedLink()
+    {
+        if (!_net.IsLinkOpen) _net.Pump();
     }
 
     public void StartDuel()
