@@ -4,8 +4,8 @@ using Sts2Pvp.NetLink.Transport;
 namespace MatchFlow.Tests.Unit;
 
 /// <summary>
-/// Limits with no server, when something happens while the deciding message is in flight. A broken link leaves one side
-/// with the result and the other with none, never two winners.
+/// The deciding moment. A side that has worked out the result keeps it through a later cut or quit. With no server one
+/// limit is left: if the link breaks while the last message one side needs is still in flight, that side has no result.
 /// </summary>
 public class LinkBreakLimitTests
 {
@@ -25,9 +25,9 @@ public class LinkBreakLimitTests
         public void Dispose() => inner.Dispose();
     }
 
-    /// <summary>A quit cannot take back what the opponent already decided from a message still on its way.</summary>
+    /// <summary>The host has lost and knows it. The client quits before hearing of the death, so it takes the loss.</summary>
     [Fact]
-    public void QuittingWhileTheDecidingMessageIsInFlightLeavesEachSideWithALoss()
+    public void QuittingWhileTheDecidingMessageIsInFlightIsALossForTheQuitterOnly()
     {
         var m = new RealPair("S");
         m.Host.Die(1, 5);                 // not delivered to the client yet
@@ -36,8 +36,7 @@ public class LinkBreakLimitTests
         m.Client.Quit();                  // client has not ticked since the death was sent
         m.Pump();
 
-        Assert.Equal(MatchResult.ClientWins, m.Host.Result);
-        Assert.Equal(MatchResult.HostWins, m.Client.Result);
+        m.AssertResult(MatchResult.HostWins, EndReason.Forfeit);
     }
 
     [Theory]
@@ -45,7 +44,7 @@ public class LinkBreakLimitTests
     [InlineData(Seat.Host, Seat.Client)]
     [InlineData(Seat.Client, Seat.Host)]
     [InlineData(Seat.Client, Seat.Client)]
-    public void LosingTheDecidingMessageLeavesOneSideWithNoResult(Seat messageLostFrom, Seat duelWinner)
+    public void LosingEverythingAfterTheRevealsLeavesBothWithTheResult(Seat messageLostFrom, Seat duelWinner)
     {
         var (a, b) = LoopbackTransport.CreatePair();
         var links = new[] { new DiesOnResult(a), new DiesOnResult(b) };
@@ -56,8 +55,7 @@ public class LinkBreakLimitTests
         m.Decide(duelWinner);
         m.Advance(TimeSpan.FromSeconds(30));
 
-        // The sender of the lost result still heard the other side, so it has the winner. The other side heard nothing.
-        Assert.Equal(Drive.Wins(duelWinner), m.Peer(messageLostFrom).Result);
-        Assert.Equal(MatchResult.NoResult, m.Peer(messageLostFrom.Other()).Result);
+        // Both had the other's plays, so both knew who won before anything was lost.
+        m.AssertResult(Drive.Wins(duelWinner), EndReason.FinalDuel);
     }
 }

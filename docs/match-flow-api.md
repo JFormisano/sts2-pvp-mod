@@ -47,13 +47,20 @@ Phases: `NotStarted, Lobby, InRun, WaitingAtBoss, DuelStarting, Dueling, DuelFin
 * **Death in the run.** Both dead: further act, then floor, wins; same floor draws. One dead: the survivor wins on reaching a later floor, or on beating the boss on the death floor. Until then the dead player is `Spectating`.
   A survivor who is behind a dead opponent skips the duel for any act the opponent did not get past; no reward.
 * **Quitting.** `Forfeit()`, or disposing the match while it is running, is a loss for the caller and a win for the opponent (`Forfeit`). Before the match starts it is `Abandoned`.
-* **Lost connection.** A link that drops with nobody quitting, including a game that crashed or hung past the 20 s link timeout, is `Abandoned` with reason `ConnectionLost`: no winner on either side. A result already decided never changes.
+* **Lost connection.** A link that drops with nobody quitting, including a game that crashed or hung past the 20 s link timeout, is `Abandoned` with reason `ConnectionLost`: no winner on either side, unless a side had already worked out the result (below).
 * **Error.** `Abort(detail)` is no winner on both sides: `Error` for the caller, `ConnectionLost` for the opponent. Use it for exceptions, never `Forfeit()`.
 * **Desync.** `Abandoned`, no winner, on both sides.
+* **The deciding moment.** Once a side has everything it needs to work out the result (both players' plays for the last duel turn, including a Poison death at the next turn start; or the run positions for the death rule), it tells the opponent and waits for the opponent to say the same before ending, one round trip. While waiting:
+  * the link drops, or the opponent's game hangs or crashes: the result stands;
+  * this side quits or breaks: the result stands, and the opponent is told before the goodbye;
+  * the opponent quits without having it: they take the loss;
+  * the games turn out to disagree: no result.
+  The run hooks do nothing while waiting.
 
 ## Limits
 
-* There is no server. If the link breaks while the deciding message is still in flight, one side can have the result while the other has `ConnectionLost`.
+* There is no server. If the link breaks while the last message one side needs (the opponent's plays, or the message that settles the death rule) is still in flight, that side has `ConnectionLost` and the other has the result. No protocol can remove this window; it lasts one message.
+* For the same reason, if a quit and a link break happen together, the quitter's loss may not reach the other side.
 * `Tick()` must be called every frame, including on loading screens: 20 s of silence counts as a lost connection.
 * `OpponentUnresponsive` does not forfeit anyone (slow animations on their side could trigger it).
 
@@ -63,3 +70,4 @@ Phases: `NotStarted, Lobby, InRun, WaitingAtBoss, DuelStarting, Dueling, DuelFin
 * `NetDuelSession`: optional `tiebreakOnDraw`; reveals from other acts are ignored (before, the act 1 session threw when act 2 was revealed); `Detach()` unsubscribes a finished duel.
 * NetLink: a turn's state hashes are compared even if a side has already started the next turn (before, such a desync went unnoticed).
 * NetLink: `Leave(reason)`, `IsLinkOpen`, and a duel result only counts if it could still be sent.
+* NetLink (protocol 2): `ReportDecided()` / `OpponentDecided` (message `decided`) and `OpponentReportedResult`.
