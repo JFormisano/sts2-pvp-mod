@@ -85,7 +85,7 @@ public static class DuelBridge
     internal static void ResetForNewDuel()
     {
         Open.Clear(); Started.Clear(); Pending.Clear(); KillRewards.Clear();
-        _endIssuedTurn = 0; _lateGameTurn = 0; _takenBackTurn = 0; TurnStartChoices.Take(); ReadyTurn = 0; LostHpLastTurn = false; OrbsToPublish = false;
+        _endIssuedTurn = 0; _lateGameTurn = 0; _takenBackTurn = 0; TurnStartChoices.Reset(); ReadyTurn = 0; LostHpLastTurn = false; OrbsToPublish = false;
         _losses = new HpLossTracker();
         OrbDisplay.Reset();
         OpponentLook.Reset();
@@ -306,7 +306,7 @@ public static class DuelBridge
         if (s.Phase == AdapterPhase.TurnResolved)
         {
             if (!await ContinueAsync(s)) return;
-            s.Charge(TurnStartChoices.Take()); // planning has only just opened
+            s.Charge(TurnStartChoices.Take(Local!.Player!.PlayerCombatState!.TurnNumber)); // planning has only just opened
         }
         if (s.Phase == AdapterPhase.Handoff && Bot != null) s.ConfirmHandoff(); // bot duel: no cover screen needed
         while (s.Phase == AdapterPhase.NotStarted || s.Phase == AdapterPhase.WaitingForOpponent)

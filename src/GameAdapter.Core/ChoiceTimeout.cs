@@ -17,13 +17,19 @@ public sealed class TurnStartClock
         return ChoiceTimeout.Due(Limit - _spent);
     }
 
-    /// <summary>What to charge the planning timer as it opens; leaves at least <see cref="ChoiceTimeout.Lead"/> on it.</summary>
-    public TimeSpan Take()
+    /// <summary>
+    /// What to charge the planning timer as it opens for game turn <paramref name="turn"/>; leaves at least
+    /// <see cref="ChoiceTimeout.Lead"/> on it. Time from any other turn is dropped. Turn 1 never takes it: the duel's
+    /// timer is already running during its turn start.
+    /// </summary>
+    public TimeSpan Take(int turn)
     {
-        var spent = _spent < Limit - ChoiceTimeout.Lead ? _spent : Limit - ChoiceTimeout.Lead;
-        _spent = TimeSpan.Zero;
+        var spent = turn != _turn ? TimeSpan.Zero : _spent < Limit - ChoiceTimeout.Lead ? _spent : Limit - ChoiceTimeout.Lead;
+        Reset();
         return spent;
     }
+
+    public void Reset() { _turn = 0; _spent = TimeSpan.Zero; }
 
     private static TimeSpan Limit => TimeSpan.FromSeconds(DuelCore.DuelRules.TurnTimerSeconds);
 }

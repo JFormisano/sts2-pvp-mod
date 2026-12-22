@@ -40,8 +40,8 @@ public class ChoiceTimeoutTests
         clock.Spend(2, Seconds(100));
         Assert.True(clock.Spend(2, Seconds(20)));
         Assert.False(clock.Spend(3, Seconds(20)));
-        Assert.Equal(Seconds(20), clock.Take());
-        Assert.Equal(TimeSpan.Zero, clock.Take());
+        Assert.Equal(Seconds(20), clock.Take(3));
+        Assert.Equal(TimeSpan.Zero, clock.Take(3));
     }
 
     [Fact]
@@ -49,7 +49,15 @@ public class ChoiceTimeoutTests
     {
         var clock = new TurnStartClock();
         clock.Spend(2, Seconds(300));
-        Assert.Equal(Seconds(115), clock.Take());
+        Assert.Equal(Seconds(115), clock.Take(2));
+    }
+
+    [Fact]
+    public void Time_from_a_turn_one_choice_is_not_charged_to_turn_two()
+    {
+        var clock = new TurnStartClock();
+        clock.Spend(1, Seconds(100));
+        Assert.Equal(TimeSpan.Zero, clock.Take(2));
     }
 
     [Fact]
