@@ -82,6 +82,9 @@ Nothing in the catalog is NotBuilt.
 ### Calculated amounts
 Time's Up, No Escape, Bully, Rend, Mirage, Mimic, Sacrifice, Protector and Unleash read the board. The duel works them out itself (`Formulas.Fix`) when the card is played: the start of the turn plus your own earlier plays, never the opponent's hidden ones. The game layer passes the card's base and per-stack values (upgrades included; variable names unverified). Stack and Squeeze read your own discard pile and deck, so the game's number stands. Mimic copies your own block, since a duel has no ally.
 
+### Amounts from damage dealt
+Blight Strike (Doom) and Fisticuffs (block) give something equal to the damage their attack dealt. The game records that follow-up with amount 0, because the attack is only recorded, so `CommandMapper` drops it and marks the damage (`DamageRider`); the duel pays it at resolution. It is counted as the base game counts it: what block, Osty and HP took. Fisticuffs adds overkill and Blight Strike doesn't, so damage spilling over from a dying Osty counts twice for Fisticuffs. Fisticuffs' block has to be there before either chain, so a dry run of the turn measures it first; it then counts as normal card block (Dexterity, Frail).
+
 ### Recording in the game
 - Recording is a stack, so a card that plays another card keeps both; plays join in the order they started.
 - Relics the engine models (`RelicTriggers`) are not recorded from the game. The one that fires inside a potion use, Belt Buckle, is replaced there by the duel's own one-turn `BeltBuckle` power, so drinking your last potion counts for block you play afterwards. It gives its 2 Dexterity at most once a turn.

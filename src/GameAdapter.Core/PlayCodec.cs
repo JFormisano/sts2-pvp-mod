@@ -30,7 +30,8 @@ public static class PlayCodec
     {
         NowEffect n => new E("now", (int)n.Kind, n.Amount),
         GainBlock g => new E("block", g.Amount, P: g.Unpowered),
-        Damage d => new E("dmg", d.Base, d.Hits, (int)d.Target, (int)d.Source, d.StrengthMultiplier, null, d.Unblockable, d.Unpowered),
+        Damage d => new E("dmg", d.Base, d.Hits, (int)d.Target, (int)d.Source, d.StrengthMultiplier,
+            d.Then == DamageRider.None ? null : d.Then.ToString(), d.Unblockable, d.Unpowered),
         ApplyPower p => new E("pow", p.Amount, (int)p.Target, S: p.Power),
         LoseHp l => new E("lose", l.Amount),
         Heal h => new E("heal", h.Amount),
@@ -47,7 +48,8 @@ public static class PlayCodec
     {
         "now" => new NowEffect((NowKind)e.A, e.B),
         "block" => new GainBlock(e.A, e.P),
-        "dmg" => new Damage(e.A, e.B, (DamageTarget)e.C, e.U, (DamageSource)e.D, e.M, e.P),
+        "dmg" => new Damage(e.A, e.B, (DamageTarget)e.C, e.U, (DamageSource)e.D, e.M, e.P,
+            e.S == null ? DamageRider.None : Enum.Parse<DamageRider>(e.S)),
         "pow" => new ApplyPower((PowerTarget)e.B, e.S ?? "", e.A),
         "lose" => new LoseHp(e.A),
         "heal" => new Heal(e.A),
