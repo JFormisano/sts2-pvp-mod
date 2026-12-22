@@ -28,6 +28,8 @@ public sealed record AutoplayScenario(string Name, string Description, int Hp, s
     public string? OpponentCharacter { get; init; }
     /// <summary>Scripted cards that take an enemy target are aimed at the opponent's Osty.</summary>
     public bool AimAtOsty { get; init; }
+    /// <summary>The bot duel's opponent also summons a 5 HP Osty on this turn.</summary>
+    public int BotSummonsOnTurn { get; init; }
 }
 
 public sealed record AutoVerdict(bool Pass, string Reason);
@@ -89,6 +91,16 @@ public static class AutoplayScripts
         {
             OpponentCharacter = "NECROBINDER", AimAtOsty = true, Verify = AutoplayChecks.AimOsty,
             Script = new[] { All_("STRIKE_IRONCLAD STRIKE_IRONCLAD") },
+        },
+        new AutoplayScenario("ostycycle", "The opponent's Osty is killed, summoned again and killed again, each time while the turn resolves", 200, Array.Empty<string>(), null)
+        {
+            OpponentCharacter = "NECROBINDER", AimAtOsty = true, BotSummonsOnTurn = 2, Verify = AutoplayChecks.OstyCycle,
+            Script = new[] { All_("STRIKE_IRONCLAD STRIKE_IRONCLAD STRIKE_IRONCLAD"), ScriptTurn.Pass, All_("STRIKE_IRONCLAD STRIKE_IRONCLAD"), ScriptTurn.Pass },
+        },
+        new AutoplayScenario("ostydebuffs", "Random and all-enemy cards against an opponent with Osty: every debuff and hit goes to the player", 200, Array.Empty<string>(), null)
+        {
+            OpponentCharacter = "NECROBINDER", Verify = AutoplayChecks.OstyDebuffs,
+            Script = new[] { All_("BOUNCING_FLASK THUNDERCLAP SWORD_BOOMERANG") },
         },
     };
 

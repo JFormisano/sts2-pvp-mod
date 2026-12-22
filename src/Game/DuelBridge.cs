@@ -379,6 +379,7 @@ public sealed class BotOpponent
         if (s.Phase == AdapterPhase.Handoff) s.ConfirmHandoff();
         if (s.Phase != AdapterPhase.Planning) return;
         s.AddPlay(Cards.Strike()); s.AddPlay(Cards.Defend());
+        if (Autoplay.Scenario is { } scenario && scenario.BotSummonsOnTurn == s.Turn) s.AddPlay(new Play("Bodyguard", new SummonOsty(5)));
         s.EndPlanning();
     }
 }

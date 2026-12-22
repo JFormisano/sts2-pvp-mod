@@ -61,7 +61,11 @@ internal static class OpponentLook
             osty.SetCurrentHpInternal(opponent.OstyHp!.Value);
             if (NCombatRoom.Instance?.GetCreatureNode(osty) is { } node && node.IsNodeReady()) Place(node, opponent.OstyMaxHp);
         }
-        catch (Exception e) { ModEntry.Log.Error("[duel] opponent Osty display: " + e); }
+        catch (Exception e)
+        {
+            ModEntry.Log.Error("[duel] opponent Osty display: " + e);
+            if (Autoplay.Enabled) Autoplay.NoteFault("opponent Osty display: " + e.Message);
+        }
     }
 
     public static void Reset() => Osty = null;

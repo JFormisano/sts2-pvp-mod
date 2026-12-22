@@ -64,6 +64,7 @@ public static partial class Autoplay
         }
         if (turn.Play.Length > 0) await PlayerCmd.GainEnergy(20, me);
         await Task.Delay(1000);
+        record.OstyShown = OpponentLook.Osty != null;
         Log($"turn {s.Turn} script: {(turn.Play.Length == 0 ? "end turn" : string.Join(", ", turn.Play))}; hand {string.Join(", ", me.PlayerCombatState!.Hand.Cards.Select(c => c.Id.Entry))}");
         foreach (var id in turn.Play)
         {
