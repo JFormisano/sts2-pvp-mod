@@ -48,7 +48,9 @@ internal static class Codec
     public static byte[] Encode(Msg m) => JsonSerializer.SerializeToUtf8Bytes(m, Opts);
     public static Msg? Decode(byte[] b)
     {
-        try { return JsonSerializer.Deserialize<Msg>(b, Opts); } catch (JsonException) { return null; }
+        // NotSupportedException: valid JSON with no "t" to say which message it is.
+        try { return JsonSerializer.Deserialize<Msg>(b, Opts); }
+        catch (Exception e) when (e is JsonException or NotSupportedException) { return null; }
     }
     public static string EncodePlays(IReadOnlyList<PlayItem> plays) => JsonSerializer.Serialize(plays, Opts);
     public static List<PlayItem>? DecodePlays(string json)
