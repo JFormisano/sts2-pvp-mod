@@ -49,6 +49,18 @@ internal static class OpponentLook
                 body.Scale = new Vector2(-Mathf.Abs(body.Scale.X), body.Scale.Y);
     }
 
+    /// <summary>
+    /// Stands the opponent on the local player's floor line, keeping its distance to the side. The game puts it wherever the fight's
+    /// first enemy stood, which is higher in some fights. Health bar, icons and hitbox are children of the node, so they follow,
+    /// and <see cref="Place"/> measures Osty from here.
+    /// </summary>
+    public static void StandLevel(NCreature opponent, NCreature local)
+    {
+        float before = opponent.GlobalPosition.Y;
+        opponent.GlobalPosition = new Vector2(opponent.GlobalPosition.X, local.GlobalPosition.Y);
+        DuelBridge.Log($"opponent stood level with the player: y {before:0} -> {opponent.GlobalPosition.Y:0}");
+    }
+
     /// <summary>Adds, updates or removes the opponent's Osty to match <paramref name="opponent"/>.</summary>
     public static void ShowOsty(Fighter opponent)
     {

@@ -1,7 +1,6 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.ControllerInput;
-using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
@@ -28,7 +27,7 @@ internal static class MatchUi
     private static Attempt? _attempt;
 
     /// <summary>The connection being made: what the lobby and the error popups say about it, and how to try again.</summary>
-    private sealed record Attempt(bool Host, string? Address, string? Friend, CharacterModel Character, Action Again);
+    private sealed record Attempt(bool Host, string? Address, string? Friend, Action Again);
 
     private static CanvasLayer Layer()
     {
@@ -71,17 +70,17 @@ internal static class MatchUi
         if (!join && setting != "host") { MatchFlow.Log($"STS2PVP_MATCH={setting} not understood: use host or join:<ip>"); return; }
         var wanted = System.Environment.GetEnvironmentVariable("STS2PVP_CHARACTER");
         var characters = PortraitRow.Characters;
-        var character = characters.FirstOrDefault(c => string.Equals(c.Id.Entry, wanted, StringComparison.OrdinalIgnoreCase)) ?? characters[0];
-        _ = ConnectSoonAsync(join ? setting[5..] : null, character, System.Environment.GetEnvironmentVariable("STS2PVP_SEED"), autoReady: true);
+        PortraitRow.Picked = PortraitRow.ById(wanted);
+        _ = ConnectSoonAsync(join ? setting[5..] : null, System.Environment.GetEnvironmentVariable("STS2PVP_SEED"), autoReady: true);
     }
 
-    private static async Task ConnectSoonAsync(string? address, CharacterModel character, string? seed, bool autoReady)
+    private static async Task ConnectSoonAsync(string? address, string? seed, bool autoReady)
     {
-        try { await OpenPagesAndConnectAsync(address, character, seed, autoReady); }
+        try { await OpenPagesAndConnectAsync(address, seed, autoReady); }
         catch (Exception e) { ModEntry.Log.Error("[match] test start: " + e); }
     }
 
-    private static async Task OpenPagesAndConnectAsync(string? address, CharacterModel character, string? seed, bool autoReady)
+    private static async Task OpenPagesAndConnectAsync(string? address, string? seed, bool autoReady)
     {
         await Task.Delay(4000); // the menu is still fading in
         MatchAutoplay.Shot("menu");
@@ -91,41 +90,43 @@ internal static class MatchUi
         MenuScreens.Show(address == null ? MenuScreens.Page.Host : MenuScreens.Page.Join);
         await Task.Delay(1000);
         MatchAutoplay.Shot("setup");
-        Connect(address, character, seed, autoReady);
+        Connect(address, seed, autoReady);
         await Task.Delay(1500);
         MatchAutoplay.Shot("lobby");
     }
 
     /// <summary>Over IP: null to host, else the host's address.</summary>
-    public static void Connect(string? address, CharacterModel character, string? seed, bool autoReady)
+    public static void Connect(string? address, string? seed, bool autoReady)
     {
         if (MatchFlow.Busy) return;
-        _attempt = new(address == null, address, null, character, () => Connect(address, character, seed, autoReady));
+        _attempt = new(address == null, address, null, () => Connect(address, seed, autoReady));
         if (address == null) ShowLobby(new("Waiting for an opponent", "Your IP: " + string.Join("\nor ", MatchFlow.LocalAddresses()), "Copy IP",
             () => DisplayServer.ClipboardSet(MatchFlow.LocalAddresses().FirstOrDefault() ?? "")), "Waiting for your opponent to join.");
         else ShowJoining(address);
-        _ = MatchFlow.ConnectAsync(address, character, seed, autoReady);
+        _ = MatchFlow.ConnectAsync(address, seed, autoReady);
+        _lobby?.ShowSeed(MatchFlow.HostSeed);
     }
 
-    public static void HostSteam(CharacterModel character, string? seed)
+    public static void HostSteam(string? seed)
     {
         if (MatchFlow.Busy) return;
-        _attempt = new(true, null, null, character, () => HostSteam(character, seed));
+        _attempt = new(true, null, null, () => HostSteam(seed));
         ShowLobby(new("Waiting for a friend", "Invite sent", "Invite", SteamInvites.OpenInviteWindow), "Waiting for your friend to accept.");
-        _ = MatchFlow.ConnectSteamAsync(null, character, seed);
+        _ = MatchFlow.ConnectSteamAsync(null, seed);
+        _lobby?.ShowSeed(MatchFlow.HostSeed);
     }
 
     /// <summary>Over Steam, to a friend we picked from the list or whose invite we accepted.</summary>
-    public static void JoinSteam(string friend, ulong host, CharacterModel character)
+    public static void JoinSteam(string friend, ulong host)
     {
         if (!SteamInvites.CanJoinNow) { CloseModal(); SteamInvites.Offer(host); return; } // a run began under this screen
         if (MatchFlow.Busy) return;
-        _attempt = new(false, null, friend, character, () => JoinSteam(friend, host, character));
+        _attempt = new(false, null, friend, () => JoinSteam(friend, host));
         ShowJoining(friend);
-        _ = MatchFlow.ConnectSteamAsync(host, character);
+        _ = MatchFlow.ConnectSteamAsync(host);
     }
 
-    /// <summary>A friend's invite, waiting for this player to pick a character and join.</summary>
+    /// <summary>A friend's invite, waiting for this player to join.</summary>
     public static void ShowInvite(string friend, ulong host)
     {
         CloseModal();
@@ -135,9 +136,8 @@ internal static class MatchUi
             green: new("Join", () =>
             {
                 LeaveSubmenus(); // the invite may have come up over any screen under the menu
-                JoinSteam(friend, host, PortraitRow.Picked);
+                JoinSteam(friend, host);
             }));
-        MenuScreens.AddPortraits(_popup.Root);
     }
 
     /// <summary>The run starts from the main menu itself, so close whatever screen is open on it.</summary>
@@ -153,10 +153,17 @@ internal static class MatchUi
         CloseModal();
     }
 
+    /// <summary>Back takes Ready back first, and leaves on the next press.</summary>
+    private static void BackFromLobby()
+    {
+        if (MatchFlow.Current is not { Match.LocalReady: true } f) { LeaveLobby(); return; }
+        if (!f.Match.OpponentReady) f.Unready(); // with both ready the run is about to start
+    }
+
     private static void ShowLobby(LobbyScreen.Side waiting, string status)
     {
         CloseModal();
-        _lobby = new LobbyScreen(Layer(), _attempt!.Character, waiting, status, () => MatchFlow.Current?.Ready(), LeaveLobby);
+        _lobby = new LobbyScreen(Layer(), waiting, status, () => MatchFlow.Current?.Ready(), BackFromLobby);
         _layer!.MoveChild(_noticeBack!, -1); // notices stay on top
     }
 
@@ -308,16 +315,18 @@ internal static class MatchUi
     private static void RefreshLobby(MatchFlow f)
     {
         if (f.Match.Phase != MatchPhase.Lobby || _attempt == null) return;
-        bool linked = f.Match.CanReady || f.Readied;
-        if (!linked) return;
+        if (!f.Match.CanReady) return;
         // A guest has been looking at "Joining" until the two games agreed.
         if (_lobby == null) ShowLobby(new("", ""), "");
         var name = f.FriendName ?? "Your opponent";
         var other = f.FriendName ?? "your opponent";
-        var status = f.Readied ? $"Ready. Waiting for {other}."
-            : _attempt.Host ? $"{name} joined. Confirm when you're ready."
-            : $"Connected to {other}. Confirm when you're ready.";
-        _lobby!.Show(status, f.FriendName ?? "Opponent", "", f.Match.CanReady && !f.Readied, f.Readied, f.Match.Seed);
+        bool ready = f.Match.LocalReady;
+        var status = ready && f.Match.OpponentReady ? "Starting the match."
+            : ready ? $"Waiting for {other}. Go back to change your pick."
+            : f.Match.OpponentReady ? $"{name} is ready. Pick a character, then confirm."
+            : _attempt.Host ? $"{name} joined. Pick a character, then confirm."
+            : $"Connected to {other}. Pick a character, then confirm.";
+        _lobby!.Show(status, f.FriendName ?? "Opponent", PortraitRow.ById(f.Match.OpponentCharacter), ready, f.Match.OpponentReady, f.Match.Seed);
     }
 
     private static string Opponent(IMatchSession m)
@@ -335,7 +344,6 @@ internal static class MatchUi
         _popup?.Close();
         if (_lobby != null && GodotObject.IsInstanceValid(_lobby.Root)) _lobby.Root.QueueFree();
         _popup = null; _lobby = null; _liveText = null;
-        MenuScreens.RefreshPortraits(); // the popup or lobby may have changed the pick
         if (GameUi.UsingController) Callable.From(ActiveScreenContext.Instance.FocusOnDefaultControl).CallDeferred();
     }
 

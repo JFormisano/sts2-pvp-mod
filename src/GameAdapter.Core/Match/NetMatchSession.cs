@@ -48,6 +48,10 @@ public sealed class NetMatchSession : IMatchSession
     public OpponentProgress Opponent => _net.Opponent;
     public string? OpponentName => _net.OpponentName;
     public string? OpponentCharacter => _net.OpponentCharacter;
+    public string LocalCharacter => _net.LocalCharacter;
+    public string? DroppedCharacter => _net.DroppedCharacter;
+    public bool LocalReady => _net.LocalReady;
+    public bool OpponentReady => _net.OpponentReady;
     public NetDuelSession? Duel { get; private set; }
     public DuelReport? LastDuel { get; private set; }
     public MatchResult? Result { get; private set; }
@@ -70,11 +74,22 @@ public sealed class NetMatchSession : IMatchSession
         _net.Start();
     }
 
+    public void PickCharacter(string character)
+    {
+        if (Phase is MatchPhase.NotStarted or MatchPhase.Lobby) _net.SetCharacter(character);
+    }
+
     public void Ready()
     {
         if (Phase == MatchPhase.Over) return;
         Require(MatchPhase.Lobby);
         _net.SetReady();
+    }
+
+    public void Unready()
+    {
+        // The start may have crossed the player's press.
+        if (Phase == MatchPhase.Lobby && _net.HandshakeComplete && !_net.OpponentReady) _net.SetReady(false);
     }
 
     public void FloorEntered(int act, int floor)

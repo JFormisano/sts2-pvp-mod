@@ -92,7 +92,7 @@ internal static class FriendList
         name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         GameUi.Place(row, name, 96, 8, 480, 40);
         GameUi.Place(row, GameUi.Text("Waiting for an opponent", GameUi.SmallSize, color: GameUi.Quiet, centered: false), 96, 46, 480, 30);
-        var join = GameUi.TealButton("Join", () => MatchUi.JoinSteam(friend.Name, friend.Id, PortraitRow.Picked));
+        var join = GameUi.TealButton("Join", () => MatchUi.JoinSteam(friend.Name, friend.Id));
         join.SetMeta("friend", friend.Id);
         GameUi.Place(row, join, 600, 14, 240, 60);
         return join;

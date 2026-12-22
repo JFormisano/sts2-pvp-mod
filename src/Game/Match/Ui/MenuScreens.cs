@@ -18,7 +18,6 @@ internal static class MenuScreens
     public enum Page { Pvp, Host, Join }
 
     private static readonly Dictionary<Page, NMultiplayerSubmenu> Pages = new();
-    private const string ContentNode = "PvpContent";
     public const string OursMeta = "pvp", FocusMeta = "pvpFocus";
     private static string _address = "127.0.0.1", _seed = "";
 
@@ -67,46 +66,18 @@ internal static class MenuScreens
         {
             screen.GetNode<Control>("ButtonContainer").Visible = false;
             var content = GameUi.Full();
-            content.Name = ContentNode;
             screen.AddChild(content);
             screen.MoveChild(content, screen.GetNode("BackButton").GetIndex());
             var first = page == Page.Host ? FillHost(content) : FillJoin(content);
             screen.SetMeta(FocusMeta, first);
-            screen.VisibilityChanged += () =>
-            {
-                ShowPortraits(screen, content);
-                FocusForController(screen, first);
-            };
+            screen.VisibilityChanged += () => FocusForController(screen, first);
         }
         return screen;
-    }
-
-    /// <summary>A screen that stays up while a popup changes the pick gets no other news of it.</summary>
-    public static void RefreshPortraits()
-    {
-        foreach (var (page, screen) in Pages)
-            if (page != Page.Pvp && GodotObject.IsInstanceValid(screen) && screen.Visible)
-                ShowPortraits(screen, screen.GetNode<Control>(ContentNode));
-    }
-
-    /// <summary>A fresh row each time, so it shows a pick made on another screen.</summary>
-    private static void ShowPortraits(Control screen, Control content)
-    {
-        foreach (var old in content.GetChildren().OfType<Control>().Where(c => c.HasMeta("portraits"))) old.QueueFree();
-        if (screen.Visible) AddPortraits(content);
     }
 
     private static void FocusForController(Control screen, Control first)
     {
         if (screen.Visible && GameUi.UsingController) Callable.From(first.GrabFocus).CallDeferred();
-    }
-
-    public static void AddPortraits(Control parent)
-    {
-        var holder = GameUi.Full();
-        holder.SetMeta("portraits", true);
-        parent.AddChild(holder);
-        _ = new PortraitRow(holder);
     }
 
     private static void FillPvp(NMultiplayerSubmenu screen)
@@ -148,20 +119,20 @@ internal static class MenuScreens
 
     private static Control FillHost(Control content)
     {
-        GameUi.OnScreen(content, GameUi.Stone(), 440, 140, 1040, 700);
+        GameUi.OnScreen(content, GameUi.Stone(), 440, 140, 1040, 800);
         GameUi.OnScreen(content, GameUi.Text("Host a match", GameUi.TitleSize, bold: true, color: GameUi.Gold), 560, 182, 800, 46);
         Button? invite = null;
         if (SteamInvites.Available)
         {
             GameUi.OnScreen(content, GameUi.Text("Play with a Steam friend", GameUi.ButtonSize, bold: true), 560, 262, 800, 40);
             GameUi.OnScreen(content, GameUi.Text("Steam opens its invite window. You wait in the lobby."), 560, 308, 800, 34);
-            invite = GameUi.TealButton("Invite a Steam friend", () => MatchUi.HostSteam(PortraitRow.Picked, _seed));
+            invite = GameUi.TealButton("Invite a Steam friend", () => MatchUi.HostSteam(_seed));
             GameUi.OnScreen(content, invite, 740, 375, 440, 80);
             GameUi.OnScreen(content, Divider(), 520, 515, 880, 3);
         }
         GameUi.OnScreen(content, GameUi.Text("Host by IP", GameUi.ButtonSize, bold: true, centered: false), 540, 556, 560, 40);
         GameUi.OnScreen(content, GameUi.Text("For the same network, or two copies on one PC.", GameUi.SmallSize, centered: false), 540, 598, 560, 30);
-        var host = GameUi.TealButton("Host by IP", () => MatchUi.Connect(null, PortraitRow.Picked, _seed, false));
+        var host = GameUi.TealButton("Host by IP", () => MatchUi.Connect(null, _seed, false));
         GameUi.OnScreen(content, host, 1140, 564, 240, 60);
         GameUi.OnScreen(content, Divider(), 520, 690, 880, 3);
         GameUi.OnScreen(content, GameUi.Text("Seed (optional)", GameUi.ButtonSize, bold: true, centered: false), 540, 747, 400, 40);
@@ -171,13 +142,13 @@ internal static class MenuScreens
 
     private static Control FillJoin(Control content)
     {
-        GameUi.OnScreen(content, GameUi.Stone(), 440, 140, 1040, 700);
+        GameUi.OnScreen(content, GameUi.Stone(), 440, 140, 1040, 800);
         GameUi.OnScreen(content, GameUi.Text("Join a match", GameUi.TitleSize, bold: true, color: GameUi.Gold), 560, 182, 800, 46);
         GameUi.OnScreen(content, Divider(), 520, 690, 880, 3);
         GameUi.OnScreen(content, GameUi.Text("Host's IP", GameUi.ButtonSize, bold: true, centered: false), 540, 769, 190, 40);
         var address = GameUi.Field(_address, "host's IP address", t => _address = t);
         GameUi.OnScreen(content, address, 740, 758, 360, 60);
-        var join = GameUi.TealButton("Join by IP", () => MatchUi.Connect(_address.Trim(), PortraitRow.Picked, null, false));
+        var join = GameUi.TealButton("Join by IP", () => MatchUi.Connect(_address.Trim(), null, false));
         GameUi.OnScreen(content, join, 1140, 758, 240, 60);
         if (SteamInvites.Available) FriendList.Add(content, join);
         return join;

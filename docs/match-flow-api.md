@@ -12,7 +12,9 @@ match.Start();          // then call match.Tick() every frame
 
 | Game moment | Call | Valid in phase |
 |---|---|---|
+| Player picks a character in the lobby | `PickCharacter(id)` (ignored while ready) | `Lobby` |
 | Player presses ready (`CanReady`) | `Ready()` | `Lobby` |
+| Player takes ready back | `Unready()` (ignored once the other is ready) | `Lobby` |
 | Entered a floor | `FloorEntered(act, floor)` | `InRun` |
 | Beat the act's last boss **and took its rewards** | `BossDefeated(act, floor, new DuelLoadout(maxHp, ostyHp), runHp)` | `InRun` |
 | Died in the run | `PlayerDied(act, floor)` | `InRun` |
