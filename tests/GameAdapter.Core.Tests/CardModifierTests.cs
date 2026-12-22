@@ -168,15 +168,13 @@ public class CardModifierTests
             string.Concat(name.Select((c, i) => i > 0 && char.IsUpper(c) ? "_" + c : c.ToString())).ToUpperInvariant())));
 
     [Fact]
-    public void Ambergris_gives_one_turn_alone_after_the_next_turn_and_the_opponent_keeps_block()
+    public void Ambergris_gives_one_turn_alone_right_away_and_the_opponent_keeps_block()
     {
         var d = New();
         var drink = Card(PlayTraits.Potion, Self(Powers.ExtraTurnLater, 1));
         var strike = Card(PlayTraits.None, new Damage(6));
         var defend = Card(PlayTraits.Defend, new GainBlock(5));
-        d.ResolveTurn(P(drink), None);
-        Assert.False(d.State.ExtraNext(0));
-        d.BeginTurn(); d.ResolveTurn(None, P(defend));
+        d.ResolveTurn(P(drink), P(defend));
         Assert.True(d.State.ExtraNext(0));
         d.BeginTurn();
         Assert.True(d.State.IsExtraTurn); Assert.False(d.State.Takes(1));
@@ -185,7 +183,7 @@ public class CardModifierTests
         Assert.Equal(79, d.State[1].Hp); Assert.Equal(80, d.State[0].Hp);
         d.BeginTurn();
         Assert.False(d.State.IsExtraTurn);
-        Assert.Equal(3, d.State.ClockTurn);
+        Assert.Equal(2, d.State.ClockTurn);
     }
 
     [Fact]
@@ -193,7 +191,7 @@ public class CardModifierTests
     {
         var d = New();
         var drink = P(Card(PlayTraits.Potion, Self(Powers.ExtraTurnLater, 1)));
-        d.ResolveTurn(drink, drink); d.BeginTurn(); d.ResolveTurn(None, None); d.BeginTurn();
+        d.ResolveTurn(drink, drink); d.BeginTurn();
         Assert.True(d.State.Takes(0) && d.State.Takes(1) && d.State.IsExtraTurn);
     }
 
@@ -208,7 +206,6 @@ public class CardModifierTests
         }
         s.Start();
         Round(Card(PlayTraits.Potion, Self(Powers.ExtraTurnLater, 1)));
-        Round();
         Assert.True(s.State.IsExtraTurn); Assert.Equal(0, s.ActivePlayer);
         s.EndPlanning();
         Assert.Equal(AdapterPhase.TurnResolved, s.Phase);
@@ -248,5 +245,39 @@ public class CardModifierTests
         var d = new Duel(self, new Fighter(80)); d.BeginTurn();
         d.ResolveTurn(P(Formulas.Fix(Catalog("SACRIFICE"), self, d.State[1])), None);
         Assert.Equal(30, d.State[0].Block); Assert.False(d.State[0].OstyAlive);
+    }
+
+    [Fact]
+    public void Debuffs_tick_once_across_a_turn_and_its_extra_turn_and_own_turns_count_up()
+    {
+        var d = New();
+        d.State[1].Set(Powers.Vulnerable, 3);
+        d.ResolveTurn(P(Card(PlayTraits.Potion, Self(Powers.ExtraTurnLater, 2))), None);
+        Assert.Equal(3, d.State[1].Vulnerable);   // an extra turn follows: no tick yet
+        d.BeginTurn(); d.ResolveTurn(None, None);   // first of two extra turns: still the same round
+        Assert.Equal(3, d.State[1].Vulnerable);
+        d.BeginTurn(); d.ResolveTurn(None, None);   // the last one ends the round
+        Assert.Equal(2, d.State[1].Vulnerable);
+        Assert.Equal(3, d.State.OwnTurn(0));
+        Assert.Equal(1, d.State.OwnTurn(1));
+    }
+
+    [Theory]
+    [InlineData(80, 50)]
+    [InlineData(60, 40)]
+    public void Ambergris_heals_half_of_max_HP(int max, int hp)
+    {
+        var d = new Duel(new Fighter(max), new Fighter(80)); d.BeginTurn();
+        d.State[0].Hp = 10;
+        d.ResolveTurn(P(CoverageCatalog.Mapped(CoverageCatalog.Find(EntryKind.Potion, "AMBERGRIS")!).Play), None);
+        Assert.Equal(hp, d.State[0].Hp);
+    }
+
+    [Fact]
+    public void Belt_Buckles_loss_from_a_potion_gained_mid_card_is_not_recorded()
+    {
+        var loss = new GameCommand(CommandKind.ApplyPower, -2, Target: CommandTarget.Self, PowerId: "DexterityPower");
+        Assert.Empty(CommandFilters.WithoutBeltBuckleLoss(new[] { loss }, true));
+        Assert.Single(CommandFilters.WithoutBeltBuckleLoss(new[] { loss }, false));
     }
 }

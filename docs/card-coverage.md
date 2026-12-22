@@ -51,16 +51,22 @@ Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or Not
 | Beating Remnant | at most 20 HP lost per duel turn; Doom still kills |
 | Pael's Legion | doubles the next card block, then ready again two turns later |
 | Undying Sigil | as in the base game (Jacob, 2026-12-21): a doomed opponent's powered attacks on you, not on Osty, do half damage, before block; Doom still kills at end of turn. "Doomed" counts the Doom you apply that turn |
-| Ambergris | heal, then after your next turn resolves you play one extra turn alone; the opponent waits and keeps their block (Jacob, 2026-12-21) |
+| Ambergris | heal half your max HP, then right after that turn you play one extra turn alone; the opponent waits and keeps their block (Jacob, 2026-12-21) |
 
 ### Extra turns (Ambergris)
-- Drunk in turn N: turn N+1 is normal, then the drinker plays alone, then normal turns go on.
-- In the extra turn only the drinker's start-of-turn and end-of-turn effects happen (Poison, per-turn powers, every-turn relics, debuff countdown). Sudden death's clock does not move and deals no HP loss.
-- **Both drink in the same turn:** both get the extra turn after the same turn, so it is one extra turn that both play at once (PROPOSED; the base game does not settle it for a duel). Drunk in different turns, each plays their own alone. Two potions give two extra turns in a row.
-- Open: the game's own text says both "after their next turn" (potion) and "after their turn" (power). If the game really grants it right after the current turn, the delay should go.
+- Drunk in turn N: right after it the drinker plays alone, then normal turns go on (base game timing).
+- The extra turn is a normal turn for the drinker: block clears, Poison and per-turn powers happen, turn-start relics fire by their own turn number (which goes up). The opponent keeps their block and does nothing. Sudden death's clock does not move and deals no HP loss.
+- Weak, Vulnerable and Frail don't count down between a turn and the extra turn after it; they tick once, after the last extra turn.
+- **Both drink in the same turn:** one extra turn that both play at once, as in the base game. Drunk in different turns, each plays their own alone. Two potions give two extra turns in a row, and drinking during an extra turn gives another.
 
 ### Still not built
 Orbs and what hangs off them (being built in the game layer on a branch from this one); Vicious (needs the game layer to draw when a card applies Vulnerable).
+
+### Game layer guards
+- Damage from a relic firing on its own is stopped before it reaches the opponent's stand-in.
+- A state sync, and the hooks it wakes, is never recorded into a card being played at the same moment.
+- Lizard Tail is marked used (`WasUsed`) after a duel in which it revived you.
+- Belt Buckle's Dexterity loss from a potion gained mid-card is not recorded. The duel still keeps that turn's +2.
 
 ### Calculated amounts
 Time's Up, No Escape, Bully, Rend, Mirage, Mimic, Sacrifice, Protector and Unleash read the board. The duel works them out itself (`Formulas.Fix`) when the card is played: the start of the turn plus your own earlier plays, never the opponent's hidden ones. The game layer passes the card's base and per-stack values (upgrades included; variable names unverified). Stack and Squeeze read your own discard pile and deck, so the game's number stands. Mimic copies your own block, since a duel has no ally.
@@ -86,7 +92,6 @@ The game keeps the orb queue, slots and Focus. The duel only receives what an or
 Base-game rules applied: Intangible caps all HP loss (also sudden death), Vigor covers every hit of one card, redirected Osty overkill reaches the owner, block is spent before a hit on Osty, sudden death doubles card damage only, area attacks hit the player only, Plating and Metallicize block at the end of your turn.
 Open:
 - `src/Game` changes since a3ddc5a (nested recording, outside-play triggers, calculated-card values, extra-turn loop) are not compiled or played.
-- Lizard Tail: the game side does not yet mark the real relic used after a duel.
 - Not built: orbs (game layer, separate branch), Vicious.
 - Player order must never change a result: anything that hits the attacker back, or grants the attacker something mid-chain, waits until both chains are done.
 - The CardCoverage tests on this branch are main's older copy; the current ones are on claude/m3b-card-tests (one open disagreement: Sacrifice also kills Osty).

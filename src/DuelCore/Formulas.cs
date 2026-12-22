@@ -5,7 +5,7 @@ using System.Linq;
 namespace Sts2Pvp.DuelCore
 {
     /// <summary>What a calculated amount reads off the duel.</summary>
-    public enum FormulaSource { TargetDoom, TargetVulnerable, TargetDebuffs, TargetPoison, OwnCurrentBlock, OstyHp, OstyMaxHp }
+    public enum FormulaSource { TargetDoom, TargetVulnerable, TargetDebuffs, TargetPoison, OwnCurrentBlock, OstyHp, OstyMaxHp, OwnMaxHp }
 
     /// <summary>Base + Per for every <see cref="Step"/> of whatever <see cref="Source"/> counts.</summary>
     public sealed record Formula(FormulaSource Source, int Base, int Per, int Step = 1);
@@ -32,6 +32,7 @@ namespace Sts2Pvp.DuelCore
                 FormulaSource.TargetPoison => target.Poison,
                 FormulaSource.TargetDebuffs => Debuffs.Count(p => target.Get(p) > 0) + (target.Strength < 0 ? 1 : 0),
                 FormulaSource.OwnCurrentBlock => self.Block,
+                FormulaSource.OwnMaxHp => self.MaxHp,
                 FormulaSource.OstyHp => self.OstyAlive ? self.OstyHp!.Value : 0,
                 FormulaSource.OstyMaxHp => self.OstyAlive ? self.OstyMaxHp : 0,
                 _ => 0,
@@ -42,6 +43,7 @@ namespace Sts2Pvp.DuelCore
                 Damage d => d with { Base = n, Formula = null },
                 GainBlock b => b with { Amount = n, Formula = null },
                 ApplyPower p => p with { Amount = n, Formula = null },
+                Heal h => h with { Amount = n, Formula = null },
                 _ => e,
             };
         }

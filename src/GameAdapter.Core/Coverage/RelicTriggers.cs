@@ -78,11 +78,10 @@ public static class RelicTriggers
 
     public static bool Covers(string relicId) => ById.ContainsKey(relicId) || FromGameState.Contains(relicId, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The plays these relics add on the given turn (1-based), in the order the relics are held.</summary>
+    /// <summary>The plays these relics add on the player's own turn number (1-based), in the order the relics are held.</summary>
     /// <param name="counter">The number shown on a relic (Pen Nib attacks, Girya lifts, Ember Tea combats left).</param>
-    /// <param name="extraTurn">In an extra turn only the every-turn relics fire.</param>
     /// <param name="potions">Potions held at the start of the turn.</param>
-    public static IReadOnlyList<Play> For(IEnumerable<string> relicIds, int turn, Func<string, int>? counter = null, int potions = 0, bool extraTurn = false)
+    public static IReadOnlyList<Play> For(IEnumerable<string> relicIds, int turn, Func<string, int>? counter = null, int potions = 0)
     {
         var plays = new List<Play>();
         foreach (var raw in relicIds)
@@ -90,7 +89,7 @@ public static class RelicTriggers
             var id = raw.ToUpperInvariant();
             Effect[]? effects = null;
             bool atEnd = false;
-            if (ById.TryGetValue(id, out var t)) { if (t.OnTurn(extraTurn ? int.MinValue : turn)) effects = t.Effects(turn); atEnd = t.AtTurnEnd; }
+            if (ById.TryGetValue(id, out var t)) { if (t.OnTurn(turn)) effects = t.Effects(turn); atEnd = t.AtTurnEnd; }
             // A counter below zero means the relic is used up.
             else if (id == "LIZARD_TAIL" && turn == 1 && (counter?.Invoke(id) ?? 0) >= 0) effects = new[] { Self(Powers.LizardTail, 1) };
             else if (id == "PEN_NIB" && turn == 1) effects = new[] { Self(Powers.PenNib, 1 + Math.Max(0, counter?.Invoke(id) ?? 0) % 10) };

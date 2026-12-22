@@ -11,6 +11,20 @@ public static class OutsidePlayTriggers
 public static class CommandFilters
 {
     /// <summary>
+    /// Gaining a potion inside a card makes Belt Buckle take its Dexterity back. The duel only ever gives it for one turn at a time,
+    /// so that loss must not be recorded, or it would stay.
+    /// </summary>
+    public static IReadOnlyList<GameCommand> WithoutBeltBuckleLoss(IReadOnlyList<GameCommand> commands, bool holdsBuckle)
+    {
+        if (!holdsBuckle) return commands;
+        var list = commands.ToList();
+        int i = list.FindIndex(c => c.Kind == CommandKind.ApplyPower && c.Target == CommandTarget.Self && c.Amount == -2
+            && c.PowerId != null && c.PowerId.Replace("_", "").StartsWith("Dexterity", StringComparison.OrdinalIgnoreCase));
+        if (i >= 0) list.RemoveAt(i);
+        return list;
+    }
+
+    /// <summary>
     /// Using your last potion makes Belt Buckle give its Dexterity inside that potion's use. The duel adds Belt Buckle itself
     /// (<see cref="Coverage.RelicTriggers"/>), so the recorded copy is dropped.
     /// </summary>
