@@ -88,7 +88,7 @@ public static partial class Autoplay
         Record.Networked = DuelBridge.Bot == null;
         Record.Start = sc.Hp;
         record.Extra = s.State.IsExtraTurn;
-        if (s.Turn == 1)
+        if (s.Turn == 1 && !sc.StartRelics.Contains("BELT_BUCKLE"))
             foreach (var id in sc.StartPotions)
             {
                 var potion = ModelDb.AllPotions.FirstOrDefault(p => p.Id.Entry == id);

@@ -40,7 +40,8 @@ foreach ($s in $Scenarios) {
       if ($r -match 'pass=true') { Write-Output "PASS $s (single): $r" } else { Write-Output "FAIL $s (single): $r"; $failed++ }
     }
   }
-  if (-not $SkipNet) {
+  # ostytank attacks the player while Osty is alive and checks the numbers against the bot; against another copy they do not apply
+  if (-not $SkipNet -and $s -ne 'ostytank') {
     $hostLog = Join-Path $out "$s-host.log"; $joinLog = Join-Path $out "$s-join.log"
     Remove-Item $hostLog, $joinLog -ErrorAction SilentlyContinue
     $env:STS2PVP_LOGFILE = $hostLog; $env:STS2PVP_DUEL = 'host'
