@@ -25,9 +25,9 @@ namespace DuelCore.Tests.Features
         private static string[] featureTags = ((string[])(null));
         
         private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Duel turn resolution order", "  Both players plan at the same time. When both end turn, the turn resolves in a " +
-                "fixed order:\n  1. block, 2. self powers, 3. attack chains (side by side, each in" +
-                " play order),\n  4. death check, 5. end-of-turn effects (Doom) and end-of-turn po" +
-                "wers.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+                "fixed order:\r\n  1. block, 2. self powers, 3. attack chains (side by side, each i" +
+                "n play order),\r\n  4. death check, 5. end-of-turn effects (Doom) and end-of-turn " +
+                "powers.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         

@@ -208,7 +208,7 @@ namespace Sts2Pvp.DuelCore
                 int cardBlocks = 0;
                 foreach (var play in plays[p].Where(x => !x.TurnEnd))
                 {
-                    bool card = !play.TurnStart && !play.Has(PlayTraits.Potion);
+                    bool card = !play.TurnStart && !play.Has(PlayTraits.Potion | PlayTraits.Trigger);
                     var blocks = play.Effects.OfType<GainBlock>().ToList();
                     if (play.Has(PlayTraits.SovereignBlade) && f.Get(Powers.Parry) > 0) blocks.Add(new GainBlock(f.Get(Powers.Parry)));
                     foreach (var gb in blocks)
@@ -303,14 +303,14 @@ namespace Sts2Pvp.DuelCore
             {
                 // Strangle and Oblivion bite on every card played after the one that applied them.
                 var victim = s[1 - p];
-                if (!play.TurnStart && !play.TurnEnd && !play.Has(PlayTraits.Potion))
+                if (!play.TurnStart && !play.TurnEnd && !play.Has(PlayTraits.Potion | PlayTraits.Trigger))
                 {
                     if (victim.Get(Powers.Strangle) > 0) LoseHpNow(s, 1 - p, victim.Get(Powers.Strangle), false, ev);
                     if (victim.Get(Powers.Oblivion) > 0) ApplyPowerTo(victim, 1 - p, Powers.Doom, victim.Get(Powers.Oblivion), ev, Phase.Chain);
                 }
                 // Vigor covers every hit of one card: the next one with a powered attack.
                 bool attack = play.Effects.Any(x => x is Damage { Unpowered: false });
-                bool isCard = !play.TurnStart && !play.TurnEnd && !play.Has(PlayTraits.Potion);
+                bool isCard = !play.TurnStart && !play.TurnEnd && !play.Has(PlayTraits.Potion | PlayTraits.Trigger);
                 int vigor = attack ? s[p].Get(Powers.Vigor) : 0;
                 if (vigor > 0) s[p].Set(Powers.Vigor, 0);
                 double boost = 1;

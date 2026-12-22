@@ -76,12 +76,16 @@ public sealed class NetDuelSession : IAdapterSession
         Phase == AdapterPhase.Planning && viewer == _me ? _plays.ToArray() : Array.Empty<Play>();
 
     private IReadOnlyList<string> _myOrbs = Array.Empty<string>();
-    public IReadOnlyList<string> OpponentOrbs => Phase == AdapterPhase.Planning || Phase == AdapterPhase.WaitingForOpponent ? _net.OpponentOrbsAt(_duel.State.Turn) : Array.Empty<string>();
+    private int _orbsPublishedTurn = -1;
+    // Keyed by the NETWORK turn, which keeps counting through the Act 3 tiebreaker (the duel's own turn number restarts there).
+    public IReadOnlyList<string> OpponentOrbs => Phase == AdapterPhase.Planning || Phase == AdapterPhase.WaitingForOpponent ? _net.OpponentOrbsAt(_net.CurrentTurn) : Array.Empty<string>();
+    /// <summary>Publishes the start-of-turn snapshot once per turn; a second call in the same turn is ignored so mid-turn orbs never leak.</summary>
     public void PublishOrbs(int player, IReadOnlyList<string> orbs)
     {
-        if (player != _me) return;
+        if (player != _me || _orbsPublishedTurn == _net.CurrentTurn) return;
+        _orbsPublishedTurn = _net.CurrentTurn;
         _myOrbs = orbs.ToArray();
-        _net.SendOrbs(_duel.State.Turn, _myOrbs);
+        _net.SendOrbs(_net.CurrentTurn, _myOrbs);
     }
 
     public void Start()

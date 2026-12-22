@@ -13,6 +13,7 @@ internal static class DuelSetup
 {
     public static void Run()
     {
+        DuelBridge.ResetForNewDuel();
         var state = CombatManager.Instance.DebugOnlyGetState()!;
         var me = state.Players[0].Creature;
         DuelBridge.Local = me;

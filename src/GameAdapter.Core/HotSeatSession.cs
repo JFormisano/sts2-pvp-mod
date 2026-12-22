@@ -29,8 +29,15 @@ public sealed class HotSeatSession : IAdapterSession
         Phase == AdapterPhase.Planning && viewer == ActivePlayer ? _plays[viewer].ToArray() : Array.Empty<Play>();
 
     private readonly IReadOnlyList<string>[] _orbs = { Array.Empty<string>(), Array.Empty<string>() };
-    public IReadOnlyList<string> OpponentOrbs => Phase == AdapterPhase.Planning ? _orbs[1 - ActivePlayer] : Array.Empty<string>();
-    public void PublishOrbs(int player, IReadOnlyList<string> orbs) => _orbs[player] = orbs.ToArray();
+    private readonly int[] _orbsTurn = { -1, -1 };
+    /// <summary>The other player's start-of-turn orbs, only if they published for THIS turn (never an older turn's).</summary>
+    public IReadOnlyList<string> OpponentOrbs => Phase == AdapterPhase.Planning && _orbsTurn[1 - ActivePlayer] == Turn ? _orbs[1 - ActivePlayer] : Array.Empty<string>();
+    /// <summary>Once per player per turn: a second call in the same turn is ignored, so the first snapshot stands.</summary>
+    public void PublishOrbs(int player, IReadOnlyList<string> orbs)
+    {
+        if (_orbsTurn[player] == Turn) return;
+        _orbsTurn[player] = Turn; _orbs[player] = orbs.ToArray();
+    }
 
     public void Start()
     {

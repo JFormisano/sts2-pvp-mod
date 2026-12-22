@@ -13,26 +13,30 @@ internal static class OrbDisplay
     private static Label? _label;
     private static string _shown = "";
 
+    /// <summary>Forget the previous duel's label and text (called when a duel starts).</summary>
+    public static void Reset() { _label = null; _shown = ""; }
+
     public static void Update(IAdapterSession s)
     {
         try
         {
             var orbs = s.OpponentOrbs;
             string text = orbs.Count == 0 ? "" : "Orbs: " + string.Join(", ", orbs.Select(Pretty));
-            if (text == _shown && (_label == null || GodotObject.IsInstanceValid(_label))) return;
-            _shown = text;
-            DuelBridge.Log(text.Length == 0 ? "opponent orbs: none shown" : "opponent orbs (start of turn): " + string.Join(", ", orbs));
-            if (Autoplay.Enabled) Autoplay.NoteOpponentOrbs(orbs.Count);
+            bool labelOk = _label != null && GodotObject.IsInstanceValid(_label);
+            if (text == _shown && (text.Length == 0 || labelOk)) return;
             var node = NCombatRoom.Instance?.GetCreatureNode(DuelBridge.Opponent);
-            if (node == null) return;
-            if (_label == null || !GodotObject.IsInstanceValid(_label))
+            if (node == null) return; // not there yet: try again next frame (_shown stays unchanged until a label really shows it)
+            if (!labelOk)
             {
                 _label = new Label { Position = new Vector2(-90, 120), Text = text };
                 _label.AddThemeFontSizeOverride("font_size", 22);
                 node.AddChild(_label);
             }
-            _label.Text = text;
+            _label!.Text = text;
             _label.Visible = text.Length > 0;
+            _shown = text;
+            DuelBridge.Log(text.Length == 0 ? "opponent orbs: none shown" : "opponent orbs (start of turn): " + string.Join(", ", orbs));
+            if (Autoplay.Enabled) Autoplay.NoteOpponentOrbs(orbs.Count);
         }
         catch (Exception e) { ModEntry.Log.Error("[duel] orb display: " + e.Message); }
     }

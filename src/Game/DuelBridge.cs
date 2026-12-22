@@ -51,6 +51,14 @@ public static class DuelBridge
     private static readonly List<RecordFrame> Started = new();
     private static readonly List<Play> Pending = new();
 
+    /// <summary>Clears everything a previous duel left behind (statics): recording stacks, pending plays, the ready and early-end-turn markers.</summary>
+    internal static void ResetForNewDuel()
+    {
+        Open.Clear(); Started.Clear(); Pending.Clear();
+        _endIssuedTurn = 0; ReadyTurn = 0;
+        OrbDisplay.Reset();
+    }
+
     public static List<GameCommand>? Recording => Open.Count > 0 && !StateSync.Syncing.Value ? Open[^1].Commands : null;
     public static void Log(string msg) { ModEntry.Log.Info("[duel] " + msg); TestLog.Write("[duel] " + msg); }
     public static bool Active => Session != null && Local != null && Opponent != null && Session.Phase != AdapterPhase.Over;
@@ -89,7 +97,7 @@ public static class DuelBridge
                 // Orb passives: end of turn = one TurnEnd play (block protects this turn, damage last); turn start = a TurnStart play. Empty ones queue nothing.
                 if (f.Commands.Count > 0) Commit(end ? "ORB_PASSIVES_END" : "ORB_PASSIVES_START", end ? "Orb passives (end of turn)" : "Orb passives (turn start)", PlayTraits.None, f.Commands, turnEnd: end, turnStart: !end);
             }
-            else if (f.Commands.Count > 0) Commit("TRIGGER", "Trigger", PlayTraits.Potion, f.Commands); // not a card: no per-card effects
+            else if (f.Commands.Count > 0) Commit("TRIGGER", "Trigger", PlayTraits.Trigger, f.Commands); // not a card: no per-card effects
         }
         Started.Clear();
         Flush();
