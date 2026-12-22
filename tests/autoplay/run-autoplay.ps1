@@ -8,6 +8,7 @@ Logs are copied to tests\autoplay\out\<scenario>.log (the game overwrites godot.
 param(
   [string[]]$Scenarios = @('win','loss','draw','potion','sudden','timer'),  # add 'relic' on a build with relic triggers
   [switch]$Net,
+  [string]$NetScenario = 'net',  # 'infused' compares the opponent's orb label
   [string]$GameDir = 'C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2'
 )
 # `powershell -File x.ps1 -Scenarios win,relic` passes ONE string "win,relic"; split it so both ways work.
@@ -29,11 +30,14 @@ foreach ($s in $Scenarios) {
 
 if ($Net) {
   # Two instances on this PC: host and client. Each starts its own unsaved run; hashes in both logs must match turn by turn.
-  $env:STS2PVP_AUTOPLAY = 'net'
+  $env:STS2PVP_AUTOPLAY = $NetScenario
+  $env:STS2PVP_LOGFILE = Join-Path $out "$NetScenario-host.log"; Remove-Item $env:STS2PVP_LOGFILE -ErrorAction SilentlyContinue
   $env:STS2PVP_DUEL = 'host';           $h = Start-Process $exe -WorkingDirectory $GameDir -PassThru
   Start-Sleep -Seconds 20
+  $env:STS2PVP_LOGFILE = Join-Path $out "$NetScenario-join.log"; Remove-Item $env:STS2PVP_LOGFILE -ErrorAction SilentlyContinue
   $env:STS2PVP_DUEL = 'join:127.0.0.1'; $c = Start-Process $exe -WorkingDirectory $GameDir -PassThru
   $h.WaitForExit(900000) | Out-Null; $c.WaitForExit(60000) | Out-Null
-  Write-Output 'NET: both instances write the same godot.log; copy it aside between launches to compare [duel] RESOLVED hashes (see docs/autoplay.md).'
+  foreach ($side in 'host','join') { Write-Output "NET $side : $(Get-Result (Join-Path $out "$NetScenario-$side.log"))" }
+  Remove-Item Env:STS2PVP_LOGFILE -ErrorAction SilentlyContinue
 }
 Remove-Item Env:STS2PVP_AUTOPLAY -ErrorAction SilentlyContinue; Remove-Item Env:STS2PVP_DUEL -ErrorAction SilentlyContinue

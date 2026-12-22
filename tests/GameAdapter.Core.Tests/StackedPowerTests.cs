@@ -67,3 +67,18 @@ public class StackedPowerTests
         Assert.Equal(4, s.State[0].Strength);
     }
 }
+
+public class ScriptedAutoplayTests
+{
+    [Fact]
+    public void Every_scripted_card_and_relic_exists_in_the_game_data()
+    {
+        var ids = Coverage.CoverageCatalog.All.Select(e => e.Id).ToHashSet();
+        foreach (var sc in AutoplayScripts.All.Where(s => s.Script != null))
+        {
+            Assert.NotNull(sc.Verify);
+            var used = sc.Script!.SelectMany(t => t.Give.Concat(t.Play)).Concat(sc.StartRelics).Concat(sc.RemoveRelics).Concat(sc.StartPotions);
+            Assert.All(used, id => Assert.Contains(id, ids));
+        }
+    }
+}

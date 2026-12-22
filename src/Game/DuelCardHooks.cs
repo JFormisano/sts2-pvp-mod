@@ -33,6 +33,7 @@ internal static class TurnHookPatch
         var owner = __instance is RelicModel relic ? relic.Owner?.Creature : (__instance as PowerModel)?.Owner;
         __state = DuelBridge.Active && DuelBridge.Recording == null && owner == DuelBridge.Local
             ? DuelBridge.Begin(orbTurnEnd: __originalMethod.Name.EndsWith("TurnEnd")) : null;
+        if (__state != null && Autoplay.Enabled) Autoplay.NoteHook(__instance.GetType().Name);
     }
 
     static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
@@ -48,8 +49,11 @@ internal static class TurnHookPatch
 [HarmonyPatch(typeof(OrbCmd), nameof(OrbCmd.Channel), typeof(PlayerChoiceContext), typeof(OrbModel), typeof(Player))]
 internal static class OrbChannelPatch
 {
-    static void Prefix(Player player, out DuelBridge.RecordFrame? __state) =>
+    static void Prefix(Player player, out DuelBridge.RecordFrame? __state)
+    {
         __state = DuelBridge.Active && DuelBridge.Recording == null && player.Creature == DuelBridge.Local ? DuelBridge.Begin(orbTurnEnd: false) : null;
+        if (__state != null && Autoplay.Enabled) Autoplay.NoteHook("Channel");
+    }
 
     static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
     {

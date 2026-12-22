@@ -141,7 +141,11 @@ public static class DuelBridge
     private static void Commit(string id, string label, PlayTraits traits, IReadOnlyList<GameCommand> cmds, int? formulaBase = null, int? formulaPer = null, bool turnEnd = false, bool turnStart = false)
     {
         var mapped = Mapper.Map(new CardInfo(id, label, cmds, turnEnd, traits, formulaBase, formulaPer, turnStart));
-        foreach (var w in mapped.Warnings) Log("mapper: " + w);
+        foreach (var w in mapped.Warnings)
+        {
+            Log("mapper: " + w);
+            if (Autoplay.Enabled && Autoplay.Scenario!.Script != null) Autoplay.NoteFault("mapper: " + w);
+        }
         Pending.Add(mapped.Play);
     }
 
@@ -300,6 +304,7 @@ public static class DuelBridge
         if (Local?.Player == null) return;
         var orbs = Local.Player.PlayerCombatState?.OrbQueue.Orbs.Select(o => o.Id.Entry).ToList() ?? new List<string>();
         s.PublishOrbs(Me, orbs);
+        if (Autoplay.Enabled) Autoplay.NoteMyOrbs(s.Turn, orbs);
         if (orbs.Count > 0) Log($"my orbs at turn start: {string.Join(", ", orbs)}");
     }
 

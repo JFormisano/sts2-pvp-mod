@@ -17,6 +17,21 @@ Off unless `STS2PVP_AUTOPLAY=<scenario>` is set. When on: from the main menu it 
 | `netorbs` | 20 | Two-instance Defect duel (`SCEN=netorbs ./runnet.sh` style: host + `join:<ip>`) | each side saw the other's start-of-turn orbs (`opponent orbs (start of turn): ...` in the log) |
 | `net` | 20 | attack each turn; run with `STS2PVP_DUEL=host` / `join:<ip>` in two instances | no fault; compare `hash=` in both logs |
 
+### Scripted scenarios
+Exact cards turn by turn (`ScriptTurn`), checked against the duel state and the queued plays (`AutoplayChecks`); a mapper warning or an unqueued card fails the run. Every scenario also fails if the two patches that name private members are not applied. Set `STS2PVP_SHOTS=<folder>` for screenshots (each planned, ended and resolved turn, and the duel's end).
+
+| Scenario | Checks |
+|---|---|
+| `stacks` | second Bash and Inflame in one turn and a later turn; Vicious draws on an already Vulnerable opponent |
+| `orbpowers` | all nine Defect power cards; the hooks outside cards run. Read the logged plays for amounts |
+| `metronome` | the 7th orb's 30 damage |
+| `emotionchip` | passives after a hit and after a Poison tick, none otherwise |
+| `redskull` | heal above half HP leaves Strength at 0 |
+| `infused` | orbs published while each of turns 1-3 is planned; run with `-Net -NetScenario infused` to compare the opponent's label |
+| `readout` | screenshots for the power icons and the opponent's list; needs a look by eye, as does mouse targeting |
+
+None of these has been run in the game yet.
+
 Log lines: `[autoplay] turn N plan: ...`, `[duel] RESOLVED turn=N hp0=.. hp1=.. hash=.. outcome=..` (one per turn), and finally `[autoplay] RESULT scenario=.. pass=true|false outcome=.. turns=.. reason=..`. The game then quits (`STS2PVP_AUTOPLAY_QUIT=0` keeps it open; exit code 0 = pass, 1 = fail). A 240 s watchdog fails a stalled duel (the `timer` scenario's first turn idles 120 s by design, under the watchdog).
 
 Run all: `powershell -File tests\autoplay\run-autoplay.ps1` (add `-Net` for two instances). The script copies each run's log to `tests\autoplay\out\`.
