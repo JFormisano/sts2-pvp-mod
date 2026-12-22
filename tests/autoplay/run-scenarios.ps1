@@ -7,7 +7,7 @@ Each scenario runs twice:
 Usage:  powershell -File tests\autoplay\run-scenarios.ps1 [-Scenarios deck-ironclad,potions] [-SkipSingle] [-SkipNet] [-Tiebreaker]
 Needs the game closed (the script starts its own copies and closes only those). Refuses to start if the profile has a saved run: autoplay never touches one.
 Logs: tests\autoplay\out\<scenario>-single.log, <scenario>-host.log and <scenario>-join.log ([duel] and [autoplay] lines).
--Tiebreaker also plays one match where both players draw the act 3 duel and the host (a 40 card deck against a normal one) must win the tiebreaker.
+-Tiebreaker also plays one match where both players draw the act 3 duel and the host (it holds Vajra: +1 Strength, so its three Strikes hit for 21 against 18) must win the tiebreaker. Deck size does not matter: the tiebreaker hand is limited by energy.
 #>
 param(
   [string[]]$Scenarios = @('deck-ironclad','deck-silent','deck-defect','deck-necro','deck-regent','potions','ambergris','calc-necro','calc-ironclad','nested','outside-abacus','outside-ethereal','lizard','stonecalendar','beltbuckle','poisononce','doomonce'),
@@ -23,7 +23,7 @@ $out = Join-Path $PSScriptRoot 'out'; New-Item -ItemType Directory -Force $out |
 if (Get-Process SlayTheSpire2 -ErrorAction SilentlyContinue) { Write-Output 'FAIL: the game is already running; close it first (this script starts its own copies).'; exit 2 }
 
 function Get-Result($path) { if (Test-Path $path) { (Select-String -Path $path -Pattern '\[autoplay\] RESULT' | Select-Object -Last 1).Line } }
-function Get-Hashes($path) { if (Test-Path $path) { ,@(Select-String -Path $path -Pattern 'RESOLVED.*hash=(\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value }) } else { ,@() } }
+function Get-Hashes($path) { if (Test-Path $path) { @(Select-String -Path $path -Pattern 'RESOLVED.*hash=(\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value }) } else { @() } }
 function Stop-Mine($procs) { foreach ($p in $procs) { if ($p -and -not $p.HasExited) { $p.Kill() } } }
 
 $failed = 0
@@ -55,18 +55,18 @@ foreach ($s in $Scenarios) {
     }
     $rh = Get-Result $hostLog; $rj = Get-Result $joinLog
     $hh = Get-Hashes $hostLog; $hj = Get-Hashes $joinLog
-    $same = ($hh[0].Count -gt 0) -and (($hh[0] -join ',') -eq ($hj[0] -join ','))
+    $same = ($hh.Count -gt 0) -and (($hh -join ',') -eq ($hj -join ','))
     $ok = ($rh -match 'pass=true') -and ($rj -match 'pass=true') -and $same
-    if ($ok) { Write-Output "PASS $s (net): $($hh[0].Count) turns, hashes match" }
-    else { Write-Output "FAIL $s (net): host: $rh"; Write-Output "                    join: $rj"; Write-Output "                    turns host $($hh[0].Count) / join $($hj[0].Count), hashes match: $same"; $failed++ }
+    if ($ok) { Write-Output "PASS $s (net): $($hh.Count) turns, hashes match" }
+    else { Write-Output "FAIL $s (net): host: $rh"; Write-Output "                    join: $rj"; Write-Output "                    turns host $($hh.Count) / join $($hj.Count), hashes match: $same"; $failed++ }
   }
 }
 Remove-Item Env:STS2PVP_AUTOPLAY, Env:STS2PVP_DUEL, Env:STS2PVP_LOGFILE -ErrorAction SilentlyContinue
 
 if ($Tiebreaker) {
-  # Both draw the act 3 duel (they only end turns), so the tiebreaker decides; the host's whole-deck hand is 40 cards, the client's normal.
+  # Both draw the act 3 duel (they only end turns), so the tiebreaker decides; the host holds Vajra.
   $m = Join-Path $PSScriptRoot 'run-match.ps1'
-  $res = & powershell -File $m -HostMode draw -ClientMode draw -HostDeck 40
+  $res = & powershell -File $m -HostMode draw -ClientMode draw -HostRelic VAJRA
   $res | ForEach-Object { Write-Output $_ }
   $win = $res | Where-Object { $_ -match 'RESULT mode=draw Verdict=Win' } | Select-Object -First 1
   if ($win -and ($res | Where-Object { $_ -match 'RESULT mode=draw Verdict=Loss' })) { Write-Output 'PASS tiebreaker: one side won, the other lost' } else { Write-Output 'FAIL tiebreaker: expected exactly one Win and one Loss'; $failed++ }

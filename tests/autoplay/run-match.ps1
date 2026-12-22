@@ -11,6 +11,8 @@ param(
   [int]$TimeoutMinutes = 40,
   [int]$HostDeck = 0,     # STS2PVP_DECK for the host's copy: fills its deck to this many cards (a bigger tiebreaker hand)
   [int]$ClientDeck = 0,
+  [string]$HostRelic = '',   # STS2PVP_RELIC for the host's copy, e.g. VAJRA
+  [string]$ClientRelic = '',
   [int]$DropClientAt = 0, # stops the client's copy once the host has resolved this many duel turns: a lost link mid-duel
   [string]$Shots = '',   # folder for screenshots; each copy gets its own subfolder
   [string]$GameDir = 'C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2'
@@ -23,11 +25,13 @@ try {
   if ($Seed) { $env:STS2PVP_SEED = $Seed }
   $env:STS2PVP_MATCH = 'host'; $env:STS2PVP_AUTOMATCH = $HostMode; $env:STS2PVP_LOGFILE = $hostLog
   if ($Shots) { $env:STS2PVP_SHOTS = (New-Item -ItemType Directory -Force (Join-Path $Shots 'host')).FullName }
+  if ($HostRelic) { $env:STS2PVP_RELIC = $HostRelic } else { Remove-Item Env:STS2PVP_RELIC -ErrorAction SilentlyContinue }
   if ($HostDeck -gt 0) { $env:STS2PVP_DECK = $HostDeck } else { Remove-Item Env:STS2PVP_DECK -ErrorAction SilentlyContinue }
   $h = Start-Process $exe -WorkingDirectory $GameDir -PassThru
   Start-Sleep -Seconds 25
   $env:STS2PVP_MATCH = 'join:127.0.0.1'; $env:STS2PVP_AUTOMATCH = $ClientMode; $env:STS2PVP_LOGFILE = $clientLog
   if ($Shots) { $env:STS2PVP_SHOTS = (New-Item -ItemType Directory -Force (Join-Path $Shots 'client')).FullName }
+  if ($ClientRelic) { $env:STS2PVP_RELIC = $ClientRelic } else { Remove-Item Env:STS2PVP_RELIC -ErrorAction SilentlyContinue }
   if ($ClientDeck -gt 0) { $env:STS2PVP_DECK = $ClientDeck } else { Remove-Item Env:STS2PVP_DECK -ErrorAction SilentlyContinue }
   $c = Start-Process $exe -WorkingDirectory $GameDir -PassThru
   $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
@@ -40,7 +44,7 @@ try {
     if (-not $p.WaitForExit($left)) { $p.Kill(); Write-Output "Stopped copy $($p.Id): still running after $TimeoutMinutes minutes" }
   }
 } finally {
-  'STS2PVP_MATCH','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_DECK' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
+  'STS2PVP_MATCH','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_DECK','STS2PVP_RELIC' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
 }
 foreach ($f in $hostLog, $clientLog) {
   Write-Output "== $f"

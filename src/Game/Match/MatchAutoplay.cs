@@ -82,6 +82,14 @@ internal static class MatchAutoplay
     {
         if (_padded) return;
         _padded = true;
+        // STS2PVP_RELIC=VAJRA,...: relics granted to this copy before its first fight (a tiebreaker that one side wins: Strength makes the same three Strikes hit harder).
+        foreach (var id in (System.Environment.GetEnvironmentVariable("STS2PVP_RELIC") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var relic = MegaCrit.Sts2.Core.Models.ModelDb.AllRelics.FirstOrDefault(r => r.Id.Entry == id);
+            if (relic == null) { MatchFlow.Log("test: unknown relic " + id); continue; }
+            await MegaCrit.Sts2.Core.Commands.RelicCmd.Obtain(relic.ToMutable(), player);
+            MatchFlow.Log("test: granted relic " + id);
+        }
         if (!int.TryParse(System.Environment.GetEnvironmentVariable("STS2PVP_DECK"), out int size)) return;
         var own = player.Deck.Cards.ToList();
         for (int i = 0; player.Deck.Cards.Count < Math.Min(size, 60); i++)

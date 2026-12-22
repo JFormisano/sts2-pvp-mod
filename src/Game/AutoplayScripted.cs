@@ -104,6 +104,12 @@ public static partial class Autoplay
         await Task.Delay(1500); // turn-start hooks and channels finish
         CheckMirror(s, Record);
         if (turn.Poison > 0) s.State[DuelBridge.Me].AddPower(Powers.Poison, turn.Poison);
+        // The turn's hand is exactly the cards listed (the natural draw would overflow the 10 card hand limit): the drawn cards go to the discard pile first.
+        if (turn.Give.Length > 0 || turn.TopOfDraw.Length > 0)
+        {
+            var drawn = me.PlayerCombatState!.Hand.Cards.ToList();
+            if (drawn.Count > 0) await CardPileCmd.Add(drawn, PileType.Discard);
+        }
         foreach (var id in turn.TopOfDraw) await GenerateAsync(me, id, PileType.Draw, CardPilePosition.Top);
         foreach (var id in turn.Give) await GenerateAsync(me, id, PileType.Hand, CardPilePosition.Bottom);
         if (turn.Play.Length > 0) await PlayerCmd.GainEnergy(20, me);
