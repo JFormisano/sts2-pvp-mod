@@ -70,6 +70,7 @@ public static class DuelBridge
         Open.Clear(); Started.Clear(); Pending.Clear();
         _endIssuedTurn = 0; ReadyTurn = 0;
         OrbDisplay.Reset();
+        ReadoutDisplay.Reset();
     }
 
     public static List<GameCommand>? Recording => Open.Count > 0 && !StateSync.Syncing.Value ? Open[^1].Commands : null;
@@ -334,6 +335,7 @@ public static class DuelBridge
         else if (Active) s!.Tick(TimeSpan.FromSeconds(delta));
         if (s == null || s != Session || !Active) return;
         OrbDisplay.Update(s);
+        ReadoutDisplay.Update(s);
         if (before == AdapterPhase.Planning && s.Phase != AdapterPhase.Planning && Local?.Player != null)
         {
             Log("timer expired: ending the turn");

@@ -13,6 +13,8 @@ public sealed class HotSeatSession : IAdapterSession
     public HotSeatSession(Fighter player0, Fighter player1, DuelRules? rules = null) { _duel = new Duel(player0, player1, rules); }
 
     public AdapterPhase Phase { get; private set; } = AdapterPhase.NotStarted;
+    private readonly IReadOnlyList<Play>?[] _lastPlayed = new IReadOnlyList<Play>?[2];
+    public IReadOnlyList<Play>? OpponentLastPlayed => _lastPlayed[1 - ActivePlayer];
     public int ActivePlayer { get; private set; }
     public int Turn => _duel.State.Turn;
     public DuelState State => _duel.State;
@@ -110,6 +112,11 @@ public sealed class HotSeatSession : IAdapterSession
         _preview = null;
         var r = _duel.ResolveTurn(_plays[0], _plays[1]);
         LastResult = r;
+        for (int p = 0; p < 2; p++)
+        {
+            var played = DuelReadout.Played(_plays[p]);
+            _lastPlayed[p] = _duel.State.Takes(1 - p) ? played : (_lastPlayed[p] ?? Array.Empty<Play>()).Concat(played).ToList();
+        }
         TurnResolved?.Invoke(r);
         if (r.Outcome != DuelOutcome.Ongoing) Finish(r);
         else SetPhase(AdapterPhase.TurnResolved);

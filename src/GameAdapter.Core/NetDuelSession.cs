@@ -63,6 +63,7 @@ public sealed class NetDuelSession : IAdapterSession
     public DuelState State => _tiebreak ?? _duel.State;
     public DuelOutcome Outcome => TiebreakerPending ? DuelOutcome.Ongoing : State.Outcome;
     public TurnResult? LastResult { get; private set; }
+    public IReadOnlyList<Play>? OpponentLastPlayed { get; private set; }
     public TimeSpan TimeRemaining => Phase == AdapterPhase.Planning ? _net.TurnTimeRemaining ?? TimeSpan.Zero : TimeSpan.Zero;
     public OpponentPreview? Preview => Phase == AdapterPhase.Planning ? _preview : null;
     /// <summary>Raised for a desync, disconnect or unresponsive opponent. The duel cannot continue; the caller decides (forfeit, abandon).</summary>
@@ -175,6 +176,9 @@ public sealed class NetDuelSession : IAdapterSession
         var (p0, p1) = _me == 0 ? (mine, theirs) : (theirs, mine);
         var r = IsTiebreaker ? ResolveTiebreaker(p0, p1) : _duel.ResolveTurn(p0, p1);
         LastResult = r;
+        var played = DuelReadout.Played(theirs);
+        // Their extra turn, which we sat out, adds to the list of the turn before it.
+        OpponentLastPlayed = State.Takes(_me) ? played : (OpponentLastPlayed ?? Array.Empty<Play>()).Concat(played).ToList();
         _net.ReportTurnHash(r.StateHash);
         TurnResolved?.Invoke(r);
         if (r.Outcome != DuelOutcome.Ongoing && !TiebreakerPending) Finish(r.Outcome);

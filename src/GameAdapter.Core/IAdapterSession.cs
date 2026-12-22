@@ -46,6 +46,12 @@ public interface IAdapterSession
     /// <summary>Publish <paramref name="player"/>'s orbs at the start of the current turn. A networked session sends only the local player's.</summary>
     void PublishOrbs(int player, IReadOnlyList<string> orbs);
 
+    /// <summary>
+    /// The cards and potions the opponent played in the last resolved turn (with their extra turns, if they took any since you planned),
+    /// or null before the first one. Never the turn being planned: plays stay hidden until both players have ended it.
+    /// </summary>
+    IReadOnlyList<Play>? OpponentLastPlayed => null;
+
     void Start();
     void AddPlay(Play play);
     bool UndoLast();
