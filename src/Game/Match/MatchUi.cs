@@ -112,11 +112,11 @@ internal static class MatchUi
         _ = MatchFlow.ConnectSteamAsync(null, character, seed);
     }
 
-    private static void JoinSteam(string friend, ulong host, CharacterModel character)
+    /// <summary>Over Steam, to a friend we picked from the list or whose invite we accepted.</summary>
+    public static void JoinSteam(string friend, ulong host, CharacterModel character)
     {
         if (!SteamInvites.CanJoinNow) { CloseModal(); SteamInvites.Offer(host); return; } // a run began under this screen
         if (MatchFlow.Busy) return;
-        LeaveSubmenus();
         _attempt = new(false, null, friend, character, () => JoinSteam(friend, host, character));
         ShowJoining(friend);
         _ = MatchFlow.ConnectSteamAsync(host, character);
@@ -129,7 +129,11 @@ internal static class MatchUi
         _popup = new Popup(Layer(), "PVP invite",
             $"{friend} invited you to a PVP match.\n\nThe run is not saved, and leaving it forfeits the match.\nBuild {MatchFlow.ModVersion}",
             red: new("Decline", CloseModal),
-            green: new("Join", () => JoinSteam(friend, host, PortraitRow.Picked)));
+            green: new("Join", () =>
+            {
+                LeaveSubmenus(); // the invite may have come up over any screen under the menu
+                JoinSteam(friend, host, PortraitRow.Picked);
+            }));
         MenuScreens.AddPortraits(_popup.Root);
     }
 
