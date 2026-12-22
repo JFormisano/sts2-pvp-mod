@@ -1,5 +1,4 @@
 using Godot;
-using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 
@@ -25,7 +24,7 @@ internal sealed class Popup
     public NPopupYesNoButton? Primary { get; }
     public NPopupYesNoButton? Red { get; }
 
-    private Control? _padButton;
+    private NPopupYesNoButton? _padButton;
 
     public Popup(Node layer, string title, string body, Choice? red = null, Choice? green = null)
     {
@@ -52,22 +51,22 @@ internal sealed class Popup
     }
 
     /// <summary>
-    /// For a button that no key presses: a controller can still reach it by focus. Keyboard and mouse players get no focus,
-    /// so no key of theirs presses it.
+    /// For a button that no key presses. It cannot take focus until <see cref="FocusPadButton"/>, so neither opening the
+    /// popup nor a click leaves it where a confirm would press it.
     /// </summary>
     public void LetControllerFocus(NPopupYesNoButton button)
     {
-        button.FocusMode = Control.FocusModeEnum.All;
         _padButton = button;
-        Callable.From(TakeFocus).CallDeferred();
+        button.FocusMode = Control.FocusModeEnum.None;
+        button.FocusExited += () => button.SetDeferred(Control.PropertyName.FocusMode, (int)Control.FocusModeEnum.None);
     }
 
-    /// <summary>Drops whatever is focused under the popup, then gives a controller its button.</summary>
-    public void TakeFocus()
+    /// <summary>A direction was pressed on a controller.</summary>
+    public void FocusPadButton()
     {
-        GameUi.DropFocus();
-        if (_padButton != null && GodotObject.IsInstanceValid(_padButton) && NControllerManager.Instance?.InputType == InputType.Controller)
-            _padButton.GrabFocus();
+        if (_padButton == null || !GodotObject.IsInstanceValid(_padButton)) return;
+        _padButton.FocusMode = Control.FocusModeEnum.All;
+        _padButton.GrabFocus();
     }
 
     private static void Wire(NPopupYesNoButton button, Choice choice, bool isYes)
