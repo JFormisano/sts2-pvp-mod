@@ -87,7 +87,7 @@ internal sealed class MatchFlow
         bool host = address == null;
         return ConnectAsync(host, host ? $"hosting on port {TcpTransport.DefaultPort}" : "joining", async ct => host
             ? await TcpTransport.AcceptAsync(TcpTransport.DefaultPort, ct)
-            : await TcpTransport.ConnectAsync(address!, TcpTransport.DefaultPort, ct), character, seed, autoReady, host ? "Host" : "Client");
+            : await TcpTransport.ConnectAsync(address!, TcpTransport.DefaultPort, ct), character, seed, autoReady, SteamInvites.Available ? SteamInvites.MyName : "");
     }
 
     /// <summary>The same match over Steam: null to host and invite a friend, else the Steam id of the friend who invited us.</summary>
@@ -112,6 +112,7 @@ internal sealed class MatchFlow
             var net = new NetSession(transport, host, new SessionOptions
             {
                 PlayerName = name,
+                Character = character.Id.Entry,
                 GameVersion = ReleaseInfoManager.Instance.ReleaseInfo?.Version ?? "unknown",
                 ModVersion = IsTestRun ? ModVersion + "-test" : ModVersion,
                 Seed = host ? SeedHelper.CanonicalizeSeed(string.IsNullOrWhiteSpace(seed) ? SeedHelper.GetRandomSeed() : seed) : "",

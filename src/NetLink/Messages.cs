@@ -24,8 +24,8 @@ public sealed record PlayItem(string Id, int HandIndex = -1, int TargetIndex = -
 [JsonDerivedType(typeof(ByeMsg), "bye")]
 public abstract record Msg;
 
-public sealed record HelloMsg(int ProtocolVersion, string GameVersion, string ModVersion, string PlayerName) : Msg;
-public sealed record WelcomeMsg(string HostName, string Seed, string MatchId) : Msg;
+public sealed record HelloMsg(int ProtocolVersion, string GameVersion, string ModVersion, string PlayerName, string Character = "") : Msg;
+public sealed record WelcomeMsg(string HostName, string Seed, string MatchId, string Character = "") : Msg;
 public sealed record RejectMsg(string Reason) : Msg;
 public sealed record ReadyMsg : Msg;
 public sealed record ProgressMsg(int Act, int Floor) : Msg;

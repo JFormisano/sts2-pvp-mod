@@ -108,12 +108,8 @@ public static partial class Autoplay
     }
 
     internal static void NoteFault(string m) { _fault ??= m; }
-    private static MegaCrit.Sts2.Core.Models.CharacterModel CharacterFor(string name) => name switch
-    {
-        "DEFECT" => ModelDb.Character<Defect>(),
-        "NECROBINDER" => ModelDb.Character<Necrobinder>(),
-        _ => ModelDb.Character<Ironclad>(),
-    };
+    private static MegaCrit.Sts2.Core.Models.CharacterModel CharacterFor(string name) =>
+        ModelDb.AllCharacters.FirstOrDefault(c => string.Equals(c.Id.Entry, name, StringComparison.OrdinalIgnoreCase)) ?? ModelDb.Character<Ironclad>();
 
     internal static void NoteTimer() { _timerFired = true; Log("planning timer fired"); }
 

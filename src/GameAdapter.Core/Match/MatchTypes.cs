@@ -69,6 +69,9 @@ public interface IMatchSession : IDisposable
     string? Seed { get; }
     bool CanReady { get; }
     OpponentProgress Opponent { get; }
+    /// <summary>The other player's name and character id as their game sent them; null before the handshake.</summary>
+    string? OpponentName { get; }
+    string? OpponentCharacter { get; }
     /// <summary>The current duel, from <see cref="MatchPhase.DuelStarting"/> until <see cref="Continue"/>; otherwise null.</summary>
     NetDuelSession? Duel { get; }
     DuelReport? LastDuel { get; }

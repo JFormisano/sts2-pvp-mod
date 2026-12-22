@@ -75,6 +75,7 @@ public static class DuelBridge
         Open.Clear(); Started.Clear(); Pending.Clear();
         _endIssuedTurn = 0; ReadyTurn = 0; LostHpLastTurn = false; OrbsToPublish = false;
         OrbDisplay.Reset();
+        OpponentLook.Reset();
     }
 
     public static List<GameCommand>? Recording => Open.Count > 0 && !StateSync.Syncing.Value ? Open[^1].Commands : null;

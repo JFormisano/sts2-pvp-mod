@@ -13,7 +13,7 @@ public sealed record AutoplayScenario(string Name, string Description, int Hp, s
 {
     /// <summary>Relic ids (e.g. ANCHOR) granted before the fight, so they are held when turn 1 begins.</summary>
     public string[] StartRelics { get; init; } = Array.Empty<string>();
-    /// <summary>IRONCLAD (default), DEFECT or NECROBINDER.</summary>
+    /// <summary>IRONCLAD (default) or any other character id.</summary>
     public string Character { get; init; } = "IRONCLAD";
     /// <summary>Card ids generated into the hand on turn 1 (so a scenario can test cards the starter deck lacks).</summary>
     public string[] StartCards { get; init; } = Array.Empty<string>();
@@ -79,6 +79,8 @@ public static class AutoplayScripts
         },
         new AutoplayScenario("readout", "For screenshots of the power icons and the opponent's list: Bronze Scales, Gorget and Akabeko, attacking until the bot dies", 30, Array.Empty<string>(), DuelOutcome.Player0Wins)
             { StartRelics = new[] { "BRONZE_SCALES", "GORGET", "AKABEKO" } },
+        new AutoplayScenario("opponent", "For screenshots of the opponent's character: one passed turn. Set STS2PVP_OPPONENT_CHARACTER", 200, Array.Empty<string>(), null)
+            { Script = Passes(1), Verify = _ => null },
     };
 
     public static readonly IReadOnlyList<AutoplayScenario> All = new AutoplayScenario[]

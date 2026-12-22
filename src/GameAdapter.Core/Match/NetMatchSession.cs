@@ -42,6 +42,8 @@ public sealed class NetMatchSession : IMatchSession
     public string? Seed => _net.Seed;
     public bool CanReady => Phase == MatchPhase.Lobby && _net.HandshakeComplete;
     public OpponentProgress Opponent => _net.Opponent;
+    public string? OpponentName => _net.OpponentName;
+    public string? OpponentCharacter => _net.OpponentCharacter;
     public NetDuelSession? Duel { get; private set; }
     public DuelReport? LastDuel { get; private set; }
     public MatchResult? Result { get; private set; }

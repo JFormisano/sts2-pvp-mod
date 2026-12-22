@@ -47,6 +47,7 @@ internal static class StateSync
         {
             await Show(DuelBridge.Local!, self);
             await Show(DuelBridge.Opponent!, opp);
+            OpponentLook.ShowOsty(opp);
         }
         catch (Exception e) { ModEntry.Log.Error("[duel] state sync failed: " + e); }
     }
