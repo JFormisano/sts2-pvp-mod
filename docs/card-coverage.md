@@ -25,6 +25,9 @@ Status rules: Card/Potion = Full if every command maps, Partial if some are drop
 ## Modelled in M3 (DuelCore)
 Metallicize and Plating (-1 after giving block): block at the END of your turn, before attacks land (Jacob, 2026-12-21). BlockNextTurn: block at the start of next turn. Intangible (each hit capped at 1 before block, -1 stack per turn). Buffer (negates next hit reaching HP). Thorns (card hits reflect). Vigor (first hit of next attack, then spent). Pass-through "Now" powers (game applies, duel ignores): EnergyNextTurn, DrawCardsNextTurn, StarNextTurn, RetainHand, NoDraw, Confused, Automation, Accuracy, Focus, BiasedCognition, Burst (`CommandMapper.IsPassThroughPower`; the PowerCmd patch lets these run in the game). PROPOSED, needs Jacob's OK: Thorns blockable, Intangible per hit before block.
 
+## Dexterity
+Dexterity you gain or lose from your own cards, potions and relics counts for the block you play after it, in the same turn, and not for block played before it (Footwork then Defend: 8; Defend then Footwork: 5).
+
 ## Lasting powers and relics
 Per turn, from the turn after they are applied (in `Duel.BeginTurn`, after the Poison tick): DemonForm and Ritual (+Strength), WraithForm (-Dexterity), NoxiousFumes (Poison on the opponent). FlexPotion: Strength removed at end of turn.
 Relics (`RelicTriggers`): Anchor, Bag of Marbles, Red Mask, Akabeko, Vajra, Oddly Smooth Stone, Bronze Scales, Blood Vial (turn 1), Horn Cleat (turn 2), Captain's Wheel (turn 3), Mercury Hourglass (every turn). The game layer adds them as the first plays of the turn (`DuelBridge.BeginNextTurnAsync`); their self effects apply before block. Relic damage and block are "unpowered": no Strength, Dexterity, Weak, Vulnerable or Frail (sudden death still doubles damage).
