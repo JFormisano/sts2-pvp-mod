@@ -9,6 +9,7 @@ param(
   [ValidateSet('win','lose','draw','die')][string]$ClientMode = 'lose',
   [string]$Seed = '',
   [int]$TimeoutMinutes = 40,
+  [int]$DropClientAt = 0, # stops the client's copy once the host has resolved this many duel turns: a lost link mid-duel
   [string]$Shots = '',   # folder for screenshots; each copy gets its own subfolder
   [string]$GameDir = 'C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2'
 )
@@ -26,6 +27,10 @@ try {
   if ($Shots) { $env:STS2PVP_SHOTS = (New-Item -ItemType Directory -Force (Join-Path $Shots 'client')).FullName }
   $c = Start-Process $exe -WorkingDirectory $GameDir -PassThru
   $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
+  while ($DropClientAt -gt 0 -and -not $c.HasExited -and (Get-Date) -lt $deadline) {
+    if (@(Select-String -Path $hostLog -Pattern 'RESOLVED' -ErrorAction SilentlyContinue).Count -ge $DropClientAt) { $c.Kill(); Write-Output "Dropped the client after duel turn $DropClientAt" }
+    Start-Sleep -Milliseconds 100
+  }
   foreach ($p in $h, $c) {
     $left = [int][Math]::Max(1000, ($deadline - (Get-Date)).TotalMilliseconds)
     if (-not $p.WaitForExit($left)) { $p.Kill(); Write-Output "Stopped copy $($p.Id): still running after $TimeoutMinutes minutes" }

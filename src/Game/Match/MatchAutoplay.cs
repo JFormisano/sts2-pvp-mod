@@ -1,6 +1,7 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions;
@@ -24,7 +25,7 @@ internal static class MatchAutoplay
     public static bool Enabled => !string.IsNullOrEmpty(Mode) && Mode != "0";
 
     private const double StallSeconds = 420; // longer than the wait for an opponent who plays 15 turns into sudden death
-    private static bool _busy, _finished;
+    private static bool _busy, _finished, _padded;
     private static double _wait = 3, _idle;
     private static string _last = "";
     private static NRewardsScreen? _pressed;
@@ -76,6 +77,18 @@ internal static class MatchAutoplay
         _ = StepAsync(flow, state);
     }
 
+    /// <summary>STS2PVP_DECK=n: fills the deck up to n cards with copies of its own, to try big tiebreaker hands.</summary>
+    private static async Task PadDeckAsync(RunState state, Player player)
+    {
+        if (_padded) return;
+        _padded = true;
+        if (!int.TryParse(System.Environment.GetEnvironmentVariable("STS2PVP_DECK"), out int size)) return;
+        var own = player.Deck.Cards.ToList();
+        for (int i = 0; player.Deck.Cards.Count < Math.Min(size, 60); i++)
+            await CardPileCmd.Add(state.CreateCard(own[i % own.Count].CanonicalInstance, player), PileType.Deck, skipVisuals: true);
+        MatchFlow.Log($"test: deck filled to {player.Deck.Cards.Count} cards");
+    }
+
     private static async Task StepAsync(MatchFlow flow, RunState state)
     {
         _busy = true;
@@ -83,6 +96,7 @@ internal static class MatchAutoplay
         {
             var m = flow.Match;
             var player = state.Players[0];
+            await PadDeckAsync(state, player);
             if (m.Phase == MatchPhase.DuelFinished) { if (MatchUi.PressPrimary()) _wait = 2; return; }
             if (m.Phase == MatchPhase.Dueling)
             {
@@ -90,6 +104,7 @@ internal static class MatchAutoplay
                 var turn = ((NetDuelSession?)d, d.IsTiebreaker, d.Turn);
                 if (turn.Equals(_plannedTurn)) return;
                 _plannedTurn = turn;
+                if (d.IsTiebreaker) { await Task.Delay(1500); Shot("tiebreaker-hand"); }
                 await PlayTurnAsync(player, attack: Mode == "win" || (Mode == "draw" && d.IsTiebreaker));
                 return;
             }

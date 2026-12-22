@@ -1,7 +1,8 @@
 # M5 in-game verification checklist (full match)
 
 For Jacob's PC, STABLE v0.111.1. Automated rule tests are in `tests/MatchFlow.Tests`; this list covers what only the real game can show. API: `docs/match-flow-api.md`.
-Status: the hooks are written and build. The scripted two-copy duel (`STS2PVP_AUTOPLAY=net`) passed in the game at 5b345de, with equal hashes and no save file changed. **No full match has been run in the game yet**, and the later review fixes (error handling, relic counters, Osty in the tiebreaker, test switches, replays, max HP after rewards) have not run in the game either. Next: `run-match.ps1` with win/lose, draw/draw and die/win.
+Status (2026-12-21): six full hands-free matches passed in the game, with equal hashes on both sides and no save file changed. Win/lose ran before the merge with main and again after it; draw/draw, die/win, a client stopped mid-duel, and Necrobinder draw/draw with a 25-card tiebreaker hand ran on the merged build. Ticked items below were seen in those runs.
+Not run in the game yet: an exception at a duel turn start (bug 21), a lost link during the opponent's Ambergris turn (bug 28), quitting from the menu, two PCs, and a match played by hand.
 
 ## How to run it
 
@@ -17,13 +18,14 @@ Status: the hooks are written and build. The scripted two-copy duel (`STS2PVP_AU
 | `STS2PVP_LOGFILE` | full path; a second log with only the `[match]`, `[duel]` lines. Two copies share `godot.log`, so give each its own |
 | `STS2PVP_BOSS_SKIP` | `1` turns on F9 and F10 (test only) |
 | `STS2PVP_AUTOMATCH` | `win`, `lose`, `draw` or `die`: plays the whole match hands-free (test only) |
+| `STS2PVP_DECK` | with `STS2PVP_AUTOMATCH`: fill the deck up to this many cards (at most 60), for big tiebreaker hands |
 | `STS2PVP_SHOTS` | with `STS2PVP_AUTOMATCH`: an existing folder for screenshots of each phase and reward screen |
 
 **Reaching a boss quickly** (`STS2PVP_BOSS_SKIP=1`, window focused). F9 outside a fight travels to the act boss. F9 in the fight puts every enemy on 1 HP: finish it with any attack. F10 in the fight puts you on 1 HP, for the death checks. The kill or death itself is played out, so it goes through the real hooks.
 
 Both switches (`STS2PVP_BOSS_SKIP`, `STS2PVP_AUTOMATCH`) change the version a copy sends, so it can only connect to another copy that has one of them on, never to a normal player.
 
-**Hands-free match.** `powershell -File tests\autoplay\run-match.ps1 -HostMode win -ClientMode lose` starts two copies, plays all three acts and prints both sides' results. Use `-HostMode draw -ClientMode draw` for the tiebreaker, and `-HostMode die -ClientMode win` for a run death.
+**Hands-free match.** `powershell -File tests\autoplay\run-match.ps1 -HostMode win -ClientMode lose` starts two copies, plays all three acts and prints both sides' results. Use `-HostMode draw -ClientMode draw` for the tiebreaker, and `-HostMode die -ClientMode win` for a run death. `-DropClientAt 2` stops the client after two duel turns, to test a lost link. `STS2PVP_CHARACTER` and `STS2PVP_DECK` set beforehand apply to both copies.
 
 **Log lines** (`%APPDATA%\SlayTheSpire2\logs\godot.log`, or `STS2PVP_LOGFILE`):
 
@@ -51,26 +53,26 @@ Both switches (`STS2PVP_BOSS_SKIP`, `STS2PVP_AUTOMATCH`) change the version a co
 Before starting: check the game version (not public beta), and ask Jacob before touching any saved run. Both instances write the same log file, so copy each log aside before the next launch.
 
 ## A. Start and waiting
-- [ ] Both connect and ready up. Neither run starts until both are ready.
+- [x] Both connect and ready up. Neither run starts until both are ready.
 - [ ] Both logs show the same seed, and both runs show the same map, first rewards and boss.
-- [ ] The opponent's act and floor are shown and update as they climb.
+- [x] The opponent's act and floor are shown and update as they climb.
 - [ ] Finish the act 1 boss in one instance first. It waits, and can't move on into act 2.
 - [ ] Leave it waiting for 5 minutes. Nothing times out.
-- [ ] The second boss kill starts the duel in both, without either player pressing anything extra.
-- [ ] Loading screens and act transitions never report a lost connection (20 s without a tick counts as one).
+- [x] The second boss kill starts the duel in both, without either player pressing anything extra.
+- [x] Loading screens and act transitions never report a lost connection (20 s without a tick counts as one).
 
 ## B. Each duel
 - [ ] Both fighters start at their own current max HP, not the run's current HP. Check with two different max HP values.
-- [ ] Necrobinder: Osty comes into the duel with the HP it had.
+- [x] Necrobinder: Osty comes into the duel with the HP it had.
 - [ ] After the duel, run HP, deck, gold, relics and potions are as before it, apart from the reward and any potion used in the duel (note what happens to used potions).
 - [ ] Nothing carries over from the last duel: no block, powers or turn count.
-- [ ] Act 1 and 2 winner gets gold, a relic **and** a card choice, once. The loser gets nothing.
-- [ ] Act 1 or 2 draw: neither gets anything and both runs continue.
+- [x] Act 1 and 2 winner gets gold, a relic **and** a card choice, once. The loser gets nothing.
+- [x] Act 1 or 2 draw: neither gets anything and both runs continue.
 - [ ] Both runs continue into the next act after the result screen, even if one player closes it much later than the other.
 
 ## C. Act 3 and the tiebreaker
-- [ ] The act 3 duel winner wins the match. Both screens agree, and no reward is offered.
-- [ ] Draw the act 3 duel: both return to max HP, the whole deck is in hand, and energy is the normal amount (not refilled beyond it).
+- [x] The act 3 duel winner wins the match. Both screens agree, and no reward is offered.
+- [x] Draw the act 3 duel: both return to max HP, the whole deck is in hand, and energy is the normal amount (not refilled beyond it).
 - [ ] One turn only. More HP after it wins; equal HP draws the match.
 - [ ] A large late-game hand is usable: every card can be seen and picked.
 - [ ] Letting the 120 s timer expire during the tiebreaker still resolves it.
@@ -78,7 +80,7 @@ Before starting: check the game version (not public beta), and ask Jacob before 
 ## D. Deaths in the run
 - [ ] Die in one instance. It shows a waiting or spectating state, and the other keeps playing.
 - [ ] The survivor wins on entering a floor past the death floor, not on reaching the same floor.
-- [ ] Die on an act boss that the other player then beats: the survivor wins at the boss kill and no duel starts.
+- [x] Die on an act boss that the other player then beats: the survivor wins at the boss kill and no duel starts.
 - [ ] Die further than a survivor who is behind: they skip the duel for that act, get no reward, and keep climbing.
 - [ ] Both die on the same floor: draw. Both die on different floors: the further one wins.
 - [ ] A death in a duel is not treated as a death in the run.
@@ -87,7 +89,7 @@ Before starting: check the game version (not public beta), and ask Jacob before 
 ## E. Quitting and lost connections
 - [ ] Quit from the game menu (abandon the run or leave the match): the quitter loses, the other wins. Try it while climbing, while waiting at the boss and mid-duel.
 - [ ] Close the game window: same as quitting. If the game can't tell this apart from a crash, report what it records.
-- [ ] End the task in Task Manager: the other side gets no result (connection lost), not a win.
+- [x] End the task in Task Manager: the other side gets no result (connection lost), not a win.
 - [ ] Suspend one game (Resource Monitor, Suspend Process) for 30 s, then resume: both end with no result.
 - [ ] Suspend for 5 s: the match carries on.
 - [ ] Two PCs: pull the network cable for 30 s mid-duel. Both get no result.
@@ -95,4 +97,4 @@ Before starting: check the game version (not public beta), and ask Jacob before 
 - [ ] After any ending, the run can be abandoned and a new match started without restarting the game.
 
 ## F. One whole match
-- [ ] Play all three acts start to finish. Both logs agree on every duel result, the rewards and the final verdict.
+- [x] Play all three acts start to finish. Both logs agree on every duel result, the rewards and the final verdict.

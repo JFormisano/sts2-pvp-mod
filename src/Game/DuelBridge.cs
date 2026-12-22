@@ -154,8 +154,7 @@ public static class DuelBridge
             // The opponent's extra turns (Ambergris) happen while our game waits here, so we don't draw a hand for them.
             while (s.Phase == AdapterPhase.TurnResolved && s.State.ExtraNext(1 - Me) && !s.State.ExtraNext(Me))
             {
-                s.Continue();
-                if (!await ShowResolvedAsync(s)) return;
+                if (!await ContinueAsync(s) || !await ShowResolvedAsync(s)) return;
             }
             if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
         }
@@ -163,6 +162,20 @@ public static class DuelBridge
         {
             FailDuel("resolving a duel turn", e);
         }
+    }
+
+    /// <summary>Goes on to the next turn. A dead link never does, so wait for the match to end. False: it ended or the run was left, so stop.</summary>
+    private static async Task<bool> ContinueAsync(IAdapterSession s)
+    {
+        var shown = s.LastResult;
+        s.Continue();
+        while (s.Phase == AdapterPhase.TurnResolved && ReferenceEquals(s.LastResult, shown))
+        {
+            if (Aborted) { AbortDuel(); return false; }
+            if (Session != s) return false;
+            await Task.Delay(50);
+        }
+        return true;
     }
 
     /// <summary>Waits for the turn's result and shows it. False: the match ended or the run was left, so stop.</summary>
@@ -224,7 +237,7 @@ public static class DuelBridge
         if (!Active) return;
         var s = Session!;
         bool wasTiebreaker = Tiebreaker.Active;
-        if (s.Phase == AdapterPhase.TurnResolved) s.Continue();
+        if (s.Phase == AdapterPhase.TurnResolved && !await ContinueAsync(s)) return;
         if (s.Phase == AdapterPhase.Handoff && Bot != null) s.ConfirmHandoff(); // bot duel: no cover screen needed
         while (s.Phase == AdapterPhase.NotStarted || s.Phase == AdapterPhase.WaitingForOpponent)
         {
