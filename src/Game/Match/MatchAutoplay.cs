@@ -34,7 +34,7 @@ internal static class MatchAutoplay
     // STS2PVP_SHOTS=<folder>: a screenshot shortly after every phase change and before every reward screen is closed.
     private static readonly string? Shots = System.Environment.GetEnvironmentVariable("STS2PVP_SHOTS");
     private static int _shot;
-    private static double _shotIn = -1;
+    private static double _shotIn = -1, _shotEarly = -1;
     private static string _shotPhase = "";
 
     public static void Shot(string name)
@@ -46,8 +46,10 @@ internal static class MatchAutoplay
 
     private static void ShotOnChange(string what, double dt)
     {
-        if (what != _shotPhase) { _shotPhase = what; _shotIn = 2.5; }
+        if (what != _shotPhase) { _shotPhase = what; _shotIn = 2.5; _shotEarly = what.EndsWith("-duel") ? 0.6 : -1; }
         else if (_shotIn > 0 && (_shotIn -= dt) <= 0) Shot(what);
+        // The Battle Start banner is up only a moment: one more picture early in a duel.
+        if (_shotEarly > 0 && (_shotEarly -= dt) <= 0) Shot(what + "-early");
     }
 
     public static void Frame(MatchFlow flow, double dt)
@@ -146,7 +148,12 @@ internal static class MatchAutoplay
                 if (turn.Equals(_plannedTurn)) return;
                 _plannedTurn = turn;
                 if (d.IsTiebreaker) { await Task.Delay(1500); Shot("tiebreaker-hand"); }
-                else if (d.Turn == 1) await PlayDuelCardsAsync(player, d);
+                else if (d.Turn == 1)
+                {
+                    await PlayDuelCardsAsync(player, d);
+                    var opp = DuelBridge.Opponent;
+                    MatchFlow.Log($"test: duel turn 1: my HP {player.Creature.CurrentHp}/{player.Creature.MaxHp}, Strength {player.Creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>()}, opponent HP {opp?.CurrentHp}/{opp?.MaxHp}");
+                }
                 await PlayTurnAsync(player, attack: Mode == "win" || (Mode == "draw" && d.IsTiebreaker));
                 return;
             }
@@ -164,7 +171,9 @@ internal static class MatchAutoplay
             if (Mode == "die") player.Creature.SetCurrentHpInternal(1);
             else
             {
-                player.Creature.SetCurrentHpInternal(player.Creature.MaxHp);
+                // STS2PVP_RUNHP=n: stay hurt (n HP) through the run, so the duel opens with a hurt run and must still show full HP.
+                int runHp = int.TryParse(System.Environment.GetEnvironmentVariable("STS2PVP_RUNHP"), out var rh) && rh > 0 ? Math.Min(rh, player.Creature.MaxHp) : player.Creature.MaxHp;
+                player.Creature.SetCurrentHpInternal(runHp);
                 BossSkip.Weaken(fight);
             }
             await PlayTurnAsync(player, attack: Mode != "die");
