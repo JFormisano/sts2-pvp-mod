@@ -1,4 +1,5 @@
 using Godot;
+using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 
@@ -24,6 +25,8 @@ internal sealed class Popup
     public NPopupYesNoButton? Primary { get; }
     public NPopupYesNoButton? Red { get; }
 
+    private Control? _padButton;
+
     public Popup(Node layer, string title, string body, Choice? red = null, Choice? green = null)
     {
         Root = GameUi.Box(GameUi.Dim);
@@ -46,6 +49,25 @@ internal sealed class Popup
         if (red is { } r) { Wire(no, r, isYes: false); Red = no; Primary ??= no; }
         else no.DisconnectHotkeys();
         if ((red == null) != (green == null)) Centre(red != null ? no : yes);
+    }
+
+    /// <summary>
+    /// For a button that no key presses: a controller can still reach it by focus. Keyboard and mouse players get no focus,
+    /// so no key of theirs presses it.
+    /// </summary>
+    public void LetControllerFocus(NPopupYesNoButton button)
+    {
+        button.FocusMode = Control.FocusModeEnum.All;
+        _padButton = button;
+        Callable.From(TakeFocus).CallDeferred();
+    }
+
+    /// <summary>Drops whatever is focused under the popup, then gives a controller its button.</summary>
+    public void TakeFocus()
+    {
+        GameUi.DropFocus();
+        if (_padButton != null && GodotObject.IsInstanceValid(_padButton) && NControllerManager.Instance?.InputType == InputType.Controller)
+            _padButton.GrabFocus();
     }
 
     private static void Wire(NPopupYesNoButton button, Choice choice, bool isYes)

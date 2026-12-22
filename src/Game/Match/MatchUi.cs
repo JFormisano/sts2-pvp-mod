@@ -213,6 +213,7 @@ internal static class MatchUi
         string Body() => text + "\n\n" + (armed ? "Press Forfeit again to give up the match." : Opponent(f.Match));
         // No key presses it: two taps of Esc must not lose the match.
         _popup = new Popup(Layer(), title, Body(), red: new("Forfeit", () => { if (armed) f.Match.Forfeit(); else armed = true; }, Hotkey: false));
+        _popup.LetControllerFocus(_popup.Red!);
         _liveText = Body;
     }
 
@@ -322,6 +323,13 @@ internal static class MatchUi
     /// <summary>A popup or the lobby is over the game.</summary>
     public static bool Covering => _popup != null || _lobby != null;
 
+    /// <summary>What a controller may focus while <see cref="Covering"/>: nothing under the popup or lobby.</summary>
+    public static void FocusCover()
+    {
+        if (_popup != null) _popup.TakeFocus();
+        else GameUi.DropFocus();
+    }
+
     /// <summary>The run is starting: let the lobby fade away as the game's own screen goes black under it.</summary>
     public static void FadeOutLobby()
     {
@@ -357,7 +365,7 @@ internal static class CoveredFocusPatch
     static bool Prefix()
     {
         if (!MatchUi.Covering) return true;
-        GameUi.DropFocus();
+        MatchUi.FocusCover();
         return false;
     }
 }
