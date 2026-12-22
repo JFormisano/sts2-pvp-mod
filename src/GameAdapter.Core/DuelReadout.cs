@@ -9,7 +9,7 @@ public static class DuelReadout
     /// Stacks the game screen has nothing to show for: Osty's soak (the game shows it on Osty) and the second half of
     /// Toric Toughness (bookkeeping behind the ToricToughness stack).
     /// </summary>
-    private static readonly HashSet<string> NotShown = new(StringComparer.Ordinal) { Powers.DieForYou, Powers.ToricToughnessLater };
+    private static readonly HashSet<string> NotShown = new(StringComparer.Ordinal) { Powers.DieForYou, Powers.ToricToughnessLater, Powers.BeltBuckle };
 
     /// <param name="foe">The other fighter; Undying Sigil depends on them.</param>
     public static IReadOnlyList<(string Power, int Amount)> ShownPowers(Fighter f, Fighter? foe = null) =>

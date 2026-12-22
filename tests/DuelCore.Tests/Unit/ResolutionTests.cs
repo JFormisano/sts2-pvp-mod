@@ -31,12 +31,41 @@ public class ResolutionOrderTests
     }
 
     [Fact]
-    public void Dexterity_gained_this_turn_does_not_change_this_turns_block()
+    public void Dexterity_counts_for_block_played_after_it_and_not_before()
     {
-        // block (step 1) comes before self powers (step 2)
-        var d = NewDuel(); Resolve(d, L(Pwr(Powers.Dexterity, 3), Defend), None);
-        Assert.Equal(5, d.A().Block);
-        Assert.Equal(3, d.A().Dexterity);
+        var after = NewDuel(); Resolve(after, L(Pwr(Powers.Dexterity, 3), Defend), None);
+        Assert.Equal(8, after.A().Block);
+        Assert.Equal(3, after.A().Dexterity);
+
+        var before = NewDuel(); Resolve(before, L(Defend, Pwr(Powers.Dexterity, 3)), None);
+        Assert.Equal(5, before.A().Block);
+        Assert.Equal(3, before.A().Dexterity);
+    }
+
+    [Fact]
+    public void Dexterity_lost_counts_for_block_played_after_it()
+    {
+        var d = NewDuel(); Resolve(d, L(Defend, Pwr(Powers.Dexterity, -2), Defend), None);
+        Assert.Equal(5 + 3, d.A().Block);
+        Assert.Equal(-2, d.A().Dexterity);
+    }
+
+    [Fact]
+    public void Temporary_dexterity_counts_for_later_block_only_and_is_gone_next_turn()
+    {
+        var d = NewDuel(); Resolve(d, L(Defend, Pwr(Powers.TempDexterity, 3), Defend), None);
+        Assert.Equal(5 + 8, d.A().Block);
+        Assert.Equal(0, d.A().Dexterity);
+    }
+
+    [Fact]
+    public void Planning_preview_uses_the_same_Dexterity_order()
+    {
+        var plays = L(Defend, Pwr(Powers.Dexterity, 2), Defend);
+        var d = NewDuel(); d.BeginTurn();
+        var preview = new OpponentPreview(d.State, 0, d.Rules);
+        foreach (var play in plays) preview.Add(play);
+        Assert.Equal(5 + 7, preview.Self.Block);
     }
 
     [Fact]
