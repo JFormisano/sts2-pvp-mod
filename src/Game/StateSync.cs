@@ -1,7 +1,6 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
-using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
@@ -35,23 +34,11 @@ internal static class StateSync
         me.SetMaxHpInternal(self.MaxHp);
         me.SetCurrentHpInternal(self.Hp);
         _unannouncedHp = me.CurrentHp - before;
-        TakeBackRedSkull(me, before);
         var c = DuelBridge.Opponent!;
         c.SetMaxHpInternal(opp.MaxHp);
         c.SetCurrentHpInternal(opp.Hp);
         OpponentLook.ShowOsty(opp);
         DuelBridge.Log($"at start: you {me.CurrentHp}/{me.MaxHp} (was {before}), opponent {c.CurrentHp}/{c.MaxHp} HP, Osty {(opp.OstyAlive ? opp.OstyHp.ToString() : "none")}");
-    }
-
-    /// <summary>Removes it directly: the relic's own removal is blocked in a duel, and the turn 1 sync comes after the banner.</summary>
-    private static void TakeBackRedSkull(Creature me, int runHp)
-    {
-        var skull = me.Player!.Relics.FirstOrDefault(r => r.Id.Entry == "RED_SKULL");
-        int given = DuelReadout.RedSkullRunStrength(skull != null, runHp, me.MaxHp);
-        if (given == 0) return;
-        skull!.Status = RelicStatus.Normal;
-        if (me.Powers.OfType<StrengthPower>().FirstOrDefault() is not { } strength) return;
-        if (strength.Amount == given) strength.RemoveInternal(); else strength.SetAmount(strength.Amount - given, silent: true);
     }
 
     public static Task ApplyTruthAsync(DuelState state)
