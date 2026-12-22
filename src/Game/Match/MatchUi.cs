@@ -188,7 +188,7 @@ internal static class MatchUi
         }
         else if (detail?.StartsWith("opponent left") == true)
             ShowError($"{name} left the lobby",
-                host ? "The match did not start.\nHost again to send a new invite." : "The match did not start.",
+                host ? "The match did not start.\nHost again to wait for a new opponent." : "The match did not start.",
                 host ? "Host again" : null, a?.Again);
         else ShowError("The match did not start", detail ?? "The connection was lost.", a != null ? "Try again" : null, a?.Again);
     }
