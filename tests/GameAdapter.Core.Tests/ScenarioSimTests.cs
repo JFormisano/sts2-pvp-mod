@@ -25,7 +25,7 @@ public class ScenarioSimTests
     /// <summary>The play the game records for a card id ("X+" is the upgraded card). Numbers are v0.111.1 base and upgraded values.</summary>
     private static readonly CommandMapper Mapper = new();
 
-    internal static Play Book(string idPlus, int turn = 1)
+    internal static Play Book(string idPlus, int turn = 1, bool kusarigama = false)
     {
         bool up = idPlus.EndsWith("+");
         string id = up ? idPlus[..^1] : idPlus;
@@ -63,6 +63,10 @@ public class ScenarioSimTests
             "BULLY" => new Play(id, new Damage(0) { Formula = new Formula(FormulaSource.TargetVulnerable, U(4, 7), U(2, 3), 1) }) { Traits = attack },
             "REND" => new Play(id, new Damage(0) { Formula = new Formula(FormulaSource.TargetDebuffs, U(10, 15), U(5, 8), 1) }) { Traits = attack },
             "HAVOC" => Card(id, u),
+            // Body Slam deals your Block; with Kusarigama its third Attack of the turn also records the relic's unpowered 6 during the play
+            "BODY_SLAM" => Mapper.Map(new CardInfo(id, "Body Slam", kusarigama
+                ? new[] { new GameCommand(CommandKind.Damage, 0), new GameCommand(CommandKind.Damage, 6, Unpowered: true) }
+                : new[] { new GameCommand(CommandKind.Damage, 0) }, Traits: attack)).Play,
             "BLOODLETTING" => Card(id, u, new LoseHp(3), new NowEffect(NowKind.GainEnergy, 2)),
             // the card's own hit counts as the game works them out when it is played (docs/card-coverage.md, "What the game is told about damage")
             "SPITE" => Card(id, attack, Hit(5, turn >= 3 ? 2 : 1)),
@@ -103,7 +107,7 @@ public class ScenarioSimTests
             potions += st.GivePotions.Length;
             foreach (var id in st.Play)
             {
-                var play = Book(id, turn);
+                var play = Book(id, turn, relics.Contains("KUSARIGAMA"));
                 if (play.Has(PlayTraits.Potion))
                 {
                     potions--;
@@ -138,6 +142,7 @@ public class ScenarioSimTests
     [Theory]
     [InlineData("deck-ironclad")]
     [InlineData("deck-defect")]
+    [InlineData("kusarigama-bodyslam")]
     [InlineData("dealt-necro")]
     [InlineData("dealt-ironclad")]
     [InlineData("buckle-last-potion")]

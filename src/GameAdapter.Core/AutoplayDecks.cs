@@ -187,5 +187,11 @@ public static class AutoplayDecks
         {
             StartRelics = new[] { "CENTENNIAL_PUZZLE" }, Script = Passes(3), Verify = AutoplayChecks.PuzzleEnemy,
         },
+        new AutoplayScenario("kusarigama-bodyslam", "Ironclad with Kusarigama: Body Slam is the third Attack of the turn, so the opponent takes your Block as Body Slam damage plus Kusarigama's unpowered 6; turn 2 with Strength", 200, Array.Empty<string>(), null)
+        {
+            StartRelics = new[] { "KUSARIGAMA" },
+            Script = new[] { Hand("DEFEND_IRONCLAD DEFEND_IRONCLAD STRIKE_IRONCLAD STRIKE_IRONCLAD BODY_SLAM"), Hand("INFLAME DEFEND_IRONCLAD STRIKE_IRONCLAD STRIKE_IRONCLAD BODY_SLAM") },
+            Verify = r => AutoplayChecks.Expect(r, DeckWants.KusarigamaBodySlam),
+        },
     };
 }

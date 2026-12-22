@@ -84,6 +84,8 @@ Every run does two things:
 | `puzzle-self` | Ironclad, Centennial Puzzle | the first Bloodletting draws 3 cards at once (hand +2), the second none (PR #29) |
 | `puzzle-enemy` | Ironclad, Centennial Puzzle | the opponent's first hit draws 3 cards during its turn: turn 2 opens with 8 cards, turn 3 with 5 (PR #29) |
 
+| `kusarigama-bodyslam` | Ironclad, Kusarigama | Body Slam as the third Attack: Block 10 damage + Kusarigama's unpowered 6 (turn 1: 177); with Strength 2 and Block 5: 7 + 6 (turn 2: 153) (PR #34) |
+
 **Kill rewards in a match (PR #30):** `powershell -File tests\autoplay\run-kills.ps1` plays two matches with an 8 HP run (`STS2PVP_MAXHP`) and a card played first in each duel (`STS2PVP_DUELCARDS`): match 1 the host kills with Feed (act 1), The Hunt (act 2), Hand of Greed (act 3, nothing is paid); match 2 both players kill each other in act 1 (host Feed, client Hand of Greed: both paid), in act 2 only the host kills. The checks read the `[match] kill reward:` and `duel rewards done` log lines. About 30 minutes.
 
 **Tiebreaker that one player wins:** `run-scenarios.ps1 -Tiebreaker` (or `run-match.ps1 -HostMode draw -ClientMode draw -HostRelic VAJRA`): both draw the act 3 duel, so the tiebreaker decides. The host holds Vajra (`STS2PVP_RELIC=VAJRA`, test only): +1 Strength, so its three Strikes hit for 21 against 18 (62 HP against 59). Deck size does not matter, because the tiebreaker hand is limited by energy (3); a first try with a 40 card host deck drew. Passed in the game: host `Verdict=Win Reason=Tiebreaker`, client `Verdict=Loss`, 91 duel turns with identical hashes on both sides.

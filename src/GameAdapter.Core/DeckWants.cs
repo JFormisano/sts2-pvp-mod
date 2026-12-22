@@ -154,4 +154,15 @@ internal static class DeckWants
     /// Strike 6, then Beat Into Shape 5 and Forge 5 + 5 per earlier hit this turn = 10, then Sovereign Blade 10 + 10 = 20: 31 - 5 block = 26: 174; the Strike costs me 6.
     /// </summary>
     public static readonly Want[] BeatIntoShape = { new(1, MyHp: 194, OppHp: 174) };
+
+    /// <summary>
+    /// T1: Defend x2 = block 10; Strike 6, Strike 6, Body Slam (the third Attack) = my Block 10, and Kusarigama's unpowered 6 after it: 6+6+10+6 = 28, 5 into the bot's block: 177.
+    /// The bot's Strike takes 6 of my 10 block: 4 left.
+    /// T2: Inflame +2; Defend 5; Strike 8, Strike 8, Body Slam 5 + 2 Strength = 7, Kusarigama 6: 29 - 5 = 24: 153. My block 5 against the Strike: 1 gets through: 199.
+    /// </summary>
+    public static readonly Want[] KusarigamaBodySlam =
+    {
+        new(1, MyHp: 200, MyBlock: 4, OppHp: 177),
+        new(2, MyHp: 199, MyBlock: 0, MyStr: 2, OppHp: 153),
+    };
 }
