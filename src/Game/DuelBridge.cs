@@ -75,6 +75,7 @@ public static class DuelBridge
         Open.Clear(); Started.Clear(); Pending.Clear();
         _endIssuedTurn = 0; ReadyTurn = 0; LostHpLastTurn = false; OrbsToPublish = false;
         OrbDisplay.Reset();
+        ReadoutDisplay.Reset();
     }
 
     public static List<GameCommand>? Recording => Open.Count > 0 && !StateSync.Syncing.Value ? Open[^1].Commands : null;
@@ -225,6 +226,7 @@ public static class DuelBridge
         // The combat must already be ending when a fighter is shown at 0 HP.
         if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
         await StateSync.ApplyTruthAsync(s.State);
+        ReadoutDisplay.Update(s); // the frame hook stops once the duel is over, so the last turn is shown from here
         return true;
     }
 
@@ -279,6 +281,7 @@ public static class DuelBridge
         if (Tiebreaker.Active && !wasTiebreaker) await Tiebreaker.DealWholeDeckAsync(Local!.Player!);
         if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
         await StateSync.ApplyTruthAsync(s.State);
+        if (s.Phase == AdapterPhase.Over) ReadoutDisplay.Update(s); // a turn-start death
         Log($"turn {s.Turn} planning (phase {s.Phase})");
         if (s.Phase == AdapterPhase.Planning && Local?.Player != null)
         {
@@ -348,6 +351,7 @@ public static class DuelBridge
         // A turn-start card choice lets the game finish its turn start before the duel has advanced, so this waits for it.
         if (OrbsToPublish && s.Phase == AdapterPhase.Planning && s.Turn == ReadyTurn) { OrbsToPublish = false; PublishMyOrbs(s); }
         OrbDisplay.Update(s);
+        ReadoutDisplay.Update(s);
         if (before == AdapterPhase.Planning && s.Phase != AdapterPhase.Planning && Local?.Player != null)
         {
             Log("timer expired: ending the turn");
