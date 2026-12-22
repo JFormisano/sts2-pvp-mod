@@ -19,7 +19,7 @@ public sealed class NetSession : IDisposable
     private readonly IClock _clock;
 
     // lobby
-    private bool _helloSent, _handshakeDone, _localReady, _remoteReady;
+    private bool _helloSent, _handshakeDone;
     // progress
     private int _localFinishedAct = -1;
     // duel
@@ -44,6 +44,7 @@ public sealed class NetSession : IDisposable
         IsHost = isHost;
         _o = options ?? new SessionOptions();
         _clock = _o.Clock;
+        LocalCharacter = _o.Character;
         _lastRecv = _lastPing = _clock.Now;
         Phase = transport.IsConnected ? SessionPhase.Lobby : SessionPhase.Disconnected;
         if (isHost) { Seed = _o.Seed; MatchId = Guid.NewGuid().ToString("N"); }
@@ -56,6 +57,10 @@ public sealed class NetSession : IDisposable
     public string? MatchId { get; private set; }
     public string? OpponentName { get; private set; }
     public string? OpponentCharacter { get; private set; }
+    /// <summary>This player's character. Final once <see cref="MatchStarted"/> is raised.</summary>
+    public string LocalCharacter { get; private set; }
+    public bool LocalReady { get; private set; }
+    public bool OpponentReady { get; private set; }
     public bool HandshakeComplete => _handshakeDone;
     public int CurrentAct => _act;
     public int CurrentTurn => _turn;
@@ -107,15 +112,28 @@ public sealed class NetSession : IDisposable
     {
         if (_helloSent) return;
         _helloSent = true;
-        if (!IsHost) Send(new HelloMsg(SessionOptions.ProtocolVersion, _o.GameVersion, _o.ModVersion, _o.PlayerName, _o.Character));
+        if (!IsHost) Send(new HelloMsg(SessionOptions.ProtocolVersion, _o.GameVersion, _o.ModVersion, _o.PlayerName, LocalCharacter));
     }
 
-    public void SetReady()
+    /// <summary>Change this player's character. Does nothing while ready or once the match has started.</summary>
+    public void SetCharacter(string character)
+    {
+        if (LocalReady || Phase is not (SessionPhase.Lobby or SessionPhase.Disconnected) || character == LocalCharacter) return;
+        LocalCharacter = character;
+        // Before the guest's hello or the host's welcome has gone out, that message carries it.
+        if (IsHost ? _handshakeDone : _helloSent) Send(new PickMsg(character));
+    }
+
+    /// <summary>
+    /// Ready up, or take it back. The host starts the match as soon as it knows both are ready, so the guest's
+    /// taking it back can arrive too late, and <see cref="MatchStarted"/> then follows.
+    /// </summary>
+    public void SetReady(bool ready = true)
     {
         if (!_handshakeDone) throw new InvalidOperationException("Handshake not complete.");
-        if (_localReady) return;
-        _localReady = true;
-        Send(new ReadyMsg());
+        if (Phase != SessionPhase.Lobby || LocalReady == ready) return;
+        LocalReady = ready;
+        Send(new ReadyMsg(ready));
         TryStartMatch();
     }
 
@@ -252,7 +270,14 @@ public sealed class NetSession : IDisposable
             case HelloMsg h when IsHost: OnHello(h); break;
             case WelcomeMsg w when !IsHost: Seed = w.Seed; MatchId = w.MatchId; OpponentName = w.HostName; OpponentCharacter = w.Character; CompleteHandshake(); break;
             case RejectMsg r when !IsHost: Rejected?.Invoke(r.Reason); Fail("rejected: " + r.Reason); break;
-            case ReadyMsg: _remoteReady = true; TryStartMatch(); break;
+            case PickMsg p when _handshakeDone && Phase == SessionPhase.Lobby: OpponentCharacter = p.Character; break;
+            case ReadyMsg r when Phase == SessionPhase.Lobby: OpponentReady = r.Ready; TryStartMatch(); break;
+            case StartMsg s when !IsHost && _handshakeDone && Phase == SessionPhase.Lobby:
+                // The host's word on both picks: ours may have changed since the host saw us ready.
+                LocalCharacter = s.GuestCharacter;
+                OpponentCharacter = s.HostCharacter;
+                StartMatch();
+                break;
             case ProgressMsg p:
                 // "Act finished" belongs to one act: progress in another act means that boss is not beaten yet.
                 Opponent = Opponent with { Act = p.Act, Floor = p.Floor, ActFinished = Opponent.ActFinished && p.Act == Opponent.Act };
@@ -289,7 +314,7 @@ public sealed class NetSession : IDisposable
         if (why != null) { Send(new RejectMsg(why)); Fail(why); return; }
         OpponentName = h.PlayerName;
         OpponentCharacter = h.Character;
-        Send(new WelcomeMsg(_o.PlayerName, Seed ?? "", MatchId ?? "", _o.Character));
+        Send(new WelcomeMsg(_o.PlayerName, Seed ?? "", MatchId ?? "", LocalCharacter));
         CompleteHandshake();
     }
 
@@ -297,11 +322,15 @@ public sealed class NetSession : IDisposable
 
     private void TryStartMatch()
     {
-        if (_localReady && _remoteReady && Phase == SessionPhase.Lobby)
-        {
-            SetPhase(SessionPhase.Running);
-            MatchStarted?.Invoke();
-        }
+        if (!IsHost || !LocalReady || !OpponentReady || Phase != SessionPhase.Lobby) return;
+        Send(new StartMsg(LocalCharacter, OpponentCharacter ?? ""));
+        StartMatch();
+    }
+
+    private void StartMatch()
+    {
+        SetPhase(SessionPhase.Running);
+        MatchStarted?.Invoke();
     }
 
     private void StartDuelHandshake(int act)

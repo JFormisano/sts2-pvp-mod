@@ -72,13 +72,21 @@ public interface IMatchSession : IDisposable
     /// <summary>The other player's name and character id as their game sent them; null before the handshake.</summary>
     string? OpponentName { get; }
     string? OpponentCharacter { get; }
+    /// <summary>This player's character id. Both characters are final once <see cref="MatchStarted"/> is raised.</summary>
+    string LocalCharacter { get; }
+    bool LocalReady { get; }
+    bool OpponentReady { get; }
     /// <summary>The current duel, from <see cref="MatchPhase.DuelStarting"/> until <see cref="Continue"/>; otherwise null.</summary>
     NetDuelSession? Duel { get; }
     DuelReport? LastDuel { get; }
     MatchResult? Result { get; }
 
     void Start();
+    /// <summary>Change character in the lobby. Does nothing while ready.</summary>
+    void PickCharacter(string character);
     void Ready();
+    /// <summary>Take Ready back. Does nothing once the other player is ready too.</summary>
+    void Unready();
     /// <summary>The local player entered a floor. Floors must use the same numbering on both sides.</summary>
     void FloorEntered(int act, int floor);
     /// <summary>The local player beat the last boss of an act. <paramref name="runHp"/> is the run's current HP, returned after the duel.</summary>

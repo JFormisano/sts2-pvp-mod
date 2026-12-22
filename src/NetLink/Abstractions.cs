@@ -48,10 +48,10 @@ public sealed record OpponentProgress(int Act, int Floor, bool ActFinished, bool
 
 public sealed class SessionOptions
 {
-    public const int ProtocolVersion = 2;
+    public const int ProtocolVersion = 3;
 
     public string PlayerName { get; init; } = "Player";
-    /// <summary>Id of the character this player chose; the opponent shows it. Opaque to NetLink.</summary>
+    /// <summary>Id of the character this player has picked on connecting; <see cref="NetSession.SetCharacter"/> changes it in the lobby. Opaque to NetLink.</summary>
     public string Character { get; init; } = "";
     public string GameVersion { get; init; } = "unknown";
     public string ModVersion { get; init; } = "0.0.0";

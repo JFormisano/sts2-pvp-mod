@@ -10,7 +10,9 @@ public sealed record PlayItem(string Id, int HandIndex = -1, int TargetIndex = -
 [JsonDerivedType(typeof(HelloMsg), "hello")]
 [JsonDerivedType(typeof(WelcomeMsg), "welcome")]
 [JsonDerivedType(typeof(RejectMsg), "reject")]
+[JsonDerivedType(typeof(PickMsg), "pick")]
 [JsonDerivedType(typeof(ReadyMsg), "ready")]
+[JsonDerivedType(typeof(StartMsg), "start")]
 [JsonDerivedType(typeof(ProgressMsg), "progress")]
 [JsonDerivedType(typeof(ActFinishedMsg), "actDone")]
 [JsonDerivedType(typeof(PlayerDiedMsg), "died")]
@@ -28,7 +30,12 @@ public abstract record Msg;
 public sealed record HelloMsg(int ProtocolVersion, string GameVersion, string ModVersion, string PlayerName, string Character = "") : Msg;
 public sealed record WelcomeMsg(string HostName, string Seed, string MatchId, string Character = "") : Msg;
 public sealed record RejectMsg(string Reason) : Msg;
-public sealed record ReadyMsg : Msg;
+/// <summary>The sender's character in the lobby changed.</summary>
+public sealed record PickMsg(string Character) : Msg;
+/// <summary>The sender is ready, or has taken Ready back.</summary>
+public sealed record ReadyMsg(bool Ready = true) : Msg;
+/// <summary>Host to guest: the match starts now, with these two characters. Only the host decides this.</summary>
+public sealed record StartMsg(string HostCharacter, string GuestCharacter) : Msg;
 public sealed record ProgressMsg(int Act, int Floor) : Msg;
 public sealed record ActFinishedMsg(int Act, int Floor, string? Loadout = null) : Msg;
 public sealed record PlayerDiedMsg(int Act, int Floor) : Msg;
