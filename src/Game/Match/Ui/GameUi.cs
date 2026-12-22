@@ -154,10 +154,10 @@ internal static class GameUi
     /// <summary>The stone of the game's popup, stretched to any size.</summary>
     public static TextureRect Stone()
     {
-        var popup = Scene("ui/vertical_popup").Instantiate<TextureRect>();
+        var popup = Scene("ui/vertical_popup").Instantiate<Control>(); // its script's class is not a TextureRect
         var stone = new TextureRect
         {
-            Texture = popup.Texture,
+            Texture = popup.Get(TextureRect.PropertyName.Texture).As<Texture2D>(),
             Material = popup.Material,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.Scale,

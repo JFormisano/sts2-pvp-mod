@@ -19,6 +19,7 @@ internal static class MenuScreens
 
     private static readonly Dictionary<Page, NMultiplayerSubmenu> Pages = new();
     private const string ContentNode = "PvpContent";
+    public const string OursMeta = "pvp";
     private static string _address = "127.0.0.1", _seed = "";
 
     public static void AddMenuLine(NMainMenu menu)
@@ -51,6 +52,7 @@ internal static class MenuScreens
     {
         var screen = GameUi.Scene("screens/multiplayer_submenu").Instantiate<NMultiplayerSubmenu>();
         screen.Visible = false;
+        screen.SetMeta(OursMeta, true); // before _Ready, so the game's handlers never act on it
         stack.AddChild(screen);
         // With a saved co-op run the game shows Load and Abandon in place of Host. It decides that once, as the screen is made.
         screen.GetNode<Control>("ButtonContainer/HostButton").Visible = true;
@@ -127,8 +129,6 @@ internal static class MenuScreens
     private static Node Banner(NMultiplayerSubmenu screen, string path, Page opens)
     {
         var banner = screen.GetNode<NSubmenuButton>(path);
-        foreach (var connection in banner.GetSignalConnectionList(NClickableControl.SignalName.Released))
-            banner.Disconnect(NClickableControl.SignalName.Released, connection["callable"].AsCallable());
         banner.Connect(NClickableControl.SignalName.Released, Callable.From<NButton>(_ => GameUi.Press(() => Show(opens))));
         return banner;
     }
@@ -184,4 +184,17 @@ internal static class MenuScreens
     }
 
     private static ColorRect Divider() => GameUi.Box(GameUi.DarkBox);
+}
+
+/// <summary>
+/// The game's handlers stay connected to the banners of our copies of its screen, and a connection made from C# cannot be
+/// taken off again from outside. So they are told to do nothing there.
+/// </summary>
+[HarmonyPatch]
+internal static class GameBannerPatch
+{
+    static IEnumerable<System.Reflection.MethodBase> TargetMethods() =>
+        new[] { "OnHostPressed", "OpenJoinFriendsScreen" }.Select(name => AccessTools.Method(typeof(NMultiplayerSubmenu), name));
+
+    static bool Prefix(NMultiplayerSubmenu __instance) => !__instance.HasMeta(MenuScreens.OursMeta);
 }

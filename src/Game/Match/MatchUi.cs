@@ -71,6 +71,12 @@ internal static class MatchUi
 
     private static async Task ConnectSoonAsync(string? address, CharacterModel character, string? seed, bool autoReady)
     {
+        try { await OpenPagesAndConnectAsync(address, character, seed, autoReady); }
+        catch (Exception e) { ModEntry.Log.Error("[match] test start: " + e); }
+    }
+
+    private static async Task OpenPagesAndConnectAsync(string? address, CharacterModel character, string? seed, bool autoReady)
+    {
         await Task.Delay(4000); // the menu is still fading in
         MatchAutoplay.Shot("menu");
         MenuScreens.Show(MenuScreens.Page.Pvp);
