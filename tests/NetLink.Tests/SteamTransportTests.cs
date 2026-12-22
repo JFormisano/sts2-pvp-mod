@@ -5,7 +5,7 @@ namespace Sts2Pvp.NetLink.Tests;
 
 public class SteamTransportTests
 {
-    private const ulong HostId = 1001, GuestId = 1002, StrangerId = 9999;
+    private const ulong HostId = 1001, GuestId = 1002, StrangerId = FakeNetwork.StrangerId;
 
     private static Task<SteamTransport> Host(FakeSteam s, CancellationToken ct = default) => SteamTransport.AcceptAsync(s, ct, TimeSpan.Zero);
 
@@ -137,86 +137,93 @@ public class SteamTransportTests
         Assert.Equal(HostId, host);
     }
 
-    /// <summary>Stands in for Steam: events are queued and delivered by <see cref="Run"/>, as Steam's callbacks are once a frame.</summary>
-    private sealed class FakeNetwork
+    [Fact]
+    public async Task A_guest_who_gives_up_while_connecting_leaves_the_host_waiting_for_the_next_one()
     {
-        private readonly Dictionary<ulong, FakeSteam> _accounts = new();
-        private readonly Queue<Action> _callbacks = new();
-        private uint _handle;
+        var net = new FakeNetwork();
+        var h = net.Account(HostId);
+        var host = Host(h);
+        using var cts = new CancellationTokenSource();
+        var first = SteamTransport.ConnectAsync(net.Account(GuestId), HostId, cts.Token);
+        cts.Cancel();
+        net.Run();
 
-        public FakeSteam Account(ulong id) => _accounts[id] = new FakeSteam(this, id);
-        public uint NextHandle() => ++_handle;
-        public void Later(Action a) => _callbacks.Enqueue(a);
-        public FakeSteam Find(ulong id) => _accounts[id];
-        public void Run() { while (_callbacks.TryDequeue(out var a)) a(); }
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
+        Assert.False(host.IsCompleted);
+        Assert.Equal(0, h.OpenConnections);
+
+        var second = SteamTransport.ConnectAsync(net.Account(1003), HostId);
+        net.Run();
+        Assert.Equal(1003UL, (await host).Peer);
+        Assert.True((await second).IsConnected);
     }
 
-    private sealed class FakeSteam(FakeNetwork net, ulong id) : ISteamSockets
+    [Fact]
+    public async Task An_invite_the_host_has_cancelled_fails_instead_of_hanging()
     {
-        private sealed class End
-        {
-            public required FakeSteam Other;
-            public uint OtherHandle, ListenSocket;
-            public readonly Queue<byte[]> Inbox = new();
-        }
+        var net = new FakeNetwork();
+        using var cts = new CancellationTokenSource();
+        var host = Host(net.Account(HostId), cts.Token);
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => host);
 
-        private readonly Dictionary<uint, End> _ends = new();
-        private uint _listen;
+        var guest = SteamTransport.ConnectAsync(net.Account(GuestId), HostId);
+        net.Run();
+        await Assert.ThrowsAsync<IOException>(() => guest);
+    }
 
-        public event Action<SteamLinkChange>? Changed;
-        public bool Listening => _listen != 0;
+    [Fact]
+    public async Task Steam_refusing_to_listen_is_an_error()
+    {
+        var steam = new FakeNetwork().Account(HostId);
+        steam.RefuseListen = true;
+        await Assert.ThrowsAsync<IOException>(() => Host(steam));
+    }
 
-        public bool IsFriend(ulong peer) => peer != StrangerId;
-        public uint Listen(int virtualPort) => _listen = net.NextHandle();
-        public void CloseListen(uint listenSocket) => _listen = 0;
+    [Fact]
+    public async Task A_connection_steam_will_not_accept_is_closed_and_the_host_keeps_waiting()
+    {
+        var net = new FakeNetwork();
+        var h = net.Account(HostId);
+        h.RefuseAccept = true;
+        var host = Host(h);
+        var guest = SteamTransport.ConnectAsync(net.Account(GuestId), HostId);
+        net.Run();
 
-        public uint Connect(ulong peer, int virtualPort)
-        {
-            var host = net.Find(peer);
-            uint mine = net.NextHandle(), theirs = net.NextHandle();
-            _ends[mine] = new End { Other = host, OtherHandle = theirs };
-            net.Later(() =>
-            {
-                if (!host.Listening) { Raise(mine, SteamLinkState.Closed, peer, "nobody there"); return; }
-                host._ends[theirs] = new End { Other = this, OtherHandle = mine, ListenSocket = host._listen };
-                host.Raise(theirs, SteamLinkState.Connecting, id);
-            });
-            return mine;
-        }
+        await Assert.ThrowsAsync<IOException>(() => guest);
+        Assert.False(host.IsCompleted);
+        Assert.Equal(0, h.OpenConnections);
+    }
 
-        public bool Accept(uint connection)
-        {
-            var end = _ends[connection];
-            net.Later(() => Raise(connection, SteamLinkState.Connected, end.Other.Id));
-            net.Later(() => end.Other.Raise(end.OtherHandle, SteamLinkState.Connected, id));
-            return true;
-        }
+    [Fact]
+    public async Task A_dropped_link_is_not_mistaken_for_the_opponent_leaving()
+    {
+        var (ht, gt, net) = await Pair();
+        var host = new NetSession(ht, true);
+        var guest = new NetSession(gt, false);
 
-        private ulong Id => id;
+        net.Drop();
+        host.Pump();
+        guest.Pump();
 
-        public bool Send(uint connection, byte[] frame)
-        {
-            if (!_ends.TryGetValue(connection, out var end) || !end.Other._ends.TryGetValue(end.OtherHandle, out var far)) return false;
-            far.Inbox.Enqueue((byte[])frame.Clone());
-            return true;
-        }
+        Assert.Equal("connection closed", host.DisconnectReason);
+        Assert.Equal("connection closed", guest.DisconnectReason);
+    }
 
-        public void Receive(uint connection, Action<byte[]> deliver)
-        {
-            if (_ends.TryGetValue(connection, out var end))
-                while (end.Inbox.TryDequeue(out var frame)) deliver(frame);
-        }
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("null")]
+    [InlineData("{\"t\":\"nonsense\"}")]
+    [InlineData("{\"t\":\"commit\",\"act\":\"one\"}")]
+    public async Task Bad_data_from_the_other_side_ends_the_link(string frame)
+    {
+        var (ht, gt, _) = await Pair();
+        var host = new NetSession(ht, true);
 
-        public void Close(uint connection, bool linger)
-        {
-            if (!_ends.Remove(connection, out var end)) return;
-            net.Later(() => end.Other.Raise(end.OtherHandle, SteamLinkState.Closed, id, "closed by peer"));
-        }
+        gt.Send(System.Text.Encoding.UTF8.GetBytes(frame));
+        host.Pump();
 
-        private void Raise(uint connection, SteamLinkState state, ulong peer, string reason = "")
-        {
-            if (!_ends.TryGetValue(connection, out var end)) return;
-            Changed?.Invoke(new SteamLinkChange(connection, end.ListenSocket, peer, state, reason));
-        }
+        Assert.Equal("malformed frame", host.DisconnectReason);
+        Assert.False(ht.IsConnected);
     }
 }
