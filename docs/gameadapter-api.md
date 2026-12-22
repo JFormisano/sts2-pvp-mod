@@ -62,3 +62,5 @@ Enabled by the environment variable **`STS2PVP_DUEL`**: `1` is a single-machine 
 * The game's own start-of-turn Poison, Doom and block clearing run too; the sync at turn start overwrites them with DuelCore's result (a lethal game-side Poison tick could kill you a moment before the sync).
 * The proxy shows the placeholder name "Big Dummy" and Defect visuals. No handoff cover UI yet (the bot duel needs none); `HotSeatSession` exposes `Handoff` for it.
 * A human second player on one screen needs a second hand and deck; M2 ships the bot and network opponents plus the hot-seat session logic.
+
+See also docs/orbs.md (Defect orbs: capture, timer order, what the opponent sees, known gaps).

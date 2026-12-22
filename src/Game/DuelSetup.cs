@@ -24,6 +24,7 @@ internal static class DuelSetup
 
     private static void PlaceOpponent()
     {
+        DuelBridge.ResetForNewDuel(); // both the single duel and every duel of a match come through here
         var state = CombatManager.Instance.DebugOnlyGetState()!;
         var me = state.Players[0].Creature;
         DuelBridge.Local = me;

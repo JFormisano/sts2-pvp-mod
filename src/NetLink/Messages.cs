@@ -19,6 +19,7 @@ public sealed record PlayItem(string Id, int HandIndex = -1, int TargetIndex = -
 [JsonDerivedType(typeof(TurnRevealMsg), "reveal")]
 [JsonDerivedType(typeof(TurnHashMsg), "hash")]
 [JsonDerivedType(typeof(DuelResultMsg), "result")]
+[JsonDerivedType(typeof(OrbsMsg), "orbs")]
 [JsonDerivedType(typeof(PingMsg), "ping")]
 [JsonDerivedType(typeof(ByeMsg), "bye")]
 public abstract record Msg;
@@ -35,6 +36,8 @@ public sealed record TurnCommitMsg(int Act, int Turn, string Commitment) : Msg;
 public sealed record TurnRevealMsg(int Act, int Turn, string PlaysJson, string Nonce) : Msg;
 public sealed record TurnHashMsg(int Act, int Turn, string StateHash) : Msg;
 public sealed record DuelResultMsg(int Act, string Result) : Msg;
+/// <summary>The orbs (by id, in queue order) a player holds at the START of a turn. Sent once at turn start; later changes are not sent, so the opponent sees them only after the turn resolves (next turn start).</summary>
+public sealed record OrbsMsg(int Act, int Turn, string[] Orbs) : Msg;
 public sealed record PingMsg(long Ticks) : Msg;
 public sealed record ByeMsg(string Reason) : Msg;
 

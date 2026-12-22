@@ -53,12 +53,24 @@ public static class DuelBridge
         public List<GameCommand> Commands { get; } = new();
         public CardModel? Card { get; init; }
         public PotionModel? Potion { get; init; }
+        /// <summary>Set for Defect orb passives: they have no card or potion. True = end of turn, false = turn start.</summary>
+        public bool? OrbTurnEnd { get; init; }
     }
+
+    private static int _endIssuedTurn;
 
     // Cards can play other cards, so recording is a stack. Plays join the duel in the order they started.
     private static readonly List<RecordFrame> Open = new();
     private static readonly List<RecordFrame> Started = new();
     private static readonly List<Play> Pending = new();
+
+    /// <summary>Clears everything a previous duel left behind (statics): recording stacks, pending plays, the ready and early-end-turn markers.</summary>
+    internal static void ResetForNewDuel()
+    {
+        Open.Clear(); Started.Clear(); Pending.Clear();
+        _endIssuedTurn = 0; ReadyTurn = 0;
+        OrbDisplay.Reset();
+    }
 
     public static List<GameCommand>? Recording => Open.Count > 0 && !StateSync.Syncing.Value ? Open[^1].Commands : null;
     public static void Log(string msg) { ModEntry.Log.Info("[duel] " + msg); TestLog.Write("[duel] " + msg); }
@@ -67,9 +79,9 @@ public static class DuelBridge
         // Relic and power hooks that fire during a card or potion have no card source; they belong to that play.
         Recording != null && (card == null || Open.Any(f => ReferenceEquals(f.Card, card)));
 
-    internal static RecordFrame Begin(CardModel? card = null, PotionModel? potion = null)
+    internal static RecordFrame Begin(CardModel? card = null, PotionModel? potion = null, bool? orbTurnEnd = null)
     {
-        var frame = new RecordFrame { Card = card, Potion = potion };
+        var frame = new RecordFrame { Card = card, Potion = potion, OrbTurnEnd = orbTurnEnd };
         Open.Add(frame);
         Started.Add(frame);
         return frame;
@@ -92,7 +104,12 @@ public static class DuelBridge
                     player.Relics.Any(r => r.Id.Entry == "BELT_BUCKLE"), player.Potions.Count());
                 Commit(potion.Id.Entry, potion.Id.Entry, PlayTraits.Potion, cmds);
             }
-            else if (f.Commands.Count > 0) Commit("TRIGGER", "Trigger", PlayTraits.Potion, f.Commands); // not a card: no per-card effects
+            else if (f.OrbTurnEnd is { } end)
+            {
+                // Orb passives: end of turn = one TurnEnd play (block protects this turn, damage last); turn start = a TurnStart play. Empty ones queue nothing.
+                if (f.Commands.Count > 0) Commit(end ? "ORB_PASSIVES_END" : "ORB_PASSIVES_START", end ? "Orb passives (end of turn)" : "Orb passives (turn start)", PlayTraits.None, f.Commands, turnEnd: end, turnStart: !end);
+            }
+            else if (f.Commands.Count > 0) Commit("TRIGGER", "Trigger", PlayTraits.Trigger, f.Commands); // not a card: no per-card effects
         }
         Started.Clear();
         Flush();
@@ -116,9 +133,9 @@ public static class DuelBridge
         return traits;
     }
 
-    private static void Commit(string id, string label, PlayTraits traits, IReadOnlyList<GameCommand> cmds, int? formulaBase = null, int? formulaPer = null)
+    private static void Commit(string id, string label, PlayTraits traits, IReadOnlyList<GameCommand> cmds, int? formulaBase = null, int? formulaPer = null, bool turnEnd = false, bool turnStart = false)
     {
-        var mapped = Mapper.Map(new CardInfo(id, label, cmds, Traits: traits, FormulaBase: formulaBase, FormulaPer: formulaPer));
+        var mapped = Mapper.Map(new CardInfo(id, label, cmds, turnEnd, traits, formulaBase, formulaPer, turnStart));
         foreach (var w in mapped.Warnings) Log("mapper: " + w);
         Pending.Add(mapped.Play);
     }
@@ -131,6 +148,7 @@ public static class DuelBridge
         {
             Session.AddPlay(play);
             Log($"queued {play.Label}: {string.Join(", ", play.Effects)}");
+            if (Autoplay.Enabled) Autoplay.NotePlay(play);
         }
         Pending.Clear();
         _ = StateSync.ApplyPreviewAsync();
@@ -154,7 +172,9 @@ public static class DuelBridge
             // The opponent's extra turns (Ambergris) happen while our game waits here, so we don't draw a hand for them.
             while (s.Phase == AdapterPhase.TurnResolved && s.State.ExtraNext(1 - Me) && !s.State.ExtraNext(Me))
             {
-                if (!await ContinueAsync(s) || !await ShowResolvedAsync(s)) return;
+                if (!await ContinueAsync(s)) return;
+                PublishMyOrbs(s); // the drinker still sees what we hold at the start of this (their) extra turn
+                if (!await ShowResolvedAsync(s)) return;
             }
             if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
         }
@@ -258,11 +278,22 @@ public static class DuelBridge
                 s.AddPlay(play);
                 Log($"relic {play.Label}");
             }
+            // The opponent sees the orbs we hold now, at the start of the turn; later changes stay hidden until it resolves.
+            PublishMyOrbs(s);
             await StateSync.ApplyPreviewAsync();
         }
         Flush();
         ReadyTurn = s.Turn; // after relic plays and the preview sync
         if (s.Phase == AdapterPhase.Over) await EndDuelAsync(s.Outcome);
+    }
+
+    /// <summary>Publishes the orbs held right now as this turn's start-of-turn snapshot (the session keeps only the first per turn).</summary>
+    private static void PublishMyOrbs(IAdapterSession s)
+    {
+        if (Local?.Player == null) return;
+        var orbs = Local.Player.PlayerCombatState?.OrbQueue.Orbs.Select(o => o.Id.Entry).ToList() ?? new List<string>();
+        s.PublishOrbs(Me, orbs);
+        if (orbs.Count > 0) Log($"my orbs at turn start: {string.Join(", ", orbs)}");
     }
 
     /// <summary>Lizard Tail works once per run: if it saved us in this duel, the real relic is used up.</summary>
@@ -290,9 +321,19 @@ public static class DuelBridge
     {
         var s = Session;
         var before = s?.Phase;
+        // End the game's turn a moment BEFORE the planning timer runs out, so end-of-turn effects (orb passives) are still recorded
+        // while planning is open; the resolve step then closes planning. (The session would otherwise close it itself on expiry.)
+        if (s != null && Active && before == AdapterPhase.Planning && s.Turn == ReadyTurn && s.Turn != _endIssuedTurn && s.TimeRemaining <= TimeSpan.FromSeconds(2) && Local?.Player != null)
+        {
+            _endIssuedTurn = s.Turn;
+            Log("planning timer almost out: ending the game turn first");
+            if (Autoplay.Enabled) Autoplay.NoteTimer();
+            PlayerCmd.EndTurn(Local.Player, canBackOut: false);
+        }
         if (MatchFlow.Current is { } match) match.Tick(delta);
         else if (Active) s!.Tick(TimeSpan.FromSeconds(delta));
         if (s == null || s != Session || !Active) return;
+        OrbDisplay.Update(s);
         if (before == AdapterPhase.Planning && s.Phase != AdapterPhase.Planning && Local?.Player != null)
         {
             Log("timer expired: ending the turn");

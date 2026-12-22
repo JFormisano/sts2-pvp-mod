@@ -13,6 +13,12 @@ public sealed record AutoplayScenario(string Name, string Description, int Hp, s
 {
     /// <summary>Relic ids (e.g. ANCHOR) granted before the fight, so they are held when turn 1 begins.</summary>
     public string[] StartRelics { get; init; } = Array.Empty<string>();
+    /// <summary>IRONCLAD (default), DEFECT or NECROBINDER.</summary>
+    public string Character { get; init; } = "IRONCLAD";
+    /// <summary>Card ids generated into the hand on turn 1 (so a scenario can test cards the starter deck lacks).</summary>
+    public string[] StartCards { get; init; } = Array.Empty<string>();
+    /// <summary>Extra energy given on turn 1 so every generated card can be played.</summary>
+    public int BonusEnergy { get; init; }
 }
 
 public sealed record AutoVerdict(bool Pass, string Reason);
@@ -28,6 +34,13 @@ public static class AutoplayScripts
         new AutoplayScenario("timer", "Play one Strike, then let the 120 s planning timer end turn 1; then attack", 20, Array.Empty<string>(), null),
         new AutoplayScenario("potion", "Use a Fire Potion then Strikes on turn 1 (free, queued in order)", 40, new[] { "FIRE_POTION" }, null),
         new AutoplayScenario("relic", "Anchor + Bag of Marbles on turn 1 (needs the relic-trigger build): Anchor's 10 block absorbs the bot's Strike", 20, Array.Empty<string>(), DuelOutcome.Player0Wins) { StartRelics = new[] { "ANCHOR", "BAG_OF_MARBLES" } },
+        new AutoplayScenario("defect", "Defect with orbs: Zap, Dualcast, then attacks; orb evokes and end-of-turn passives must be recorded as plays", 20, Array.Empty<string>(), null) { Character = "DEFECT" },
+        new AutoplayScenario("orbs", "Defect: generates Darkness, Glasswork, Fusion and Chill into the hand on turn 1 (plus Zap's Lightning), plays them all; Frost block, Lightning and Glass damage must show up as end-of-turn passives", 40, Array.Empty<string>(), null)
+            { Character = "DEFECT", StartCards = new[] { "DARKNESS", "GLASSWORK", "FUSION", "CHILL" }, BonusEnergy = 10 },
+        new AutoplayScenario("orichalcum", "Defect with Orichalcum + a Frost orb (Chill): Orichalcum must still give its 6 block (it checks block before the Frost passive adds any), so the bot's Strike does no damage", 20, Array.Empty<string>(), null)
+            { Character = "DEFECT", StartRelics = new[] { "ORICHALCUM" }, StartCards = new[] { "CHILL" }, BonusEnergy = 5 },
+        new AutoplayScenario("netorbs", "Two-instance Defect duel (STS2PVP_DUEL=host / join:<ip>): each side must see the other's start-of-turn orbs on screen/log", 20, Array.Empty<string>(), null) { Character = "DEFECT" },
+        new AutoplayScenario("necro", "Necrobinder with Osty: Bodyguard (summon), Unleash (Osty attack), then attacks", 20, Array.Empty<string>(), null) { Character = "NECROBINDER" },
         new AutoplayScenario("net", "Network duel (STS2PVP_DUEL=host or join:<ip>): attack every turn; compare hashes across both logs", 20, Array.Empty<string>(), null),
     };
 
@@ -45,6 +58,11 @@ public static class AutoplayScripts
             "potion" when turn == 1 => new[] { "STRIKE" },
             "timer" when turn == 1 => new[] { "STRIKE" },
             "draw" => new[] { "BASH", "STRIKE" },
+            "defect" or "netorbs" => new[] { "ZAP", "DUALCAST", "STRIKE", "DEFEND" },
+            "orichalcum" => new[] { "CHILL" },
+            "orbs" when turn == 1 => new[] { "DARKNESS", "GLASSWORK", "FUSION", "CHILL", "ZAP" },
+            "orbs" => new[] { "DUALCAST", "STRIKE", "DEFEND" },
+            "necro" => new[] { "BODYGUARD", "UNLEASH", "STRIKE", "DEFEND" },
             _ => new[] { "BASH", "STRIKE", "DEFEND" },
         };
         if (sc.Name == "potion" && turn == 1 && potionAvailable) steps.Add(new AutoStep(StepKind.Potion, sc.StartPotions[0]));
@@ -66,7 +84,7 @@ public static class AutoplayScripts
     /// <param name="hp0AfterTurn1">My HP after turn 1 resolved.</param>
     /// <param name="hp1AfterTurn1">The opponent's HP after turn 1 resolved.</param>
     /// <param name="strikesTurn1">Strikes played on turn 1 (potion scenario).</param>
-    public static AutoVerdict Check(AutoplayScenario sc, DuelOutcome outcome, int lastTurn, int hp0AfterTurn1, int hp1AfterTurn1, int strikesTurn1, bool timerFired, bool potionUsed, string? fault)
+    public static AutoVerdict Check(AutoplayScenario sc, DuelOutcome outcome, int lastTurn, int hp0AfterTurn1, int hp1AfterTurn1, int strikesTurn1, bool timerFired, bool potionUsed, string? fault, int orbPlays = 0, int summons = 0, int orbKinds = 0, int opponentOrbsSeen = 0)
     {
         if (fault != null) return new(false, "fault: " + fault);
         if (outcome == DuelOutcome.Ongoing) return new(false, "duel did not finish");
@@ -77,6 +95,16 @@ public static class AutoplayScripts
                 return new(false, $"ended on turn {lastTurn}, before sudden death");
             case "relic" when hp0AfterTurn1 != sc.Hp:
                 return new(false, $"my HP after turn 1 was {hp0AfterTurn1}, expected {sc.Hp} (Anchor's 10 block should absorb the bot's Strike of 6)");
+            case "defect" when orbPlays == 0:
+                return new(false, "no orb effect was recorded as a play");
+            case "orbs" when orbKinds != 3:
+                return new(false, $"end-of-turn orb passives must include Unpowered damage (Lightning/Glass) and block (Frost); saw kinds={orbKinds}");
+            case "orichalcum" when hp0AfterTurn1 != sc.Hp:
+                return new(false, $"my HP after turn 1 was {hp0AfterTurn1}, expected {sc.Hp}: Orichalcum (6) + Frost passive (2) should absorb the bot's Strike of 6; if the orb play had been queued first Orichalcum would have given nothing");
+            case "netorbs" when opponentOrbsSeen == 0:
+                return new(false, "never saw the opponent's start-of-turn orbs");
+            case "necro" when summons == 0:
+                return new(false, "no Osty summon was recorded");
             case "timer" when !timerFired:
                 return new(false, "the planning timer never fired");
             case "potion":

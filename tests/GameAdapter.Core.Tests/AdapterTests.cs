@@ -363,3 +363,136 @@ public class M3CatalogTests
         Assert.Equal(Sts2Pvp.DuelCore.PowerTarget.Self, p.Target);
     }
 }
+
+public class OrbSnapshotTests
+{
+    [Fact]
+    public void Hot_seat_shows_the_other_players_start_of_turn_orbs_only()
+    {
+        var s = new HotSeatSession(new Fighter(50), new Fighter(50)); s.Start();
+        s.PublishOrbs(0, new[] { "LIGHTNING_ORB" }); s.PublishOrbs(1, new[] { "FROST_ORB", "DARK_ORB" });
+        Assert.Equal(new[] { "FROST_ORB", "DARK_ORB" }, s.OpponentOrbs);
+        s.PublishOrbs(1, new[] { "PLASMA_ORB" }); // changes made later in the turn are not published, so nothing else changes here
+        s.EndPlanning();
+        Assert.Empty(s.OpponentOrbs); // hidden during the handoff cover
+        s.ConfirmHandoff();
+        Assert.Equal(new[] { "LIGHTNING_ORB" }, s.OpponentOrbs);
+    }
+
+    [Fact]
+    public void Net_session_gets_the_opponents_snapshot_for_this_turn_only()
+    {
+        var clock = new ManualClock();
+        var (a, b) = LoopbackTransport.CreatePair();
+        SessionOptions O(string n) => new() { PlayerName = n, Seed = "S", Clock = clock };
+        var h = new NetSession(a, true, O("h")); var c = new NetSession(b, false, O("c"));
+        void Pump() { for (int i = 0; i < 10; i++) { h.Pump(); c.Pump(); } }
+        c.Start(); h.Start(); Pump(); h.SetReady(); c.SetReady(); Pump(); h.FinishAct(1, 16); c.FinishAct(1, 16); Pump();
+        var hs = new NetDuelSession(h, 1, new Fighter(50), new Fighter(50)); var cs = new NetDuelSession(c, 1, new Fighter(50), new Fighter(50));
+        hs.Start(); cs.Start(); Pump();
+        hs.PublishOrbs(0, new[] { "LIGHTNING_ORB", "FROST_ORB" }); cs.PublishOrbs(0, new[] { "IGNORED" }); // only the local seat is sent
+        Pump();
+        Assert.Equal(new[] { "LIGHTNING_ORB", "FROST_ORB" }, cs.OpponentOrbs);
+        Assert.Empty(hs.OpponentOrbs);
+        hs.EndPlanning(); cs.EndPlanning(); Pump();
+        hs.Continue(); cs.Continue(); Pump();
+        Assert.Empty(cs.OpponentOrbs); // new turn, nothing published yet: last turn's snapshot is gone
+    }
+
+    [Fact]
+    public void Mapper_carries_turn_start_and_turn_end_flags()
+    {
+        var m = new CommandMapper();
+        var p = m.Map(new CardInfo("ORB_PASSIVES", "Orb passives", new[] { new GameCommand(CommandKind.Damage, 3, Unpowered: true) }, TurnEnd: true)).Play;
+        Assert.True(p.TurnEnd); Assert.False(p.TurnStart);
+        var q = m.Map(new CardInfo("ORB_START", "Orb start", new[] { new GameCommand(CommandKind.GainBlock, 2, Target: CommandTarget.Self, Unpowered: true) }, TurnStart: true)).Play;
+        Assert.True(q.TurnStart);
+    }
+}
+
+public class OrbScenarioTests
+{
+    [Fact]
+    public void Orbs_scenario_generates_the_four_orb_cards_and_plays_them_first()
+    {
+        var sc = AutoplayScripts.Find("orbs")!;
+        Assert.Equal(new[] { "DARKNESS", "GLASSWORK", "FUSION", "CHILL" }, sc.StartCards);
+        var hand = new HandCard[] { new("DARKNESS", 1), new("GLASSWORK", 1), new("FUSION", 2), new("CHILL", 0), new("ZAP", 1), new("STRIKE_DEFECT", 1) };
+        var steps = AutoplayScripts.PlanTurn(sc, 1, hand, 13, false);
+        Assert.Equal(new[] { "DARKNESS", "GLASSWORK", "FUSION", "CHILL", "ZAP" }, steps.Where(s => s.Kind == StepKind.Card).Select(s => s.Id));
+    }
+
+    [Fact]
+    public void Orbs_verdict_needs_damage_and_block_passives_and_netorbs_needs_a_snapshot()
+    {
+        var orbs = AutoplayScripts.Find("orbs")!; var net = AutoplayScripts.Find("netorbs")!;
+        Assert.False(AutoplayScripts.Check(orbs, DuelOutcome.Player0Wins, 3, 20, 10, 0, false, false, null, 2, 0, 1).Pass);
+        Assert.True(AutoplayScripts.Check(orbs, DuelOutcome.Player0Wins, 3, 20, 10, 0, false, false, null, 2, 0, 3).Pass);
+        Assert.False(AutoplayScripts.Check(net, DuelOutcome.Draw, 2, 20, 10, 0, false, false, null, 1, 0, 3, 0).Pass);
+        Assert.True(AutoplayScripts.Check(net, DuelOutcome.Draw, 2, 20, 10, 0, false, false, null, 1, 0, 3, 2).Pass);
+    }
+}
+
+public class OrbReviewFixTests
+{
+    private static (NetDuelSession host, NetDuelSession client, Action pump) NetPair(int hp, bool tiebreak)
+    {
+        var clock = new ManualClock();
+        var (a, b) = LoopbackTransport.CreatePair();
+        SessionOptions O(string n) => new() { PlayerName = n, Seed = "S", Clock = clock };
+        var h = new NetSession(a, true, O("h")); var c = new NetSession(b, false, O("c"));
+        void Pump() { for (int i = 0; i < 10; i++) { h.Pump(); c.Pump(); } }
+        c.Start(); h.Start(); Pump(); h.SetReady(); c.SetReady(); Pump(); h.FinishAct(1, 16); c.FinishAct(1, 16); Pump();
+        var hs = new NetDuelSession(h, 1, new Fighter(hp), new Fighter(hp), null, tiebreak); var cs = new NetDuelSession(c, 1, new Fighter(hp), new Fighter(hp), null, tiebreak);
+        hs.Start(); cs.Start(); Pump();
+        return (hs, cs, Pump);
+    }
+
+    [Fact]
+    public void Net_first_snapshot_stands_when_published_twice_in_a_turn()
+    {
+        var (h, c, pump) = NetPair(50, false);
+        h.PublishOrbs(0, new[] { "LIGHTNING_ORB" });
+        h.PublishOrbs(0, new[] { "LIGHTNING_ORB", "DARK_ORB" }); // mid-turn change: must not leak
+        pump();
+        Assert.Equal(new[] { "LIGHTNING_ORB" }, c.OpponentOrbs);
+    }
+
+    [Fact]
+    public void Hot_seat_first_snapshot_stands_and_old_turns_never_show()
+    {
+        var s = new HotSeatSession(new Fighter(50), new Fighter(50)); s.Start();
+        s.PublishOrbs(1, new[] { "FROST_ORB" }); s.PublishOrbs(1, new[] { "FROST_ORB", "DARK_ORB" });
+        Assert.Equal(new[] { "FROST_ORB" }, s.OpponentOrbs);
+        s.EndPlanning(); s.ConfirmHandoff(); s.EndPlanning(); s.Continue(); s.ConfirmHandoff();   // turn 2, player 0 planning
+        Assert.Empty(s.OpponentOrbs); // player 1 has not published for turn 2: turn 1's snapshot is not shown
+    }
+
+    [Fact]
+    public void Tiebreaker_turn_uses_the_network_turn_so_the_last_turns_orbs_do_not_show()
+    {
+        var (h, c, pump) = NetPair(6, true);
+        h.PublishOrbs(0, new[] { "TURN1_ORB" }); c.PublishOrbs(1, new[] { "TURN1_ORB" }); pump();
+        h.AddPlay(Cards.Strike()); c.AddPlay(Cards.Strike()); h.EndPlanning(); c.EndPlanning(); pump();   // both die: draw
+        h.Continue(); c.Continue(); pump();                                                            // tiebreaker turn begins
+        Assert.True(h.IsTiebreaker);
+        Assert.Empty(c.OpponentOrbs); // new network turn: turn 1's snapshot must not carry over
+        h.PublishOrbs(0, new[] { "TB_ORB" }); pump();
+        Assert.Equal(new[] { "TB_ORB" }, c.OpponentOrbs);
+    }
+
+    [Fact]
+    public void Trigger_plays_do_not_count_as_potions_for_reptile_trinket()
+    {
+        // Reptile Trinket gives 3 temporary Strength per potion used: it shows up as +3 damage on a following Strike.
+        int StrikeDamage(PlayTraits traits)
+        {
+            var f = new Fighter(50); f.Set(Powers.ReptileTrinket, 3);
+            var d = new Duel(f, new Fighter(50)); d.BeginTurn();
+            d.ResolveTurn(new[] { new Play("Thing", new GainBlock(1)) { Traits = traits }, Cards.Strike() }, Array.Empty<Play>());
+            return 50 - d.State[1].Hp;
+        }
+        Assert.Equal(6, StrikeDamage(PlayTraits.Trigger));  // a relic/power trigger: no Strength
+        Assert.Equal(9, StrikeDamage(PlayTraits.Potion));   // an actual potion: +3 Strength
+    }
+}

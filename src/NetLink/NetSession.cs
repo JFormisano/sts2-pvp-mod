@@ -31,6 +31,7 @@ public sealed class NetSession : IDisposable
     private readonly Dictionary<(int, int), string> _oppCommit = new();
     private readonly Dictionary<(int, int), TurnRevealMsg> _oppReveal = new();
     private readonly Dictionary<(int, int), string> _oppHash = new(), _myHash = new();
+    private readonly Dictionary<(int, int), string[]> _oppOrbs = new();
     private string? _myResult, _oppResult;
     private bool _opponentResultsCompared;
     private TimeSpan _turnStart, _lastRecv, _lastPing;
@@ -59,6 +60,13 @@ public sealed class NetSession : IDisposable
     public int CurrentTurn => _turn;
     public OpponentProgress Opponent { get; private set; } = new(0, 0, false, false);
     public IReadOnlyList<PlayItem> PendingPlays => _plays;
+
+    /// <summary>The opponent's orbs as they were at the start of <paramref name="turn"/> (empty if none were sent).</summary>
+    public IReadOnlyList<string> OpponentOrbsAt(int turn) => _oppOrbs.TryGetValue((_act, turn), out var o) ? o : Array.Empty<string>();
+    public event Action<int>? OpponentOrbsReceived;
+
+    /// <summary>Tell the opponent which orbs we hold at the start of this turn. Call once per turn.</summary>
+    public void SendOrbs(int turn, IEnumerable<string> orbs) => Send(new OrbsMsg(_act, turn, orbs.ToArray()));
     public string? DisconnectReason { get; private set; }
 
     /// <summary>Time left on the local turn timer, or null outside <see cref="SessionPhase.DuelPlanning"/>.</summary>
@@ -253,6 +261,7 @@ public sealed class NetSession : IDisposable
                 _remoteDuelHash = ds.StateHash; CheckDuelStart(); break;
             case TurnCommitMsg c: _oppCommit[(c.Act, c.Turn)] = c.Commitment; AdvanceTurn(); break;
             case TurnRevealMsg r: _oppReveal[(r.Act, r.Turn)] = r; AdvanceTurn(); break;
+            case OrbsMsg ob: _oppOrbs[(ob.Act, ob.Turn)] = ob.Orbs; OpponentOrbsReceived?.Invoke(ob.Turn); break;
             case TurnHashMsg th: _oppHash[(th.Act, th.Turn)] = th.StateHash; CheckTurnHash(th.Act, th.Turn); break;
             case DuelResultMsg dr: _oppResult = dr.Result; CheckResult(); break;
         }

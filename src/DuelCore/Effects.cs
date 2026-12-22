@@ -126,6 +126,8 @@ namespace Sts2Pvp.DuelCore
     {
         None = 0, Attack = 1, Strike = 2, Defend = 4, Shiv = 8, Upgraded = 16, Enchanted = 32, Minion = 64,
         OstyAttack = 128, SovereignBlade = 256, Hang = 512, Potion = 1024,
+        /// <summary>A relic or power trigger outside any card (not a card, not a potion): gets no per-card effects and no Reptile Trinket strength.</summary>
+        Trigger = 2048,
     }
 
     /// <summary>One card or potion played, in play order. Potions are Plays too and sit in the chain where they were used.</summary>

@@ -63,14 +63,15 @@ public static class Autoplay
                 Finish(false, "a saved run exists; autoplay refuses to start so it cannot touch it");
                 return;
             }
-            Log("starting an unsaved Ironclad run");
-            var runState = await NGame.Instance!.StartNewSingleplayerRun(ModelDb.Character<Ironclad>(), shouldSave: false, ActModel.GetDefaultList(),
+            Log($"starting an unsaved {System.Environment.GetEnvironmentVariable("STS2PVP_AUTOPLAY_CHARACTER") ?? Scenario!.Character} run");
+            var runState = await NGame.Instance!.StartNewSingleplayerRun(CharacterFor(System.Environment.GetEnvironmentVariable("STS2PVP_AUTOPLAY_CHARACTER") ?? Scenario!.Character), shouldSave: false, ActModel.GetDefaultList(),
                 Array.Empty<ModifierModel>(), "STS2PVP-AUTOPLAY", GameMode.Standard);
             var player = runState.Players[0];
             foreach (var id in Scenario!.StartRelics)
             {
-                if (id == "ANCHOR") await RelicCmd.Obtain<Anchor>(player);
-                else if (id == "BAG_OF_MARBLES") await RelicCmd.Obtain<BagOfMarbles>(player);
+                var relic = ModelDb.AllRelics.FirstOrDefault(r => r.Id.Entry == id);
+                if (relic == null) { Log($"unknown relic {id}"); continue; }
+                await RelicCmd.Obtain(relic.ToMutable(), player);
                 Log($"granted relic {id}");
             }
             await RunManager.Instance.EnterRoomDebug(RoomType.Monster, model: ModelDb.Encounter<BowlbugsWeak>().ToMutable());
@@ -79,7 +80,34 @@ public static class Autoplay
         catch (Exception e) { Finish(false, "start failed: " + e.Message); ModEntry.Log.Error("[autoplay] " + e); }
     }
 
+    private static int _orbPlays, _summons, _orbKinds, _oppOrbsSeen;
+    internal static void NoteOpponentOrbs(int count) { if (count > 0) _oppOrbsSeen++; }
+    /// <summary>A play was queued: count orb-derived plays and Osty summons for the defect and necro scenarios.</summary>
+    internal static void NotePlay(DuelCore.Play play)
+    {
+        bool orbPassive = play.Label.StartsWith("Orb passives");
+        if (orbPassive) _orbPlays++;
+        else if (play.Effects.Any(e => e is DuelCore.SummonOsty)) _summons++;
+        // Evokes and channel overflows made by a card travel inside that card's play: count cards that put Unpowered damage or block in.
+        else if (play.Effects.Any(e => e is DuelCore.Damage { Unpowered: true } or DuelCore.GainBlock { Unpowered: true })) _orbPlays++;
+        if (orbPassive || !play.TurnStart)
+        {
+            foreach (var e in play.Effects)
+            {
+                if (e is DuelCore.Damage { Unpowered: true } && orbPassive) _orbKinds |= 1;
+                if (e is DuelCore.GainBlock { Unpowered: true } && orbPassive) _orbKinds |= 2;
+            }
+        }
+    }
+
     internal static void NoteFault(string m) { _fault ??= m; }
+    private static MegaCrit.Sts2.Core.Models.CharacterModel CharacterFor(string name) => name switch
+    {
+        "DEFECT" => ModelDb.Character<Defect>(),
+        "NECROBINDER" => ModelDb.Character<Necrobinder>(),
+        _ => ModelDb.Character<Ironclad>(),
+    };
+
     internal static void NoteTimer() { _timerFired = true; Log("planning timer fired"); }
 
     internal static void OnResolved(DuelState state)
@@ -88,11 +116,31 @@ public static class Autoplay
         if (state.Turn == 1) { _hp0AfterTurn1 = state[DuelBridge.Me].Hp; _hp1AfterTurn1 = state[1 - DuelBridge.Me].Hp; }
     }
 
+    private static int _duelsPlayed;
+    private static int DuelsToPlay => int.TryParse(System.Environment.GetEnvironmentVariable("STS2PVP_AUTOPLAY_DUELS"), out var n) && n > 0 ? n : 1;
+
     internal static void OnDuelOver(DuelOutcome outcome)
     {
         var sc = Scenario!;
-        var v = AutoplayScripts.Check(sc, outcome, _lastTurn, _hp0AfterTurn1, _hp1AfterTurn1, _strikesTurn1, _timerFired, _potionUsed, _fault);
-        Finish(v.Pass, v.Reason, outcome);
+        var v = AutoplayScripts.Check(sc, outcome, _lastTurn, _hp0AfterTurn1, _hp1AfterTurn1, _strikesTurn1, _timerFired, _potionUsed, _fault, _orbPlays, _summons, _orbKinds, _oppOrbsSeen);
+        _duelsPlayed++;
+        Log($"duel {_duelsPlayed} of {DuelsToPlay}: pass={v.Pass.ToString().ToLowerInvariant()} outcome={outcome} turns={_lastTurn} reason={v.Reason}");
+        if (!v.Pass || _duelsPlayed >= DuelsToPlay) { Finish(v.Pass, v.Reason, outcome); return; }
+        _ = NextDuelAsync();
+    }
+
+    /// <summary>Several duels in one game session: proves a later duel starts clean (no state left by the previous one).</summary>
+    private static async Task NextDuelAsync()
+    {
+        try
+        {
+            _actedTurn = -1; _acting = false; _lastTurn = 0; _hp0AfterTurn1 = _hp1AfterTurn1 = -1; _strikesTurn1 = 0;
+            _timerFired = _potionUsed = false; _orbPlays = _summons = _orbKinds = _oppOrbsSeen = 0; _idle = 0;
+            await Task.Delay(4000);
+            Log("starting the next duel in the same session");
+            await RunManager.Instance.EnterRoomDebug(RoomType.Monster, model: ModelDb.Encounter<BowlbugsWeak>().ToMutable());
+        }
+        catch (Exception e) { Finish(false, "next duel failed: " + e.Message); ModEntry.Log.Error("[autoplay] " + e); }
     }
 
     private static void Finish(bool pass, string reason, DuelOutcome? outcome = null)
@@ -127,6 +175,18 @@ public static class Autoplay
             var me = DuelBridge.Local!.Player!; var opp = DuelBridge.Opponent!;
             var sc = Scenario!;
             if (s.Turn == 1 && sc.StartPotions.Contains("FIRE_POTION")) await PotionCmd.TryToProcure<FirePotion>(me);
+            if (s.Turn == 1 && sc.StartCards.Length > 0)
+            {
+                foreach (var name in sc.StartCards)
+                {
+                    var model = ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == name);
+                    if (model == null) { Log($"unknown card {name}"); continue; }
+                    await CardPileCmd.AddGeneratedCardToCombat(me.Creature.CombatState!.CreateCard(model, me), MegaCrit.Sts2.Core.Entities.Cards.PileType.Hand, me);
+                    Log($"generated {name} into the hand");
+                }
+                if (sc.BonusEnergy > 0) await PlayerCmd.GainEnergy(sc.BonusEnergy, me);
+                await Task.Delay(1500);
+            }
             var hand = me.PlayerCombatState!.Hand.Cards.Select(c => new HandCard(c.Id.Entry, c.EnergyCost.GetAmountToSpend())).ToList();
             bool hasPotion = me.Potions.Any();
             var steps = AutoplayScripts.PlanTurn(sc, s.Turn, hand, me.PlayerCombatState.Energy, hasPotion);
