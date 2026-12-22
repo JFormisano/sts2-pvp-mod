@@ -15,6 +15,6 @@ public static class ModEntry
     {
         new Harmony(ModId).PatchAll(Assembly.GetExecutingAssembly());
         Game.Autoplay.Init();
-        Log.Info("Sts2Pvp loaded");
+        Log.Info("Sts2Pvp loaded, build " + GameAdapter.BuildInfo.Id);
     }
 }

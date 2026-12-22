@@ -31,7 +31,7 @@ namespace Sts2Pvp.Game;
 /// </summary>
 internal sealed class MatchFlow
 {
-    public const string ModVersion = "0.3";
+    public static string ModVersion => BuildInfo.Id;
 
     /// <summary>The match from the moment the link is up until its run is left. Null outside a match.</summary>
     public static MatchFlow? Current { get; private set; }

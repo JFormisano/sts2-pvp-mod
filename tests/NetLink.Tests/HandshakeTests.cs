@@ -76,13 +76,18 @@ public class HandshakeTests
     }
 
     [Theory]
-    [InlineData("1.1", "1.0", "0.1", "0.1", "game version")]
-    [InlineData("1.0", "1.0", "0.2", "0.1", "mod version")]
+    [InlineData("1.1", "1.0", "0.1", "0.1", "game versions")]
+    [InlineData("1.0", "1.0", "0.2", "0.1", "mod builds")]
     public void Version_mismatch_is_rejected_and_both_disconnect(string hg, string cg, string hm, string cm, string reasonHint)
     {
         var m = new Match(hostGame: hg, clientGame: cg, hostMod: hm, clientMod: cm).Connect();
         Assert.Single(m.Client.Rejections);
         Assert.Contains(reasonHint, m.Client.Rejections[0]);
+        // Both sides show the same sentence, naming what each of them has.
+        Assert.Equal(m.Client.Rejections[0], m.Host.S.DisconnectReason);
+        var (mine, theirs) = hg != cg ? (hg, cg) : (hm, cm);
+        Assert.Contains($"host has {(hg != cg ? "" : "build ")}{mine}", m.Client.Rejections[0]);
+        Assert.Contains($"guest has {(hg != cg ? "" : "build ")}{theirs}", m.Client.Rejections[0]);
         Assert.False(m.Client.S.HandshakeComplete);
         Assert.Equal(SessionPhase.Disconnected, m.Client.S.Phase);
         Assert.Equal(SessionPhase.Disconnected, m.Host.S.Phase);

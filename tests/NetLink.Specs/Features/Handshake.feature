@@ -23,5 +23,5 @@ Feature: Connecting two players
 
     Examples:
       | hostGame | hostMod | clientGame | clientMod | reason       |
-      | 1.0      | 0.1     | 1.1        | 0.1       | game version |
-      | 1.0      | 0.1     | 1.0        | 0.2       | mod version  |
+      | 1.0      | 0.1     | 1.1        | 0.1       | game versions |
+      | 1.0      | 0.1     | 1.0        | 0.2       | mod builds   |

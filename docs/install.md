@@ -1,0 +1,44 @@
+# Installing the STS2 PVP mod
+
+You and your friend each play your own run on the same seed, and duel after every act boss. You both do these steps with the **same zip file**. This is for Windows.
+
+## Before you start
+
+- You need Slay the Spire 2 on Steam, version **v0.111.1** (the normal version, not a beta).
+  In Steam, right-click the game, choose **Properties**, then **Betas**, and pick **None**.
+  If Steam has since updated the game past v0.111.1, ask whoever sent you the zip before going on.
+- Close the game.
+
+## Install
+
+1. In Steam, right-click Slay the Spire 2, then **Manage**, then **Browse local files**. A folder opens.
+2. Open the folder named `mods`. If there is none, make a new folder and name it `mods`.
+3. If there is already a `Sts2Pvp` folder in it, delete that folder first.
+4. Right-click the zip, choose **Extract All**, and extract into the `mods` folder.
+   When you are done, this file exists: `mods\Sts2Pvp\Sts2Pvp.dll`.
+   If it is one folder deeper (`mods\Sts2Pvp-…\Sts2Pvp\`), move the `Sts2Pvp` folder up into `mods`.
+5. Start the game. It asks **"Load Mods?"** the first time. Say yes, then close the game and start it again.
+
+You should now see a **PVP Match** button near the top right of the main menu.
+
+With mods on, the game uses a separate save profile, so it can look like a fresh game. Your normal progress is not lost; it comes back when you remove the mod.
+
+## Check that you both have the same build
+
+Press **PVP Match**. The screen shows a line such as `Build 0.4.0-1a2b3c4.5d6e7f`. Yours and your friend's must be identical. If they are not, the game refuses to connect and shows both builds.
+
+## Play together with a Steam invite
+
+You need to be Steam friends, and both have the Steam overlay turned on.
+
+**Host:** press **PVP Match**, pick your character, press **Invite a Steam friend**, and choose your friend in the window that opens. If no window opens, press **Open invite window**.
+
+**Friend:** have the game open at the main menu and accept the invite in Steam. A screen names who invited you. Pick your character and press **Join**. You can also use **Join Game** on the host's name in your Steam friends list.
+
+When it says you are connected, you both press **Ready**.
+
+The run is not saved. Leaving it, closing the game included, forfeits the match.
+
+## Uninstall
+
+Close the game and delete the folder `mods\Sts2Pvp`. The game is back to normal, with your normal saves.
