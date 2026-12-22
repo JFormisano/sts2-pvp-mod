@@ -49,6 +49,7 @@ public static partial class Autoplay
         if (Scenario == null) { Log($"unknown scenario '{Setting}', autoplay off. Known: {string.Join(", ", AutoplayScripts.All.Select(s => s.Name))}"); return; }
         if (string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("STS2PVP_DUEL"))) System.Environment.SetEnvironmentVariable("STS2PVP_DUEL", "1");
         System.Environment.SetEnvironmentVariable("STS2PVP_HP", Scenario.Hp.ToString());
+        if (Scenario.OpponentCharacter is { } opponent) System.Environment.SetEnvironmentVariable("STS2PVP_OPPONENT_CHARACTER", opponent);
         Log($"scenario '{Scenario.Name}' armed: {Scenario.Description}");
     }
 
@@ -108,12 +109,8 @@ public static partial class Autoplay
     }
 
     internal static void NoteFault(string m) { _fault ??= m; }
-    private static MegaCrit.Sts2.Core.Models.CharacterModel CharacterFor(string name) => name switch
-    {
-        "DEFECT" => ModelDb.Character<Defect>(),
-        "NECROBINDER" => ModelDb.Character<Necrobinder>(),
-        _ => ModelDb.Character<Ironclad>(),
-    };
+    private static MegaCrit.Sts2.Core.Models.CharacterModel CharacterFor(string name) =>
+        ModelDb.AllCharacters.FirstOrDefault(c => string.Equals(c.Id.Entry, name, StringComparison.OrdinalIgnoreCase)) ?? ModelDb.Character<Ironclad>();
 
     internal static void NoteTimer() { _timerFired = true; Log("planning timer fired"); }
 

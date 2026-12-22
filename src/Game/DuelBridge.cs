@@ -58,6 +58,8 @@ public static class DuelBridge
         public List<GameCommand> Commands { get; } = new();
         public CardModel? Card { get; init; }
         public PotionModel? Potion { get; init; }
+        /// <summary>The player chose the opponent's Osty as the target of this card or potion.</summary>
+        public bool AimedAtOsty { get; init; }
         /// <summary>Set for Defect orb passives: they have no card or potion. True = end of turn, false = turn start.</summary>
         public bool? OrbTurnEnd { get; init; }
     }
@@ -81,19 +83,27 @@ public static class DuelBridge
         _endIssuedTurn = 0; ReadyTurn = 0; LostHpLastTurn = false; OrbsToPublish = false;
         _losses = new HpLossTracker();
         OrbDisplay.Reset();
+        OpponentLook.Reset();
         ReadoutDisplay.Reset();
     }
 
     public static List<GameCommand>? Recording => Open.Count > 0 && !StateSync.Syncing.Value ? Open[^1].Commands : null;
     public static void Log(string msg) { ModEntry.Log.Info("[duel] " + msg); TestLog.Write("[duel] " + msg); }
 
+    /// <summary>
+    /// Whether this damage was aimed at the opponent's Osty. A random hit (or an orb) can also pick him in the game;
+    /// those go to the opponent, so only a deliberate choice counts.
+    /// </summary>
+    internal static bool AimedAtOsty(CardModel? card) =>
+        Open.Count > 0 && Open[^1] is { AimedAtOsty: true } frame && (frame.Potion != null || (card != null && ReferenceEquals(frame.Card, card)));
+
     public static bool IsRecordingFor(CardModel? card) =>
         // Relic and power hooks that fire during a card or potion have no card source; they belong to that play.
         Recording != null && (card == null || Open.Any(f => ReferenceEquals(f.Card, card)));
 
-    internal static RecordFrame Begin(CardModel? card = null, PotionModel? potion = null, bool? orbTurnEnd = null)
+    internal static RecordFrame Begin(CardModel? card = null, PotionModel? potion = null, bool? orbTurnEnd = null, bool aimedAtOsty = false)
     {
-        var frame = new RecordFrame { Card = card, Potion = potion, OrbTurnEnd = orbTurnEnd };
+        var frame = new RecordFrame { Card = card, Potion = potion, OrbTurnEnd = orbTurnEnd, AimedAtOsty = aimedAtOsty };
         Open.Add(frame);
         Started.Add(frame);
         return frame;
@@ -390,6 +400,7 @@ public sealed class BotOpponent
         if (s.Phase == AdapterPhase.Handoff) s.ConfirmHandoff();
         if (s.Phase != AdapterPhase.Planning) return;
         s.AddPlay(Cards.Strike()); s.AddPlay(Cards.Defend());
+        if (Autoplay.Scenario is { } scenario && scenario.BotSummonsOnTurn == s.Turn) s.AddPlay(new Play("Bodyguard", new SummonOsty(5)));
         s.EndPlanning();
     }
 }

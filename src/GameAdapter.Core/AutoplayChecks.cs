@@ -18,6 +18,8 @@ public sealed class TurnRecord
     public List<(string Card, int Delta)> Hand { get; } = new();
     public List<string>? MyOrbs { get; set; }
     public List<string>? OpponentOrbs { get; set; }
+    /// <summary>The opponent's Osty was on screen as a creature while this turn was planned.</summary>
+    public bool OstyShown { get; set; }
     /// <summary>The duel after this turn resolved.</summary>
     public DuelState? After { get; set; }
 }
@@ -38,6 +40,36 @@ public static class AutoplayChecks
 
     private static bool Hits(TurnRecord t, int amount) => t.Plays.SelectMany(p => p.Effects).Any(e => e is Damage { Unpowered: true } d && d.Base == amount);
     private static bool TurnStartTrigger(TurnRecord t) => t.Plays.Any(p => p.TurnStart && p.Effects.Any(e => e is Damage or GainBlock));
+
+    public static string? AimOsty(RunRecord r)
+    {
+        var turn = r.Turn(1);
+        var opponent = turn.After![1];
+        return First(
+            (turn.Plays.SelectMany(p => p.Effects).Count(e => e is Damage { Target: DamageTarget.OpponentOsty }) == 2, "both Strikes should be recorded against Osty"),
+            (opponent.Hp == opponent.MaxHp, $"the bot lost HP ({opponent.Hp}/{opponent.MaxHp}) to hits aimed at Osty"),
+            (opponent.OstyHp == 3, $"Osty has {opponent.OstyHp} HP, expected 3: 10, less 12 damage, plus the bot's 5 block"));
+    }
+
+    public static string? OstyCycle(RunRecord r) => First(
+        (r.Turn(1).OstyShown && !r.Turn(2).OstyShown && r.Turn(3).OstyShown && !r.Turn(4).OstyShown,
+            $"Osty on screen on turns 1-4 should be yes, no, yes, no; was {string.Join(", ", new[] { 1, 2, 3, 4 }.Select(t => r.Turn(t).OstyShown ? "yes" : "no"))}"),
+        (r.Turn(1).After![1].OstyHp == 0 && r.Turn(3).After![1].OstyHp == 0, "Osty should die on turns 1 and 3"),
+        (r.Turn(2).After![1].OstyHp == 5, $"the summoned Osty has {r.Turn(2).After![1].OstyHp} HP, expected 5"));
+
+    public static string? OstyDebuffs(RunRecord r)
+    {
+        var turn = r.Turn(1);
+        var effects = turn.Plays.SelectMany(p => p.Effects).ToList();
+        var opponent = turn.After![1];
+        int hits = effects.OfType<Damage>().Sum(d => d.Hits);
+        return First(
+            (turn.OstyShown, "the opponent's Osty was not on screen"),
+            (effects.OfType<Damage>().All(d => d.Target != DamageTarget.OpponentOsty), "a hit nobody aimed was recorded against Osty"),
+            (hits == 4, $"{hits} hits recorded, expected 4: Thunderclap 1 and Sword Boomerang 3"),
+            (opponent.Get(Powers.Poison) == 9, $"the opponent has {opponent.Get(Powers.Poison)} Poison, expected all 9 from Bouncing Flask"),
+            (opponent.Vulnerable > 0, "Thunderclap's Vulnerable did not reach the opponent"));
+    }
 
     public static string? Stacks(RunRecord r)
     {

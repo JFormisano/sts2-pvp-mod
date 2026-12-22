@@ -1,5 +1,4 @@
 using MegaCrit.Sts2.Core.Entities.Creatures;
-using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
@@ -14,8 +13,8 @@ namespace Sts2Pvp.Game;
 /// </summary>
 public sealed class DuelOpponentMonster : MonsterModel
 {
-    public override LocString Title => L10NMonsterLookup("BIG_DUMMY.name"); // placeholder name until we ship our own localisation
-    protected override string VisualsPath => SceneHelper.GetScenePath("creature_visuals/defect");
+    public override LocString Title => L10NMonsterLookup(OpponentLook.NameKey);
+    protected override string VisualsPath => OpponentLook.VisualsPath;
     public override int MinInitialHp => DuelBridge.DuelMaxHp;
     public override int MaxInitialHp => DuelBridge.DuelMaxHp;
     public override bool ShouldShowInCompendium => false;

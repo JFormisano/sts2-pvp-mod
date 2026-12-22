@@ -55,6 +55,7 @@ public sealed class NetSession : IDisposable
     public string? Seed { get; private set; }
     public string? MatchId { get; private set; }
     public string? OpponentName { get; private set; }
+    public string? OpponentCharacter { get; private set; }
     public bool HandshakeComplete => _handshakeDone;
     public int CurrentAct => _act;
     public int CurrentTurn => _turn;
@@ -104,7 +105,7 @@ public sealed class NetSession : IDisposable
     {
         if (_helloSent) return;
         _helloSent = true;
-        if (!IsHost) Send(new HelloMsg(SessionOptions.ProtocolVersion, _o.GameVersion, _o.ModVersion, _o.PlayerName));
+        if (!IsHost) Send(new HelloMsg(SessionOptions.ProtocolVersion, _o.GameVersion, _o.ModVersion, _o.PlayerName, _o.Character));
     }
 
     public void SetReady()
@@ -241,7 +242,7 @@ public sealed class NetSession : IDisposable
             case PingMsg: break;
             case ByeMsg b: Fail("opponent left: " + b.Reason); break;
             case HelloMsg h when IsHost: OnHello(h); break;
-            case WelcomeMsg w when !IsHost: Seed = w.Seed; MatchId = w.MatchId; OpponentName = w.HostName; CompleteHandshake(); break;
+            case WelcomeMsg w when !IsHost: Seed = w.Seed; MatchId = w.MatchId; OpponentName = w.HostName; OpponentCharacter = w.Character; CompleteHandshake(); break;
             case RejectMsg r when !IsHost: Rejected?.Invoke(r.Reason); Fail("rejected: " + r.Reason); break;
             case ReadyMsg: _remoteReady = true; TryStartMatch(); break;
             case ProgressMsg p:
@@ -278,7 +279,8 @@ public sealed class NetSession : IDisposable
         else if (_handshakeDone) why = "already connected";
         if (why != null) { Send(new RejectMsg(why)); Fail(why); return; }
         OpponentName = h.PlayerName;
-        Send(new WelcomeMsg(_o.PlayerName, Seed ?? "", MatchId ?? ""));
+        OpponentCharacter = h.Character;
+        Send(new WelcomeMsg(_o.PlayerName, Seed ?? "", MatchId ?? "", _o.Character));
         CompleteHandshake();
     }
 
