@@ -42,6 +42,12 @@ namespace Sts2Pvp.DuelCore
         public override Phase Phase => Phase.Block;
     }
 
+    /// <summary>
+    /// What the attacker gets from the damage a card actually dealt, which is only known when the turn resolves: Doom on the
+    /// target (Blight Strike) or block for themselves (Fisticuffs).
+    /// </summary>
+    public enum DamageRider { None, Doom, Block }
+
     /// <summary>Damage to the opponent (step 3, in play order). See docs/duelcore-api.md for the damage formula.</summary>
     public sealed record Damage(
         int Base,
@@ -51,7 +57,8 @@ namespace Sts2Pvp.DuelCore
         DamageSource Source = DamageSource.Fixed,
         int StrengthMultiplier = 1,
         // Relic damage: ignores Strength, Weak, Vulnerable, Vigor and Thorns.
-        bool Unpowered = false) : Effect
+        bool Unpowered = false,
+        DamageRider Then = DamageRider.None) : Effect
     {
         public override Timing Timing => Timing.Later;
         public override Phase Phase => Phase.Chain;
