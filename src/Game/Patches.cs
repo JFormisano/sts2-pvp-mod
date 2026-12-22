@@ -243,6 +243,13 @@ internal static class Recorder
     }
 }
 
+/// <summary>A card choice takes a player's end turn back; the timer has to end it again.</summary>
+[HarmonyPatch(typeof(CombatManager), nameof(CombatManager.UndoReadyToEndTurn))]
+internal static class EndTurnTakenBackPatch
+{
+    static void Postfix(Player player) => DuelBridge.NoteEndTurnTakenBack(player);
+}
+
 /// <summary>4. Start of each player turn: begin the next DuelCore turn and show its state.</summary>
 [HarmonyPatch(typeof(Hook), nameof(Hook.AfterPlayerTurnStart))]
 internal static class TurnStartPatch

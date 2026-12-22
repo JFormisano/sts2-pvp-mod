@@ -70,6 +70,9 @@ public static class DuelBridge
     private static int _endIssuedTurn;
     /// <summary>The game turn whose planning timer ran out or is about to; card choices in it are answered for the player.</summary>
     private static int _lateGameTurn;
+    /// <summary>The game turn in which a card choice took the local player's end turn back.</summary>
+    private static int _takenBackTurn;
+    private static readonly TurnStartClock TurnStartChoices = new();
     /// <summary>The game finished its start-of-turn orbs; publish them once the duel is on that turn.</summary>
     internal static bool OrbsToPublish { get; set; }
 
@@ -82,7 +85,7 @@ public static class DuelBridge
     internal static void ResetForNewDuel()
     {
         Open.Clear(); Started.Clear(); Pending.Clear(); KillRewards.Clear();
-        _endIssuedTurn = 0; _lateGameTurn = 0; ReadyTurn = 0; LostHpLastTurn = false; OrbsToPublish = false;
+        _endIssuedTurn = 0; _lateGameTurn = 0; _takenBackTurn = 0; TurnStartChoices.Take(); ReadyTurn = 0; LostHpLastTurn = false; OrbsToPublish = false;
         _losses = new HpLossTracker();
         OrbDisplay.Reset();
         OpponentLook.Reset();
@@ -300,7 +303,11 @@ public static class DuelBridge
         if (!Active) return;
         var s = Session!;
         bool wasTiebreaker = Tiebreaker.Active;
-        if (s.Phase == AdapterPhase.TurnResolved && !await ContinueAsync(s)) return;
+        if (s.Phase == AdapterPhase.TurnResolved)
+        {
+            if (!await ContinueAsync(s)) return;
+            s.Charge(TurnStartChoices.Take()); // planning has only just opened
+        }
         if (s.Phase == AdapterPhase.Handoff && Bot != null) s.ConfirmHandoff(); // bot duel: no cover screen needed
         while (s.Phase == AdapterPhase.NotStarted || s.Phase == AdapterPhase.WaitingForOpponent)
         {
@@ -368,7 +375,7 @@ public static class DuelBridge
     {
         var s = Session;
         var before = s?.Phase;
-        if (s != null && Active) AnswerLateChoices(s);
+        if (s != null && Active) AnswerLateChoices(s, TimeSpan.FromSeconds(delta));
         // End the game's turn a moment BEFORE the planning timer runs out, so end-of-turn effects (orb passives) are still recorded
         // while planning is open; the resolve step then closes planning. (The session would otherwise close it itself on expiry.)
         if (s != null && Active && before == AdapterPhase.Planning && s.Turn == ReadyTurn && s.Turn != _endIssuedTurn && s.TimeRemaining <= TimeSpan.FromSeconds(2) && Local?.Player != null)
@@ -393,16 +400,24 @@ public static class DuelBridge
         }
     }
 
+    internal static void NoteEndTurnTakenBack(Player player)
+    {
+        if (Active && player == Local?.Player) _takenBackTurn = player.PlayerCombatState?.TurnNumber ?? 0;
+    }
+
     /// <summary>Near and past expiry, answers any open card choice, then ends the game turn again if a late choice took the end turn back.</summary>
-    private static void AnswerLateChoices(IAdapterSession s)
+    private static void AnswerLateChoices(IAdapterSession s, TimeSpan elapsed)
     {
         if (Local?.Player is not { PlayerCombatState: { } pcs } player) return;
-        if (s.Phase == AdapterPhase.Planning && s.Turn == ReadyTurn && ChoiceTimeout.Due(s.TimeRemaining)) _lateGameTurn = pcs.TurnNumber;
+        // A choice during the turn start holds the duel's turn back, so its time is counted here instead.
+        bool starting = pcs.Phase == PlayerTurnPhase.Start;
+        if (s.Phase == AdapterPhase.Planning && (starting || s.Turn == ReadyTurn) && ChoiceTimeout.Due(s.TimeRemaining)) _lateGameTurn = pcs.TurnNumber;
+        if (starting && CardChoices.IsOpen && TurnStartChoices.Spend(pcs.TurnNumber, elapsed)) _lateGameTurn = pcs.TurnNumber;
         if (_lateGameTurn != pcs.TurnNumber) return;
         try
         {
             CardChoices.AnswerOpen(player);
-            if (s.Phase != AdapterPhase.Planning && Open.Count == 0 && Local.CombatState?.CurrentSide == CombatSide.Player
+            if (_takenBackTurn == pcs.TurnNumber && s.Phase != AdapterPhase.Planning && Open.Count == 0 && Local.CombatState?.CurrentSide == CombatSide.Player
                 && !CombatManager.Instance.IsPlayerReadyToEndTurn(player))
                 PlayerCmd.EndTurn(player, canBackOut: false);
         }

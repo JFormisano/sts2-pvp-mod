@@ -19,6 +19,9 @@ namespace Sts2Pvp.Game;
 /// </summary>
 internal static class CardChoices
 {
+    internal static bool IsOpen =>
+        NCombatRoom.Instance?.Ui.Hand is { IsInCardSelection: true } || NOverlayStack.Instance?.Peek() is NChooseACardSelectionScreen or NCardGridSelectionScreen;
+
     internal static void AnswerOpen(Player player)
     {
         if (NCombatRoom.Instance?.Ui.Hand is { IsInCardSelection: true } hand) AnswerHand(hand, player);

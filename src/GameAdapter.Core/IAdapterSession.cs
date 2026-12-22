@@ -70,6 +70,8 @@ public interface IAdapterSession
     void Continue();
     /// <summary>Advance timers by <paramref name="elapsed"/> (and pump the network, for net sessions). Call once per frame.</summary>
     void Tick(TimeSpan elapsed);
+    /// <summary>Takes time the player already spent this turn before planning opened off the planning timer.</summary>
+    void Charge(TimeSpan spent) { }
 
     event Action<AdapterPhase>? PhaseChanged;
     event Action<TurnResult>? TurnResolved;

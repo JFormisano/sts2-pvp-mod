@@ -110,6 +110,11 @@ public sealed class HotSeatSession : IAdapterSession
         SetPhase(AdapterPhase.Planning);
     }
 
+    public void Charge(TimeSpan spent)
+    {
+        if (Phase == AdapterPhase.Planning) _remaining -= spent; // the next Tick ends planning if nothing is left
+    }
+
     private void Resolve()
     {
         _preview = null;

@@ -1,3 +1,4 @@
+using Sts2Pvp.DuelCore;
 using Sts2Pvp.GameAdapter;
 using Xunit;
 
@@ -21,6 +22,44 @@ public class ChoiceTimeoutTests
     [InlineData(0, "c")]
     public void Keeps_what_was_already_selected(int min, string expected) =>
         Assert.Equal(expected, string.Join(",", ChoiceTimeout.Pick(new[] { "c" }, Hand, min)));
+
+    private static TimeSpan Seconds(int s) => TimeSpan.FromSeconds(s);
+
+    [Fact]
+    public void Turn_start_choice_is_due_after_the_turn_time_less_the_lead()
+    {
+        var clock = new TurnStartClock();
+        Assert.False(clock.Spend(2, Seconds(114)));
+        Assert.True(clock.Spend(2, Seconds(1)));
+    }
+
+    [Fact]
+    public void Turn_start_time_adds_up_over_choices_and_starts_again_each_turn()
+    {
+        var clock = new TurnStartClock();
+        clock.Spend(2, Seconds(100));
+        Assert.True(clock.Spend(2, Seconds(20)));
+        Assert.False(clock.Spend(3, Seconds(20)));
+        Assert.Equal(Seconds(20), clock.Take());
+        Assert.Equal(TimeSpan.Zero, clock.Take());
+    }
+
+    [Fact]
+    public void Turn_start_charge_leaves_the_lead_to_plan_in()
+    {
+        var clock = new TurnStartClock();
+        clock.Spend(2, Seconds(300));
+        Assert.Equal(Seconds(115), clock.Take());
+    }
+
+    [Fact]
+    public void Charged_time_comes_off_the_hot_seat_planning_timer()
+    {
+        var s = new HotSeatSession(new Fighter(50), new Fighter(50));
+        s.Start();
+        s.Charge(Seconds(100));
+        Assert.Equal(Seconds(20), s.TimeRemaining);
+    }
 
     [Theory]
     [InlineData(6, false)]

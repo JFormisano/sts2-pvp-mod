@@ -157,6 +157,12 @@ public sealed class NetSession : IDisposable
         SetPhase(SessionPhase.DuelPlanning);
     }
 
+    /// <summary>Counts time the player already spent this turn before planning opened (a turn-start card choice) against the timer.</summary>
+    public void Charge(TimeSpan spent)
+    {
+        if (Phase == SessionPhase.DuelPlanning) _turnStart -= spent;
+    }
+
     /// <summary>Replace the pending play list (what will be committed on end turn / timer expiry).</summary>
     public void SetPlays(IEnumerable<PlayItem> plays)
     {
