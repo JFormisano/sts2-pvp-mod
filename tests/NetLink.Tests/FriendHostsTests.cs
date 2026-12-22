@@ -34,4 +34,27 @@ public class FriendHostsTests
     [Fact]
     public void A_friend_without_the_marker_is_not_listed() =>
         Assert.Empty(FriendHosts.From(new[] { Hosting(1, "a", "") }, Ours));
+
+    [Fact]
+    public void Friends_with_the_same_name_keep_one_order_so_the_rows_do_not_jump()
+    {
+        var one = FriendHosts.From(new[] { Hosting(2, "Ada"), Hosting(1, "ada") }, Ours);
+        var other = FriendHosts.From(new[] { Hosting(1, "ada"), Hosting(2, "Ada") }, Ours);
+        Assert.Equal(new ulong[] { 1, 2 }, one.Select(f => f.Id));
+        Assert.Equal(one, other);
+    }
+
+    /// <summary>The marker is only worth something if it agrees with the check made at connect.</summary>
+    [Theory]
+    [InlineData("0.111.1", "0.4.0-a", "0.111.1", "0.4.0-a")]
+    [InlineData("0.111.1", "0.4.0-a", "0.111.2", "0.4.0-a")]
+    [InlineData("0.111.1", "0.4.0-a", "0.111.1", "0.4.0-b")]
+    public void A_friend_is_listed_exactly_when_the_handshake_would_accept_the_two_builds(
+        string hostGame, string hostMod, string guestGame, string guestMod)
+    {
+        var link = new global::NetLink.Tests.Support.Match(hostGame: hostGame, hostMod: hostMod, clientGame: guestGame, clientMod: guestMod).Connect();
+        var list = FriendHosts.From(new[] { Hosting(1, "host", FriendHosts.Marker(hostGame, hostMod)) },
+            FriendHosts.Marker(guestGame, guestMod));
+        Assert.Equal(link.Client.S.HandshakeComplete, list.Count == 1);
+    }
 }
