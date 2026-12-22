@@ -1,18 +1,17 @@
 <#
 Zips a built mod for a friend: Sts2Pvp\Sts2Pvp.dll and Sts2Pvp\Sts2Pvp.json, to unzip into the game's mods folder.
 Writes dist\Sts2Pvp-<build id>.zip and puts the install steps beside it. Nothing is built, installed or sent.
-Usage (after a build):  powershell -File tools\package\package-mod.ps1 [-Dll path\to\Sts2Pvp.dll]
-With no -Dll it takes the newer of bin\Release and bin\Debug. The build id it prints is the one the PVP Match screen shows.
+Usage (after a Release build):  powershell -File tools\package\package-mod.ps1 [-Dll path\to\Sts2Pvp.dll]
+With no -Dll it takes the Release build (dotnet build Sts2Pvp.csproj -c Release) and nothing else. The build id it prints is the one the PVP Match screen shows.
 #>
 param([string]$Dll = '', [string]$OutDir = '')
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 if (-not $OutDir) { $OutDir = Join-Path $repo 'dist' }
 if (-not $Dll) {
-  $Dll = 'Release', 'Debug' | ForEach-Object { Join-Path $repo "bin/$_/net9.0/Sts2Pvp.dll" } | Where-Object { Test-Path $_ } |
-    Sort-Object { (Get-Item $_).LastWriteTimeUtc } -Descending | Select-Object -First 1
-}
-if (-not $Dll -or -not (Test-Path $Dll)) { throw 'No built Sts2Pvp.dll found. Build the mod first, or pass -Dll.' }
+  $Dll = Join-Path $repo 'bin/Release/net9.0/Sts2Pvp.dll'
+  if (-not (Test-Path $Dll)) { throw 'No Release build of the mod found. Build it first with: dotnet build Sts2Pvp.csproj -c Release (or pass -Dll).' }
+} elseif (-not (Test-Path $Dll)) { throw "No file at $Dll." }
 $Dll = (Resolve-Path $Dll).Path
 
 # The same id as BuildInfo.Format in src/GameAdapter.Core: version, commit, fingerprint of the dll.
