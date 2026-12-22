@@ -96,10 +96,10 @@ public class ReadoutTests
     public void Every_named_power_is_shown_except_the_two_bookkeeping_ones()
     {
         var names = typeof(Powers).GetFields().Where(x => x.IsLiteral).Select(x => (string)x.GetRawConstantValue()!).ToList();
-        var f = new Fighter(50);
+        var f = new Fighter(50) { Hp = 20 }; // set before the loop: Beating Remnant would limit the loss
         foreach (var n in names) f.Set(n, 2);
         // The relic markers only show while their relic does something.
-        f.Hp = 20; f.Set(Powers.PaelsLegion, 1);
+        f.Set(Powers.PaelsLegion, 1);
         var foe = new Fighter(50) { Hp = 2 }; foe.Set(Powers.Doom, 2);
         var shown = DuelReadout.ShownPowers(f, foe).Select(p => p.Power).ToList();
         Assert.Equal(new[] { Powers.DieForYou, Powers.ToricToughnessLater }.Order(), names.Except(shown).Order());
