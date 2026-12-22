@@ -64,7 +64,7 @@ public sealed class ReferenceAdapter : IAdapterSession
         new CardDef("Deadly Poison", 1, new GameCommand[] { new PowerCmd(CmdTarget.Opponent, "PoisonPower", 5) }),
         new CardDef("Doom 30", 1, new GameCommand[] { new PowerCmd(CmdTarget.Opponent, "DoomPower", 30) }),
         new CardDef("Quake", 1, new GameCommand[] { new DamageCmd(CmdTarget.OpponentAndOsty, 5) }),
-        new CardDef("Mystery", 1, new GameCommand[] { new DamageCmd(CmdTarget.Opponent, 5), new PowerCmd(CmdTarget.Opponent, "MayhemPower", 3) }),
+        new CardDef("Mystery", 1, new GameCommand[] { new DamageCmd(CmdTarget.Opponent, 5), new PowerCmd(CmdTarget.Opponent, "PanachePower", 3) }),
         new CardDef("Fire Potion", 0, new GameCommand[] { new DamageCmd(CmdTarget.Opponent, 20) }),
         new CardDef("Vulnerable Potion", 0, new GameCommand[] { new PowerCmd(CmdTarget.Opponent, "VulnerablePower", 3) }),
     }.ToDictionary(c => c.Name);

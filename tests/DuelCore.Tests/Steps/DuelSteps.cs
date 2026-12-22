@@ -37,9 +37,9 @@ public sealed class DuelSteps
     public void SetStrength(string who, int n) => ctx.Do(d => d.SetPower(W(who), "Strength", n));
 
     // ---------- plays ----------
-    [Given(@"^(Alice|Bob) (plays|uses|tries to play) an area attack for 5 damage on (?:Alice|Bob)'s side$")]
-    [When(@"^(Alice|Bob) (plays|uses|tries to play) an area attack for 5 damage on (?:Alice|Bob)'s side$")]
-    public void Area(string who, string verb) => Act(who, "Area attack 5", Target.OpponentSide, false, verb);
+    [Given(@"^(Alice|Bob) (plays|uses|tries to play) an area attack for (\d+) damage on (?:Alice|Bob)'s side$")]
+    [When(@"^(Alice|Bob) (plays|uses|tries to play) an area attack for (\d+) damage on (?:Alice|Bob)'s side$")]
+    public void Area(string who, string verb, int dmg) => Act(who, "Area attack " + dmg, Target.OpponentSide, false, verb);
 
     [Given(@"^(Alice|Bob) (plays|uses|tries to play) ([A-Za-z0-9' -]+?) on (Alice|Bob|herself|himself|Osty)$")]
     [When(@"^(Alice|Bob) (plays|uses|tries to play) ([A-Za-z0-9' -]+?) on (Alice|Bob|herself|himself|Osty)$")]

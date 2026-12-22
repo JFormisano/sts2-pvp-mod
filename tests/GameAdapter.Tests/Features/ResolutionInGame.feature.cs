@@ -476,14 +476,14 @@ namespace GameAdapter.Tests.Features
             await this.ScenarioCleanupAsync();
         }
         
-        [Xunit.SkippableFactAttribute(DisplayName="An area attack hits Osty directly and Bob\'s share is soaked as well")]
+        [Xunit.SkippableFactAttribute(DisplayName="An area attack on Bob is soaked by Osty once")]
         [Xunit.TraitAttribute("FeatureTitle", "Resolution order in the in-game duel")]
-        [Xunit.TraitAttribute("Description", "An area attack hits Osty directly and Bob\'s share is soaked as well")]
-        public async System.Threading.Tasks.Task AnAreaAttackHitsOstyDirectlyAndBobsShareIsSoakedAsWell()
+        [Xunit.TraitAttribute("Description", "An area attack on Bob is soaked by Osty once")]
+        public async System.Threading.Tasks.Task AnAreaAttackOnBobIsSoakedByOstyOnce()
         {
             string[] tagsOfScenario = ((string[])(null));
             System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("An area attack hits Osty directly and Bob\'s share is soaked as well", null, tagsOfScenario, argumentsOfScenario, featureTags);
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("An area attack on Bob is soaked by Osty once", null, tagsOfScenario, argumentsOfScenario, featureTags);
 #line 66
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
@@ -507,7 +507,7 @@ namespace GameAdapter.Tests.Features
     await testRunner.ThenAsync("Bob has 80 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
 #line 70
-    await testRunner.AndAsync("Bob\'s Osty has 10 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+    await testRunner.AndAsync("Bob\'s Osty has 15 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();

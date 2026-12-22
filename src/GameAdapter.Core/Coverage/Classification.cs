@@ -22,7 +22,8 @@ public sealed record CatalogEntry(
     string Character,
     CoverageStatus Status,
     string Notes = "",
-    IReadOnlyList<GameCommand>? Commands = null);
+    IReadOnlyList<GameCommand>? Commands = null,
+    Disposition Disposition = Disposition.NotBuilt);
 
 /// <summary>Now/later classification of game commands and DuelCore effects.</summary>
 public static class Classification

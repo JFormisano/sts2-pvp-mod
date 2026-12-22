@@ -42,14 +42,14 @@ A `Play` is one card or potion: `new Play("Bash", new Damage(8), new ApplyPower(
    * Damage per hit: `floor((Base + Str * StrengthMultiplier) * (Weak ? 0.75 : 1) * (target Vulnerable ? 1.5 : 1))`, min 0, then x2 in sudden death.
    * `Source = OwnBlock` (Body Slam) uses your block after steps 1 and 2.
    * Your Strength and Weak are read once at the start of step 3, so Weak or Strength loss the opponent applies this turn only bites from next turn. Target Vulnerable is read live, so your own earlier debuffs boost your later hits.
-   * Block absorbs first (not for `Unblockable`). With a live Osty (summoning Osty or constructing a Fighter with `ostyHp` gives `DieForYou`), the unblocked rest of non-`Unblockable` card damage goes to Osty (overkill lost), including the owner's share of an area (`Both`) hit; otherwise to HP. `Target = OpponentOsty` hits Osty directly, `Both` hits both.
+   * Block absorbs first (not for `Unblockable`). With a live Osty (summoning Osty or constructing a Fighter with `ostyHp` gives `DieForYou`), the unblocked rest of non-`Unblockable` card damage goes to Osty, and what Osty can't take goes to the owner's HP; otherwise to HP. `Target = OpponentOsty` spends the owner's block, then hits Osty (excess lost). `Both` (an area attack) hits the player only, as in the base game, so Osty soaks it once.
    * The two chains can't affect each other, so engine order between players doesn't matter.
 4. **Death check**: HP <= 0. Both dead = `Draw`; one dead = other wins; the duel ends here.
 5. **End of turn** (only if both alive): Doom kills anyone with `Doom > 0 && Hp <= Doom` (block ignored), then sudden-death HP loss, then Weak/Vulnerable/Frail count down 1 (stacks applied this turn don't count down yet), then final death check.
 
 `BeginTurn`: block clears (unless Barricade), then Poison deals its stacks as unblockable HP loss and drops by 1, then death check.
 
-Sudden death (turn >= 15): card damage x2 (Poison not doubled, `DuelRules.SuddenDeathDoublesPoison`); end-of-turn unblockable HP loss for both of 5 on turn 15, 10 on 18, 15 on 21, ...
+Sudden death (turn >= 15): card damage x2 (not Unpowered relic, potion or orb damage; Poison not doubled, `DuelRules.SuddenDeathDoublesPoison`); end-of-turn unblockable HP loss for both of 5 on turn 15, 10 on 18, 15 on 21, ...
 
 ## Other APIs
 
@@ -63,5 +63,5 @@ Sudden death (turn >= 15): card damage x2 (Poison not doubled, `DuelRules.Sudden
 ## Assumptions to confirm (PROPOSED)
 
 * Sudden-death doubling covers card damage only, not Poison, Doom or HP loss.
-* Confirmed by Jacob: Osty soaks only card damage (never `LoseHp`, Poison, Doom or sudden-death HP loss). Assumed from the base game: `Unblockable` card damage is not soaked. Osty overkill is lost.
-* End-of-turn powers like Metallicize are not modelled: block gained after the chains would be cleared at the next turn start.
+* Confirmed by Jacob: Osty soaks only card damage (never `LoseHp`, Poison, Doom or sudden-death HP loss). Assumed from the base game: `Unblockable` card damage is not soaked. Redirected overkill reaches the owner's HP (base game).
+* Metallicize and Plating give block after the self powers and before the attack chains.
