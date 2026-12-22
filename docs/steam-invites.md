@@ -4,7 +4,7 @@ Two Steam friends can play a PVP match without an IP address or a VPN. Joining b
 
 ## How it works
 
-- Host: **PVP Match** then **Invite a Steam friend**. The mod listens for a Steam peer-to-peer connection (virtual port 7; the game's co-op uses 0), sets the `connect` rich presence to `+sts2pvp <host id>`, and opens Steam's invite window.
+- Host: **PVP**, **Host**, then **Invite a Steam friend**. The mod listens for a Steam peer-to-peer connection (virtual port 7; the game's co-op uses 0), sets the `connect` rich presence to `+sts2pvp <host id>`, and opens Steam's invite window.
 - Guest: accepting the invite, or **Join Game** in the friends list, shows a screen to pick a character and press **Join**. Nothing connects before that.
 - A running game gets the invite through `GameRichPresenceJoinRequested_t`. A closed game is started by Steam with the invite on its command line.
 - No Steam lobby is used, so the game's own co-op invite handler (`SteamJoinCallbackHandler`) never sees these.

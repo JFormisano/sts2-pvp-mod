@@ -6,7 +6,7 @@ Not run in the game yet: an exception at a duel turn start (bug 21), a lost link
 
 ## How to run it
 
-**By hand.** Main menu, "PVP Match" (top right). One player picks a character and presses Host; the other enters the host's address and presses Join; both press Ready. Port 33772 (TCP). Two copies on one PC: join `127.0.0.1`.
+**By hand.** Main menu, "PVP". One player opens Host, picks a character and presses Host by IP; the other opens Join, enters the host's address and presses Join by IP; both press the check mark. Port 33772 (TCP). Two copies on one PC: join `127.0.0.1`.
 
 **From the environment** (connects and readies up without clicks). Set these before starting `SlayTheSpire2.exe`:
 

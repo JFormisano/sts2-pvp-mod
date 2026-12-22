@@ -305,11 +305,45 @@ public class CardModifierTests
         Assert.Equal(hp, d.State[0].Hp);
     }
 
-    [Fact]
-    public void Belt_Buckles_loss_from_a_potion_gained_mid_card_is_not_recorded()
+    [Theory]
+    [InlineData("DEXTERITY_POWER", -2, false, true, true)]
+    [InlineData("DEXTERITY_POWER", -2, true, true, false)]   // a card or enemy really takes 2 Dexterity away
+    [InlineData("DEXTERITY_POWER", -2, false, false, false)] // no Belt Buckle held
+    [InlineData("DEXTERITY_POWER", 2, false, true, false)]
+    [InlineData("STRENGTH_POWER", -2, false, true, false)]
+    public void Only_Belt_Buckles_own_Dexterity_loss_is_left_out(string power, int amount, bool hasSource, bool holdsBuckle, bool dropped)
+        => Assert.Equal(dropped, CommandFilters.IsBeltBuckleLoss(new CommandMapper(), power, amount, hasSource, holdsBuckle));
+
+    // These relics hit while a card is being played, so their damage is recorded with that card's own commands.
+    [Theory]
+    [InlineData("STRIKE_IRONCLAD", 6, 6)]   // Kusarigama
+    [InlineData("BULLY", 4, 6)]             // Kusarigama, on a card whose number the duel works out
+    [InlineData("DEFEND_IRONCLAD", 0, 5)]   // Letter Opener
+    [InlineData("INFLAME", 0, 8)]           // Lost Wisp
+    [InlineData("ZAP", 0, 30)]              // Metronome
+    [InlineData("FEED", 10, 6)]             // Kusarigama never pays a kill reward
+    [InlineData("BLIGHT_STRIKE", 8, 6)]     // nor adds Doom
+    public void A_relics_hit_during_a_card_is_dealt(string card, int own, int relic)
     {
-        var loss = new GameCommand(CommandKind.ApplyPower, -2, Target: CommandTarget.Self, PowerId: "DexterityPower");
-        Assert.Empty(CommandFilters.WithoutBeltBuckleLoss(new[] { loss }, true));
-        Assert.Single(CommandFilters.WithoutBeltBuckleLoss(new[] { loss }, false));
+        var commands = new List<GameCommand>();
+        if (own > 0) commands.Add(new GameCommand(CommandKind.Damage, own));
+        commands.Add(new GameCommand(CommandKind.Damage, relic, Unpowered: true));
+        var play = new CommandMapper().Map(new CardInfo(card, card, commands)).Play;
+        var hit = play.Effects.OfType<Damage>().Last();
+        Assert.Equal((relic, true, DamageRider.None, KillReward.None), (hit.Base, hit.Unpowered, hit.Then, hit.OnKill));
+        var d = New(); d.ResolveTurn(P(play), None);
+        Assert.Equal(80 - own - relic, d.State[1].Hp);
+    }
+
+    [Fact]
+    public void Body_Slam_keeps_the_Kusarigama_hit_beside_its_own()
+    {
+        var play = new CommandMapper().Map(new CardInfo("BODY_SLAM", "Body Slam", new[]
+        {
+            new GameCommand(CommandKind.Damage, 0),
+            new GameCommand(CommandKind.Damage, 6, Unpowered: true),
+        })).Play;
+        var d = New(); d.ResolveTurn(P(Card(PlayTraits.None, new GainBlock(10)), play), None);
+        Assert.Equal(80 - 10 - 6, d.State[1].Hp);
     }
 }
