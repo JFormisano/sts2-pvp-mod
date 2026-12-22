@@ -18,6 +18,7 @@ internal static class MenuScreens
     public enum Page { Pvp, Host, Join }
 
     private static readonly Dictionary<Page, NMultiplayerSubmenu> Pages = new();
+    private const string ContentNode = "PvpContent";
     private static string _address = "127.0.0.1", _seed = "";
 
     public static void AddMenuLine(NMainMenu menu)
@@ -51,6 +52,8 @@ internal static class MenuScreens
         var screen = GameUi.Scene("screens/multiplayer_submenu").Instantiate<NMultiplayerSubmenu>();
         screen.Visible = false;
         stack.AddChild(screen);
+        // With a saved co-op run the game shows Load and Abandon in place of Host. It decides that once, as the screen is made.
+        screen.GetNode<Control>("ButtonContainer/HostButton").Visible = true;
         screen.GetNode<Control>("ButtonContainer/LoadButton").Visible = false;
         screen.GetNode<Control>("ButtonContainer/AbandonButton").Visible = false;
         if (page == Page.Pvp) FillPvp(screen);
@@ -58,19 +61,37 @@ internal static class MenuScreens
         {
             screen.GetNode<Control>("ButtonContainer").Visible = false;
             var content = GameUi.Full();
+            content.Name = ContentNode;
             screen.AddChild(content);
             screen.MoveChild(content, screen.GetNode("BackButton").GetIndex());
             var first = page == Page.Host ? FillHost(content) : FillJoin(content);
             screen.VisibilityChanged += () =>
             {
-                // A fresh row each time, so it shows a pick made on another screen.
-                foreach (var old in content.GetChildren().OfType<Control>().Where(c => c.HasMeta("portraits"))) old.QueueFree();
-                if (!screen.Visible) return;
-                AddPortraits(content);
-                if (NControllerManager.Instance?.IsUsingDirectionalNavigation == true) Callable.From(first.GrabFocus).CallDeferred();
+                ShowPortraits(screen, content);
+                FocusForController(screen, first);
             };
         }
         return screen;
+    }
+
+    /// <summary>A screen that stays up while a popup changes the pick gets no other news of it.</summary>
+    public static void RefreshPortraits()
+    {
+        foreach (var (page, screen) in Pages)
+            if (page != Page.Pvp && GodotObject.IsInstanceValid(screen) && screen.Visible)
+                ShowPortraits(screen, screen.GetNode<Control>(ContentNode));
+    }
+
+    /// <summary>A fresh row each time, so it shows a pick made on another screen.</summary>
+    private static void ShowPortraits(Control screen, Control content)
+    {
+        foreach (var old in content.GetChildren().OfType<Control>().Where(c => c.HasMeta("portraits"))) old.QueueFree();
+        if (screen.Visible) AddPortraits(content);
+    }
+
+    private static void FocusForController(Control screen, Control first)
+    {
+        if (screen.Visible && NControllerManager.Instance?.IsUsingDirectionalNavigation == true) Callable.From(first.GrabFocus).CallDeferred();
     }
 
     public static void AddPortraits(Control parent)
@@ -95,6 +116,7 @@ internal static class MenuScreens
         build.HorizontalAlignment = HorizontalAlignment.Right;
         screen.VisibilityChanged += () =>
         {
+            FocusForController(screen, (Control)host);
             if (!screen.Visible) return; // the game rewrites the banners' words on a language change
             Words(host, "Host", "Invite a friend to a match.\nYou pick the seed.");
             Words(join, "Join", "Join a PVP match hosted by a friend.");

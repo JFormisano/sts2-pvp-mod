@@ -89,7 +89,7 @@ internal static class MatchUi
     {
         if (MatchFlow.Busy) return;
         _attempt = new(address == null, address, null, character, () => Connect(address, character, seed, autoReady));
-        if (address == null) ShowLobby(new("Your IP: " + string.Join("  or  ", MatchFlow.LocalAddresses()), "Copy IP",
+        if (address == null) ShowLobby(new("Waiting for an opponent", "Your IP: " + string.Join("\nor ", MatchFlow.LocalAddresses()), "Copy IP",
             () => DisplayServer.ClipboardSet(MatchFlow.LocalAddresses().FirstOrDefault() ?? "")), "Waiting for your opponent to join.");
         else ShowJoining(address);
         _ = MatchFlow.ConnectAsync(address, character, seed, autoReady);
@@ -99,7 +99,7 @@ internal static class MatchUi
     {
         if (MatchFlow.Busy) return;
         _attempt = new(true, null, null, character, () => HostSteam(character, seed));
-        ShowLobby(new("Invite sent", "Invite", SteamInvites.OpenInviteWindow), "Waiting for your friend to accept.");
+        ShowLobby(new("Waiting for a friend", "Invite sent", "Invite", SteamInvites.OpenInviteWindow), "Waiting for your friend to accept.");
         _ = MatchFlow.ConnectSteamAsync(null, character, seed);
     }
 
@@ -157,7 +157,8 @@ internal static class MatchUi
         var a = _attempt;
         if (a == null) return;
         var (title, text) = a.Host ? ("Could not host", error)
-            : ("Can't reach the host", $"No answer from {a.Address ?? a.Friend}.\nCheck the address, and that the host is still waiting.\n{error}");
+            : a.Friend != null ? ($"Couldn't join {a.Friend}", $"Ask them to invite you again.\n{error}")
+            : ("Can't reach the host", $"No answer from {a.Address}.\nCheck the address, and that the host is still waiting.\n{error}");
         ShowError(title, text, "Try again", a.Again);
     }
 
@@ -203,14 +204,7 @@ internal static class MatchUi
         bool armed = false;
         string Body() => text + "\n\n" + (armed ? "Press Forfeit again to give up the match." : Opponent(f.Match));
         // No key presses it: two taps of Esc must not lose the match.
-        Popup? popup = null;
-        void Forfeit()
-        {
-            if (armed) { f.Match.Forfeit(); return; }
-            armed = true;
-            popup!.Red!.SetText("Confirm");
-        }
-        popup = _popup = new Popup(Layer(), title, Body(), red: new("Forfeit", Forfeit, Hotkey: false));
+        _popup = new Popup(Layer(), title, Body(), red: new("Forfeit", () => { if (armed) f.Match.Forfeit(); else armed = true; }, Hotkey: false));
         _liveText = Body;
     }
 
@@ -282,7 +276,7 @@ internal static class MatchUi
         bool linked = f.Match.CanReady || f.Readied;
         if (!linked) return;
         // A guest has been looking at "Joining" until the two games agreed.
-        if (_lobby == null) ShowLobby(new(""), "");
+        if (_lobby == null) ShowLobby(new("", ""), "");
         var name = f.FriendName ?? "Your opponent";
         var other = f.FriendName ?? "your opponent";
         var status = f.Readied ? $"Ready. Waiting for {other}."
@@ -313,6 +307,7 @@ internal static class MatchUi
         _popup?.Close();
         if (_lobby != null && GodotObject.IsInstanceValid(_lobby.Root)) _lobby.Root.QueueFree();
         _popup = null; _lobby = null; _liveText = null;
+        MenuScreens.RefreshPortraits(); // the popup or lobby may have changed the pick
     }
 
     /// <summary>The run is starting: let the lobby fade away as the game's own screen goes black under it.</summary>

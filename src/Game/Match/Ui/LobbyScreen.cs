@@ -12,7 +12,7 @@ namespace Sts2Pvp.Game;
 internal sealed class LobbyScreen
 {
     /// <param name="ButtonText">The teal button under the player list, or null for none.</param>
-    public record struct Side(string Text, string? ButtonText = null, Action? Button = null);
+    public record struct Side(string Name, string Text, string? ButtonText = null, Action? Button = null);
 
     public Control Root { get; }
     private readonly Label _status, _opponentName, _opponentLine, _seed;
@@ -31,13 +31,14 @@ internal sealed class LobbyScreen
         layer.AddChild(Root);
         AddArtAndDetails(character);
 
-        _list = GameUi.Place(Root, GameUi.Backed(), 20, 24, 440, waiting.ButtonText != null ? 270 : 186);
+        float more = 30 * waiting.Text.Count(c => c == '\n'); // a PC with several addresses lists one to a line
+        _list = GameUi.Place(Root, GameUi.Backed(), 20, 24, 440, (waiting.ButtonText != null ? 270 : 186) + more);
         AddPlayer(40, out var myName, out var myLine, out _, character.IconTexture);
         myName.Text = SteamInvites.Available ? SteamInvites.MyName : "You";
         myName.AddThemeColorOverride("font_color", GameUi.Gold);
         myLine.Text = character.Title.GetFormattedText();
         AddPlayer(124, out _opponentName, out _opponentLine, out _opponentFace, null);
-        _opponentName.Text = "Waiting for a friend";
+        _opponentName.Text = waiting.Name;
         _opponentName.AddThemeColorOverride("font_color", GameUi.Quiet);
         _opponentLine.Text = waiting.Text;
         _myCheck = GameUi.Place(Root, new TextureRect
@@ -50,7 +51,7 @@ internal sealed class LobbyScreen
         if (waiting.ButtonText is { } text)
         {
             _sideButton = GameUi.TealButton(text, waiting.Button!);
-            GameUi.Place(Root, _sideButton, 40, 214, 240, 60);
+            GameUi.Place(Root, _sideButton, 40, 214 + more, 240, 60);
         }
 
         GameUi.OnScreen(Root, GameUi.Backed(), 610, 30, 700, 60);
