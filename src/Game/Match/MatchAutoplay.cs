@@ -79,6 +79,7 @@ internal static class MatchAutoplay
         _ = StepAsync(flow, state);
     }
 
+    private static object? _fightLogged;
     private static object? _duelRef;
     private static int _duelNo;
 
@@ -168,6 +169,12 @@ internal static class MatchAutoplay
             }
             if (!CanPlay(player)) return;
             var fight = CombatManager.Instance.DebugOnlyGetState()!;
+            // With STS2PVP_RUNHP (a hurt run): what this normal fight starts with, once per fight (Red Skull must work here, after a duel too).
+            if (!ReferenceEquals(fight, _fightLogged) && System.Environment.GetEnvironmentVariable("STS2PVP_RUNHP") != null)
+            {
+                _fightLogged = fight;
+                MatchFlow.Log($"test: fight: my HP {player.Creature.CurrentHp}/{player.Creature.MaxHp}, Strength {player.Creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>()}");
+            }
             if (Mode == "die") player.Creature.SetCurrentHpInternal(1);
             else
             {

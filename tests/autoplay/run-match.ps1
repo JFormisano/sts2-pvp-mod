@@ -19,6 +19,8 @@ param(
   [string]$ClientDuelCards = '',
   [int]$HostRunHp = 0,            # STS2PVP_RUNHP: the copy stays hurt (this much HP) through the run, to look at a hurt run entering a duel
   [int]$ClientRunHp = 0,
+  [string]$StopWhenLog = '',      # with -StopWhenCount: kill both copies once the host log has this pattern this many times
+  [int]$StopWhenCount = 1,
   [int]$StopAfterActs = 0,        # kill both copies once the host has logged this many duel results (0: play the whole match)
   [int]$HostMaxHp = 0,            # STS2PVP_MAXHP: the run's max HP for this copy (small, so one card can kill in a duel)
   [int]$ClientMaxHp = 0,
@@ -52,6 +54,10 @@ try {
   $env:STS2PVP_CHARACTER = $ClientCharacter
   $c = Start-Process $exe -WorkingDirectory $GameDir -PassThru
   $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
+  while ($StopWhenLog -and -not $h.HasExited -and (Get-Date) -lt $deadline) {
+    if (@(Select-String -Path $hostLog -Pattern $StopWhenLog -ErrorAction SilentlyContinue).Count -ge $StopWhenCount) { Start-Sleep -Seconds 5; foreach ($p in $h, $c) { if (-not $p.HasExited) { $p.Kill() } }; Write-Output "Stopped both copies at the host log line $StopWhenLog (x$StopWhenCount)"; break }
+    Start-Sleep -Milliseconds 500
+  }
   while ($StopAfterActs -gt 0 -and -not $h.HasExited -and (Get-Date) -lt $deadline) {
     if (@(Select-String -Path $hostLog -Pattern 'duel result: act' -ErrorAction SilentlyContinue).Count -ge $StopAfterActs) { Start-Sleep -Seconds 15; foreach ($p in $h, $c) { if (-not $p.HasExited) { $p.Kill() } }; Write-Output "Stopped both copies after $StopAfterActs duel result(s)"; break }
     Start-Sleep -Milliseconds 500
