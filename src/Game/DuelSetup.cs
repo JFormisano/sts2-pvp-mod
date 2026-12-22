@@ -20,7 +20,12 @@ internal static class DuelSetup
         DuelBridge.Me = host ? 0 : 1;
         DuelBridge.Match = match;
         DuelBridge.Session = match.Duel;
-        if (match.Duel is { } duel) duel.Faulted += m => DuelBridge.Log("FAULT: " + m);
+        if (match.Duel is { } duel)
+        {
+            duel.Faulted += m => DuelBridge.Log("FAULT: " + m);
+            // Both loadouts are already in the duel state: show them now, not the placeholder and your run HP until turn 1.
+            StateSync.ShowAtStart(duel.State);
+        }
         match.StartDuel(); // does nothing if the match ended while the room was loading
     }
 
@@ -77,6 +82,7 @@ internal static class DuelSetup
             var s = new HotSeatSession(new Fighter(hp, StartingOsty(DuelBridge.Local!.Player!)), new Fighter(hp, osty));
             DuelBridge.Session = s;
             s.Start();
+            StateSync.ShowAtStart(s.State);
             DuelBridge.Log($"bot duel started, {hp} HP each");
         }
     }

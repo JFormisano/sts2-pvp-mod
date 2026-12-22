@@ -73,13 +73,17 @@ internal static class ViciousSyncPatch
     }
 }
 
-/// <summary>DuelCore gives Red Skull's Strength itself; the game relic reacting to a heal card would record it a second time.</summary>
+/// <summary>
+/// DuelCore gives Red Skull's Strength itself. The game relic reacting to a heal card would record it a second time, and reacting to
+/// the duel's room loading on a hurt run it would give Strength that full HP doesn't earn. <see cref="MatchFlow.InDuel"/> covers
+/// that load, which comes before the duel is set up.
+/// </summary>
 [HarmonyPatch(typeof(RedSkull), "ModifyStrengthIfNecessary")]
 internal static class RedSkullPatch
 {
     static bool Prefix(ref Task __result)
     {
-        if (!DuelBridge.Active) return true;
+        if (!DuelBridge.Active && !MatchFlow.InDuel) return true;
         __result = Task.CompletedTask;
         return false;
     }
