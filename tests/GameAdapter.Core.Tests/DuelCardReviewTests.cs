@@ -75,3 +75,44 @@ public class DuelCardReviewTests
         Assert.True(DuelSignals.LostHp(tick, 0));
     }
 }
+
+public class DuelCardFollowUpTests
+{
+    private static readonly Play[] Nothing = Array.Empty<Play>();
+    private static Play[] RedSkullThen(params Play[] cards) =>
+        RelicTriggers.For(new[] { "RED_SKULL" }, 1).Concat(cards).ToArray();
+
+    // The game relic is off in duels, so DuelCore alone has to give the Strength and take it away again.
+    [Fact]
+    public void A_heal_across_half_HP_removes_Red_Skulls_Strength_the_same_turn()
+    {
+        var hurt = new Fighter(80) { Hp = 40 };
+        var s = Orbs.Resolve(hurt, new Fighter(80), RedSkullThen(new Play("Heal", new Heal(2)), Cards.Strike()), Nothing);
+        Assert.Equal(80 - 6, s.State[1].Hp);
+        Assert.Equal(0, s.State[0].Strength);
+    }
+
+    [Fact]
+    public void Red_Skull_applies_once_HP_drops_to_half_and_never_stacks()
+    {
+        var s = Orbs.Resolve(new Fighter(80) { Hp = 42 }, new Fighter(80), RedSkullThen(Cards.Strike()), new[] { new Play("Hit", new Damage(2)) });
+        Assert.Equal(74, s.State[1].Hp); // above half when the turn resolved
+        s.Continue(); s.ConfirmHandoff();
+        s.AddPlay(Cards.Strike()); s.EndPlanning(); s.ConfirmHandoff(); s.EndPlanning();
+        Assert.Equal(74 - 9, s.State[1].Hp);
+        Assert.Equal(0, s.State[0].Strength);
+    }
+
+    [Fact]
+    public void A_Poison_tick_shows_in_the_turn_start_of_the_turn_it_happens_in()
+    {
+        var poisoned = new Fighter(50); poisoned.AddPower(Powers.Poison, 1);
+        var s = new HotSeatSession(poisoned, new Fighter(50));
+        Assert.Null(s.LastTurnStart);
+        s.Start();
+        Assert.True(DuelSignals.LostHp(s.LastTurnStart!, 0));
+        Assert.False(DuelSignals.LostHp(s.LastTurnStart!, 1));
+        s.EndPlanning(); s.ConfirmHandoff(); s.EndPlanning(); s.Continue();
+        Assert.False(DuelSignals.LostHp(s.LastTurnStart!, 0)); // the Poison has run out
+    }
+}
