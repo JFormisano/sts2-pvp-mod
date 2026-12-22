@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Sts2Pvp.DuelCore
 {
@@ -27,6 +28,8 @@ namespace Sts2Pvp.DuelCore
         /// <summary>You, as you will look after your own plays.</summary>
         public Fighter Self => _preview[_me];
         public DuelState State => _preview;
+        /// <summary>How many times your own plays make you lose HP (self damage, their Thorns).</summary>
+        public int SelfHpLosses { get; private set; }
         /// <summary>The opponent always counts as intending to attack.</summary>
         public bool OpponentIntendsToAttack => DuelRules.OpponentIntendsToAttack;
 
@@ -40,7 +43,9 @@ namespace Sts2Pvp.DuelCore
             var mine = _plays.ToArray();
             var plays = new IReadOnlyList<Play>[2];
             plays[_me] = mine; plays[1 - _me] = System.Array.Empty<Play>();
-            Duel.ResolveCore(_preview, _rules, plays, new List<DuelEvent>(), stopOnDeath: false, endOfTurn: false);
+            var events = new List<DuelEvent>();
+            Duel.ResolveCore(_preview, _rules, plays, events, stopOnDeath: false, endOfTurn: false);
+            SelfHpLosses = events.Count(e => e.Player == _me && e.Amount > 0 && e.Kind is EventKind.DamageToHp or EventKind.LoseHp);
         }
     }
 
