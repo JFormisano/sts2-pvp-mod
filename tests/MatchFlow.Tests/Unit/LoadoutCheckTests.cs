@@ -72,6 +72,14 @@ public class LoadoutCheckTests
     }
 
     [Fact]
+    public void Unlimited_copies_and_upgrades_still_cap_strikes()
+    {
+        var rules = Rules with { MaxDeck = 300, MaxCopies = CustomDuelRules.Unlimited, MaxUpgrades = CustomDuelRules.Unlimited };
+        Assert.Empty(Check(Build("A+*40,B*40"), rules));
+        Assert.Equal(new[] { "Remove 1 copy of STRIKE. You start with 5." }, Check(Build("STRIKE"), rules));
+    }
+
+    [Fact]
     public void Relics_don_t_count_the_starting_one()
     {
         Assert.Empty(Check(Build(relics: "R1,R2,R3,R4,R5")));
