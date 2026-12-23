@@ -81,4 +81,86 @@ public class LoadoutDuelTests
         deliver();
         Assert.Equal((MatchPhase.DuelStarting, MatchPhase.DuelStarting), (host.Phase, guest.Phase));
     }
+
+    [Fact]
+    public void Each_game_gets_the_others_whole_build_and_both_duels_agree()
+    {
+        var (host, guest, deliver) = Match(new CustomDuelRules(MaxRelics: 6, MaxPotions: 3));
+        var hostBuild = TestLoadout.Parse("cards=STRIKE*5,DEFEND*4,BASH+,A+*3;relics=R1,R2,R3,R4,R5,R6;potions=P1*2,P2");
+        DuelSetupInfo? atHost = null, atGuest = null;
+        host.DuelReady += i => atHost = i;
+        guest.DuelReady += i => atGuest = i;
+        Report(host, hostBuild);
+        Report(guest, Legal);
+        deliver();
+        Same(hostBuild, atGuest!.Opponent.Build);
+        Same(Legal, atHost!.Opponent.Build);
+        host.StartDuel(); guest.StartDuel(); deliver();
+        Assert.Null(host.Result);
+        Assert.Equal((AdapterPhase.Planning, AdapterPhase.Planning), (host.Duel!.Phase, guest.Duel!.Phase));
+
+        static void Same(CustomLoadout sent, CustomLoadout? got)
+        {
+            Assert.Equal(sent.Cards, got!.Cards);
+            Assert.Equal(sent.Relics, got.Relics);
+            Assert.Equal(sent.Potions, got.Potions);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Both_games_hold_a_build_to_the_limits_the_host_set(bool hostReportsFirst)
+    {
+        // Legal under the starting limits, not under the host's.
+        var (host, guest, deliver) = Match(new CustomDuelRules(MaxRelics: 0));
+        var (first, second) = hostReportsFirst ? (host, guest) : (guest, host);
+        Report(first, TestLoadout.Parse("cards=STRIKE*5,DEFEND*4,BASH;relics=R1"));
+        deliver();
+        Report(second, Legal);
+        deliver();
+        Assert.Equal((MatchEndReason.BadLoadout, MatchEndReason.BadLoadout), (host.Result!.Reason, guest.Result!.Reason));
+    }
+
+    [Fact]
+    public void Each_loadout_is_checked_against_its_own_characters_cards()
+    {
+        var other = LoadoutCheckTests.Pool with
+        {
+            Cards = new Dictionary<string, bool> { ["ZAP"] = true },
+            StarterDeck = Enumerable.Repeat("ZAP", 10).ToList(),
+            Basics = new HashSet<string>(),
+        };
+        var (h, g) = LoopbackTransport.CreatePair();
+        var clock = new ManualClock();
+        NetMatchSession Session(ITransport t, bool host) => new(
+            new NetSession(t, host, new SessionOptions { Seed = "S", Mode = MatchMode.CustomDuel, Clock = clock, Character = host ? "ONE" : "TWO" }),
+            pools: id => id == "ONE" ? LoadoutCheckTests.Pool : other with { StarterDeck = new[] { "ZAP" }, Basics = new HashSet<string>() });
+        var (a, b) = (Session(h, true), Session(g, false));
+        void Deliver() { for (int i = 0; i < 12; i++) { a.Tick(); b.Tick(); } }
+        a.Start(); b.Start(); Deliver();
+        a.Ready(); b.Ready(); Deliver();
+        Report(a, Legal);
+        Report(b, Legal); // the first character's cards in the second character's deck
+        Deliver();
+        Assert.Equal((MatchEndReason.BadLoadout, MatchEndReason.BadLoadout), (a.Result!.Reason, b.Result!.Reason));
+        Assert.StartsWith("Your loadout", b.Result.Detail);
+    }
+
+    [Fact]
+    public void Nothing_can_be_sent_before_both_are_ready()
+    {
+        var (h, g) = LoopbackTransport.CreatePair();
+        var clock = new ManualClock();
+        NetMatchSession Session(ITransport t, bool host) =>
+            new(new NetSession(t, host, new SessionOptions { Seed = "S", Mode = MatchMode.CustomDuel, Clock = clock }));
+        var (a, b) = (Session(h, true), Session(g, false));
+        void Deliver() { for (int i = 0; i < 12; i++) { a.Tick(); b.Tick(); } }
+        a.Start(); b.Start(); Deliver();
+        a.Ready(); Deliver();
+        Assert.Throws<InvalidOperationException>(() => Report(a, Legal));
+        Deliver();
+        Assert.Null(b.Opponent.ActFinished ? "sent" : null);
+    }
 }
+
