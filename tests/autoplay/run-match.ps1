@@ -8,6 +8,7 @@ param(
   [ValidateSet('win','lose','draw','die')][string]$HostMode = 'win',
   [ValidateSet('win','lose','draw','die')][string]$ClientMode = 'lose',
   [string]$Seed = '',
+  [switch]$CustomDuel,    # STS2PVP_MODE=duel: the host hosts a Custom Duel (one duel, no climb)
   [string]$HostCharacter = '',   # IRONCLAD (default), SILENT, DEFECT, NECROBINDER or REGENT
   [string]$ClientCharacter = '',
   [int]$TimeoutMinutes = 40,
@@ -38,6 +39,7 @@ function Count-HostLog($pattern) { if (Test-Path $hostLog) { @(Select-String -Pa
 Remove-Item $hostLog, $clientLog -ErrorAction SilentlyContinue
 try {
   if ($Seed) { $env:STS2PVP_SEED = $Seed }
+  if ($CustomDuel) { $env:STS2PVP_MODE = 'duel' }
   $env:STS2PVP_MATCH = 'host'; $env:STS2PVP_AUTOMATCH = $HostMode; $env:STS2PVP_LOGFILE = $hostLog
   if ($Shots) { $env:STS2PVP_SHOTS = (New-Item -ItemType Directory -Force (Join-Path $Shots 'host')).FullName }
   if ($HostDuelCards) { $env:STS2PVP_DUELCARDS = $HostDuelCards } else { Remove-Item Env:STS2PVP_DUELCARDS -ErrorAction SilentlyContinue }
@@ -77,7 +79,7 @@ try {
     if (-not $p.WaitForExit($left)) { $p.Kill(); Write-Output "Stopped copy $($p.Id): still running after $TimeoutMinutes minutes" }
   }
 } finally {
-  'STS2PVP_MATCH','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_CHARACTER','STS2PVP_DECK','STS2PVP_RELIC','STS2PVP_DUELCARDS','STS2PVP_MAXHP','STS2PVP_RUNHP','STS2PVP_REMATCH' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
+  'STS2PVP_MATCH','STS2PVP_MODE','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_CHARACTER','STS2PVP_DECK','STS2PVP_RELIC','STS2PVP_DUELCARDS','STS2PVP_MAXHP','STS2PVP_RUNHP','STS2PVP_REMATCH' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
 }
 foreach ($f in $hostLog, $clientLog) {
   Write-Output "== $f"

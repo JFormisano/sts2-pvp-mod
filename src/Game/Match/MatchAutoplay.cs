@@ -188,7 +188,7 @@ internal static class MatchAutoplay
                 return;
             }
             if (NOverlayStack.Instance?.Peek() is NRewardsScreen rewards && rewards != _pressed) { await PressProceedAsync(rewards); _wait = 3; return; }
-            if (m.Phase != MatchPhase.InRun) return;
+            if (m.Phase != MatchPhase.InRun || m.Mode == Sts2Pvp.NetLink.MatchMode.CustomDuel) return; // nothing to climb
             if (!CombatManager.Instance.IsInProgress)
             {
                 if (flow.Holding || CombatManager.Instance.IsStarting) return;
