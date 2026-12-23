@@ -4,7 +4,7 @@ Usage:  powershell -File tests\autoplay\run-duel-rules.ps1 -Out <folder outside 
 Pictures hold game art, so -Out must not be inside the repository. Each scenario leaves its logs and pictures in <Out>\<name>.
 The script checks the logs; the pictures still have to be looked at (see "Look at" after each scenario).
 Not covered, by hand: moving to the panel with a real controller (the script only asks Godot which buttons its
-directions lead to), and pressing the buttons with a mouse.
+directions lead to), holding its select button, pressing and holding with a mouse, and typing the health on a keyboard.
 #>
 param(
   [Parameter(Mandatory)][string]$Out,
@@ -40,21 +40,32 @@ Invoke-Scenario 'rules' `
   @{ CustomDuel = $true; HostMode = 'win'; ClientMode = 'lose'; HostRematch = '10'; ClientRematch = '10' } `
   {
     Test-Line host 'lobbycheck: FAIL' 0
-    Test-Line host 'alone: panel shown, buttons 14, values \[20 10 3 5 6 2 Normal\]' 1
-    Test-Line host 'joined: panel shown, buttons 14, values \[20 10 3 5 6 2 Normal\]' 1
-    Test-Line client 'joined: panel shown, buttons 0, values \[20 10 3 5 6 2 Normal\]' 1
+    Test-Line host 'alone: panel shown, buttons 14, values \[20 10 3 Unlimited 50 2 Normal\]' 1
+    Test-Line host 'joined: panel shown, buttons 14, values \[20 10 3 Unlimited 50 2 Normal\]' 1
+    Test-Line client 'joined: panel shown, buttons 0, values \[20 10 3 Unlimited 50 2 Normal\]' 1
     Test-Line host 'guest still ready: False' 1
     Test-Line client 'ready taken back: True' 1
-    Test-Line client "changed: panel shown, buttons 0, values \[20 10 3 5 6 3 150\], status '.*changed the rules" 1
+    Test-Line client "changed: panel shown, buttons 0, values \[20 10 3 Unlimited 50 3 150\], status '.*changed the rules" 1
     Test-Line host 'guest ready again' 1
     Test-Line host 'duel ready: .*max HP 150 .* vs 150 ' 2
     Test-Line host 'at start: you 150/150 .*opponent 150/150' 2
     Test-Line client 'at start: you 150/150 .*opponent 150/150' 2
-    Test-Line host 'rematch: panel shown, buttons 14, values \[20 10 3 5 6 3 150\]' 1
-    Test-Line client 'rematch: panel shown, buttons 0, values \[20 10 3 5 6 3 150\]' 1
+    Test-Line host 'rematch: panel shown, buttons 14, values \[20 10 3 Unlimited 50 3 150\]' 1
+    Test-Line client 'rematch: panel shown, buttons 0, values \[20 10 3 Unlimited 50 3 150\]' 1
     Test-Line host 'controller can reach 14 of 14' 1
     foreach ($side in 'host', 'client') { Test-Line $side '\[match\] ERROR|automatch step failed' 0 }
   }
+
+# The ends of the starting health range, typed by the host: both sides' duels, and pictures of how the bars show them.
+foreach ($hp in '1', '5000') {
+  Invoke-Scenario "health$hp" "host\*-duel*.png and client\*-duel*.png ($hp/$hp on both bars and the top bar)" `
+    @{ CustomDuel = $true; HostMode = 'lose'; ClientMode = 'lose'; LobbyHealth = $hp; StopWhenLog = 'RESOLVED' } `
+    {
+      Test-Line host "at start: you $hp/$hp .*opponent $hp/$hp"
+      Test-Line client "at start: you $hp/$hp .*opponent $hp/$hp"
+      foreach ($side in 'host', 'client') { Test-Line $side '\[match\] ERROR|automatch step failed|FAULT' 0 }
+    }
+}
 
 # Check 7: a full match has no panel. Both copies are stopped just after the run starts.
 Invoke-Scenario 'full' "host\*rules-none.png and client\*rules-none.png (no Duel rules panel)" `

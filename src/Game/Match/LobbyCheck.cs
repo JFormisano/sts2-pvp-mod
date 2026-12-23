@@ -23,13 +23,19 @@ internal static class LobbyCheck
     /// <summary>Holds back the copy's own Ready until this step of the check is over.</summary>
     public static bool HoldReady => !_release;
 
+    /// <summary>STS2PVP_LOBBYHEALTH: the starting health the host types.</summary>
+    private static readonly string Health = System.Environment.GetEnvironmentVariable("STS2PVP_LOBBYHEALTH") is { Length: > 0 } h ? h : "150";
+
     /// <summary>Host, before anyone has joined.</summary>
-    public static void Alone()
+    public static async Task Alone()
     {
         if (MatchUi.Lobby?.Rules is not { Root.Visible: true }) { Report("alone"); return; }
         Press(RuleId.MaxDeck, 1);
         Press(RuleId.MaxDeck, -1);
         Press(RuleId.MaxRelics, 1);
+        // Held until each is at the end of its range and stops by itself.
+        await Hold(RuleId.MaxRelics);
+        await Hold(RuleId.MaxUpgrades);
         Report("alone");
         MatchAutoplay.Shot("rules-alone");
     }
@@ -65,7 +71,7 @@ internal static class LobbyCheck
                 break;
             case 1 when m.OpponentReady && _for > 1:
                 Press(RuleId.MaxPotions, 1);
-                for (int i = 0; i < 4; i++) Press(RuleId.StartingHealth, 1); // Normal, 50, 75, 100, 150
+                TypeHealth();
                 MatchFlow.Log($"lobbycheck: changed with the guest ready; guest still ready: {m.OpponentReady}");
                 Next(2);
                 break;
@@ -116,6 +122,22 @@ internal static class LobbyCheck
         var button = MatchUi.Lobby?.Rules?.Button(id, direction);
         if (button == null || button.Disabled) { MatchFlow.Log($"lobbycheck: FAIL cannot press {id} {direction}"); return; }
         button.EmitSignal(BaseButton.SignalName.Pressed);
+    }
+
+    private static async Task Hold(RuleId id)
+    {
+        var button = MatchUi.Lobby?.Rules?.Button(id, 1);
+        button?.EmitSignal(BaseButton.SignalName.ButtonDown);
+        await Task.Delay(4000);
+        button?.EmitSignal(BaseButton.SignalName.ButtonUp);
+    }
+
+    private static void TypeHealth()
+    {
+        var field = MatchUi.Lobby?.Rules?.Health;
+        if (field == null) { MatchFlow.Log("lobbycheck: FAIL no health field"); return; }
+        field.Text = Health; // setting the text from code raises nothing
+        field.EmitSignal(LineEdit.SignalName.TextChanged, Health);
     }
 
     private static void Report(string when)
