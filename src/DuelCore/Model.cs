@@ -281,6 +281,8 @@ namespace Sts2Pvp.DuelCore
         public bool IsDead => Hp <= 0;
         /// <summary>Osty HP lost but not yet answered by Necro Mastery. Always 0 between resolution steps.</summary>
         internal int OstyLost { get; set; }
+        /// <summary>Inferno hits set off and not yet landed, one per HP loss. Always empty between resolution steps.</summary>
+        internal List<int> InfernoDue { get; } = new List<int>();
         /// <summary>Demon Tongue has healed this turn.</summary>
         internal bool TongueUsed { get; set; }
         public bool OstyAlive => OstyHp.HasValue && OstyHp.Value > 0;
