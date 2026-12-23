@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 
@@ -12,12 +13,13 @@ public sealed class TcpTransport : ITransport
 {
     public const int MaxFrameBytes = 1 << 20;
     public const int DefaultPort = 33772;
+    private static readonly TimeSpan CloseWait = TimeSpan.FromMilliseconds(500);
 
     private readonly TcpClient _client;
     private readonly NetworkStream _stream;
     private readonly ConcurrentQueue<byte[]> _inbox = new();
     private readonly BlockingCollection<byte[]> _outbox = new();
-    private readonly Thread _writer;
+    private readonly Thread _reader, _writer;
     private volatile bool _closed;
 
     private TcpTransport(TcpClient client)
@@ -25,8 +27,9 @@ public sealed class TcpTransport : ITransport
         _client = client;
         _client.NoDelay = true;
         _stream = client.GetStream();
-        new Thread(ReadLoop) { IsBackground = true, Name = "NetLink-read" }.Start();
+        _reader = new Thread(ReadLoop) { IsBackground = true, Name = "NetLink-read" };
         _writer = new Thread(WriteLoop) { IsBackground = true, Name = "NetLink-write" };
+        _reader.Start();
         _writer.Start();
     }
 
@@ -74,8 +77,7 @@ public sealed class TcpTransport : ITransport
                 _stream.Write(frame, 0, frame.Length);
             }
         }
-        catch { /* socket gone */ }
-        finally { Close(); }
+        catch { /* socket gone: the reader finds out too, once it has read what still came in */ }
     }
 
     private void ReadLoop()
@@ -83,14 +85,14 @@ public sealed class TcpTransport : ITransport
         try
         {
             var header = new byte[4];
-            while (!_closed)
+            while (true) // also after our own Close, see there
             {
                 ReadExactly(header, 4);
                 int len = (header[0] << 24) | (header[1] << 16) | (header[2] << 8) | header[3];
                 if (len < 0 || len > MaxFrameBytes) break; // protocol violation: drop the link
                 var buf = new byte[len];
                 ReadExactly(buf, len);
-                _inbox.Enqueue(buf);
+                if (!_closed) _inbox.Enqueue(buf);
             }
         }
         catch { /* socket gone */ }
@@ -113,8 +115,17 @@ public sealed class TcpTransport : ITransport
         if (_closed) return;
         _closed = true;
         _outbox.CompleteAdding();
-        // Let queued frames (e.g. Reject, Bye) reach the wire before the socket goes away.
-        if (Thread.CurrentThread != _writer) _writer.Join(500);
+        // Let queued frames (e.g. Reject, Bye) reach the other side before the socket goes away. Closing a socket with
+        // unread data resets the connection, which can throw them away. So say that we are done, and keep reading until
+        // the other side closes too. That is one round trip, and at most CloseWait if they don't answer.
+        var waited = Stopwatch.StartNew();
+        _writer.Join(CloseWait);
+        if (Thread.CurrentThread != _reader)
+        {
+            try { _client.Client.Shutdown(SocketShutdown.Send); } catch { /* socket gone */ }
+            var left = CloseWait - waited.Elapsed;
+            if (left > TimeSpan.Zero) _reader.Join(left);
+        }
         try { _client.Close(); } catch { }
     }
 

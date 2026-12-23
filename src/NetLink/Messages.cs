@@ -30,7 +30,7 @@ public sealed record PlayItem(string Id, int HandIndex = -1, int TargetIndex = -
 public abstract record Msg;
 
 public sealed record HelloMsg(int ProtocolVersion, string GameVersion, string ModVersion, string PlayerName, string Character = "") : Msg;
-public sealed record WelcomeMsg(string HostName, string Seed, string MatchId, string Character = "") : Msg;
+public sealed record WelcomeMsg(string HostName, string Seed, string MatchId, string Character = "", MatchMode Mode = MatchMode.Full) : Msg;
 public sealed record RejectMsg(string Reason) : Msg;
 /// <summary>The sender's character in the lobby changed.</summary>
 public sealed record PickMsg(string Character) : Msg;

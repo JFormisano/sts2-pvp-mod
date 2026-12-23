@@ -2,6 +2,7 @@ using Godot;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using Sts2Pvp.NetLink;
 
 namespace Sts2Pvp.Game;
 
@@ -16,7 +17,8 @@ internal sealed class LobbyScreen
 
     public Control Root { get; }
     private readonly Label _status, _opponentName, _opponentLine, _seed;
-    private readonly Panel _list;
+    private readonly Panel _list, _modeBack;
+    private readonly Label _mode;
     private readonly TextureRect _myCheck, _opponentCheck, _myIcon, _opponentIcon, _relicIcon, _relicOutline;
     private readonly Label _myLine;
     private readonly Control _art, _info;
@@ -70,6 +72,11 @@ internal sealed class LobbyScreen
         _status.VerticalAlignment = VerticalAlignment.Center;
         _status.CustomMinimumSize = new Vector2(680, 0);
         GameUi.OnScreen(Root, _status, 620, 30, 680, 60);
+        _modeBack = GameUi.OnScreen(Root, GameUi.Backed(), 835, 100, 250, 44);
+        _mode = GameUi.Text("Custom Duel", GameUi.BodySize, bold: true, color: GameUi.Gold);
+        _mode.VerticalAlignment = VerticalAlignment.Center;
+        GameUi.OnScreen(Root, _mode, 835, 100, 250, 44);
+        ShowMode(MatchMode.Full);
         _seed = GameUi.Text("", GameUi.SmallSize, color: GameUi.Cream);
         GameUi.OnScreen(Root, _seed, 1480, 1030, 400, 30);
         _seed.HorizontalAlignment = HorizontalAlignment.Right;
@@ -131,6 +138,9 @@ internal sealed class LobbyScreen
         line = GameUi.Place(Root, GameUi.Text("", GameUi.SmallSize, centered: false), 122, y + 38, 330, 30);
         name.ClipText = true;
     }
+
+    /// <summary>A full match is the usual thing and says nothing.</summary>
+    public void ShowMode(MatchMode mode) => _mode.Visible = _modeBack.Visible = mode == MatchMode.CustomDuel;
 
     public void ShowSeed(string? seed) => _seed.Text = seed == null ? "" : "Seed " + seed;
 

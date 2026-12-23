@@ -1,6 +1,7 @@
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using Sts2Pvp.DuelCore;
@@ -16,8 +17,9 @@ namespace Sts2Pvp.Game;
 internal static class ReadoutDisplay
 {
     private static readonly PowerRow Mine = new(), Theirs = new();
-    private static Label? _played;
+    private static PlayedTablet? _played;
     private static IReadOnlyList<Play>? _shownPlays;
+    private static TurnResult? _watched;
     private static readonly DamageTotal Total = new();
     private static TurnForecast? _forecast;
     private static object? _forecastFor;
@@ -26,10 +28,15 @@ internal static class ReadoutDisplay
     /// <summary>What is spelled out beside the fighters right now, or null.</summary>
     internal static TurnForecast? Forecast => _forecast;
 
+    internal static PlayedTablet? Tablet => _played?.Alive == true ? _played : null;
+
     public static void Reset()
     {
-        Mine.Reset(); Theirs.Reset(); Total.Reset(); _played = null; _shownPlays = null; _forecast = null; _forecastFor = null; _drawnFor = null;
+        Mine.Reset(); Theirs.Reset(); Total.Reset(); _played?.Remove(); _played = null; _shownPlays = null; _watched = null; _forecast = null; _forecastFor = null; _drawnFor = null;
     }
+
+    /// <summary>The playback of this result is over or was skipped: the played list may show its turn.</summary>
+    public static void Watched(TurnResult? result) => _watched = result;
 
     public static void Update(IAdapterSession s)
     {
@@ -46,7 +53,8 @@ internal static class ReadoutDisplay
             Mine.LogIcons(DuelBridge.Local!);
             Theirs.LogIcons(DuelBridge.Opponent!);
             // Not before the playback has shown them.
-            if (!HeldDisplay.Playing) ShowPlayed(s.LastPlayedAgainst(DuelBridge.Me));
+            // A net duel's result arrives some frames before its playback starts.
+            if (!HeldDisplay.Playing && ReferenceEquals(s.LastResult, _watched)) ShowPlayed(s.LastPlayedAgainst(DuelBridge.Me));
         }
         catch (Exception e) { ModEntry.Log.Error("[duel] readout: " + e.Message); }
     }
@@ -76,32 +84,20 @@ internal static class ReadoutDisplay
     private static void ShowPlayed(IReadOnlyList<Play>? plays)
     {
         if (plays == null) return;
-        bool alive = _played != null && GodotObject.IsInstanceValid(_played);
+        bool alive = _played?.Alive == true;
         if (alive && ReferenceEquals(plays, _shownPlays)) return;
-        var room = NCombatRoom.Instance;
-        if (room == null) return;
+        if (NCombatRoom.Instance is not { } room || NRun.Instance?.GlobalUi is not { } ui) return;
         if (!alive)
         {
-            // A narrow column on the right edge: the opponent, mirroring the player, can reach x = 1735 on a 1920 wide screen.
-            _played = new Label { AnchorLeft = 1, AnchorRight = 1, OffsetLeft = -176, OffsetRight = -4, OffsetTop = 220, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
-            _played.AddThemeFontSizeOverride("font_size", 18);
-            room.AddChild(_played);
+            _played?.Remove();
+            _played = new PlayedTablet(ui, room);
         }
-        const int max = 15;
-        var lines = plays.Take(max).Select(PlayName).ToList();
-        if (plays.Count > max) lines.Add($"+{plays.Count - max} more");
-        _played!.Text = "Opponent played\nlast turn:\n" + (lines.Count == 0 ? "nothing" : string.Join("\n", lines));
+        _played!.Show(PlayedList.Lines(plays));
         _shownPlays = plays;
         DuelBridge.Log("opponent played: " + (plays.Count == 0 ? "nothing" : string.Join(", ", plays.Select(PlayName))));
     }
 
-    /// <summary>A card's label is its title already; a potion's is its id.</summary>
-    private static string PlayName(Play p)
-    {
-        if (!p.Has(PlayTraits.Potion)) return p.Label;
-        var potion = ModelDb.AllPotions.FirstOrDefault(m => m.Id.Entry == p.Label);
-        return (potion?.Title.GetFormattedText() ?? p.Label) + " (potion)";
-    }
+    private static string PlayName(Play p) => PlayedTablet.PlayName(p) + (p.Has(PlayTraits.Potion) ? " (potion)" : "");
 
     /// <summary>The icon row of one fighter. Rebuilt only when what it shows changes.</summary>
     private sealed class PowerRow

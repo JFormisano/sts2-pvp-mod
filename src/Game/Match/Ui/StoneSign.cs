@@ -38,13 +38,19 @@ internal abstract class StoneSign
     protected void Resize(float width, float height)
     {
         _size = new Vector2(width, height);
-        Root.OffsetLeft = -width / 2; Root.OffsetRight = width / 2;
-        Place(Root.Visible ? Root.OffsetTop : DuelSignPlace.Top);
+        (Root.OffsetLeft, Root.OffsetRight) = Sides(width);
+        Place(Root.Visible ? Root.OffsetTop : UsualTop);
         Art.QueueRedraw();
     }
 
+    /// <summary>The left and right edges, measured from the anchor: the middle of the screen unless a sign says otherwise.</summary>
+    protected virtual (float Left, float Right) Sides(float width) => (-width / 2, width / 2);
+
+    /// <summary>Where the sign hangs while no relic reaches it.</summary>
+    protected virtual float UsualTop => DuelSignPlace.Top;
+
     /// <summary>How far below its usual place the sign hangs.</summary>
-    public float Drop => Root.OffsetTop - DuelSignPlace.Top;
+    public float Drop => Root.OffsetTop - UsualTop;
 
     /// <summary>Put the sign into the run's UI, drawn before (so under) the top bar, the relics and every screen.</summary>
     public void AddTo(NGlobalUi ui)
@@ -65,7 +71,7 @@ internal abstract class StoneSign
         var relics = ui.RelicInventory.GetChildren().OfType<Control>().Where(c => c.IsVisibleInTree())
             .Select(c => c.GetGlobalRect())
             .Select(r => (r.Position.X, r.End.X, r.End.Y));
-        Place(DuelSignPlace.TopFor(sign.Position.X, sign.End.X, relics));
+        Place(Math.Max(UsualTop, DuelSignPlace.TopFor(sign.Position.X, sign.End.X, relics)));
     }
 
     private void Place(float top)
