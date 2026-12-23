@@ -261,6 +261,7 @@ public static class DuelBridge
         KillRewards.AddRange(DuelSignals.KillRewards(s.LastResult!, Me)); // before the fight ends, which is when the match reads it
         if (Autoplay.Enabled) Autoplay.OnResolved(s.State, s.LastResult!);
         await PlaybackView.PlayAsync(s);
+        ReadoutDisplay.Watched(s.LastResult);
         if (Aborted) { AbortDuel(); return false; }
         if (Session != s) return false;
         // The combat must already be ending when a fighter is shown at 0 HP.
