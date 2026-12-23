@@ -15,6 +15,7 @@ public sealed class NetMatchSession : IMatchSession
 
     private readonly NetSession _net;
     private readonly DuelRules? _rules;
+    private readonly Func<string, LoadoutPool?>? _pools;
     private RunProgress _spot;
     private bool _clearedSpot;   // the boss on _spot is beaten, so a death on that same spot counts as passed
     private bool _dead;
@@ -26,8 +27,10 @@ public sealed class NetMatchSession : IMatchSession
     private bool _opponentCalled;
 
     /// <param name="net">A new session that has not been started. The host's <see cref="SessionOptions.Seed"/> is the match seed.</param>
-    public NetMatchSession(NetSession net, DuelRules? rules = null)
+    /// <param name="pools">What each character (by id) can build from. With it, a custom duel starts only if both loadouts fit <see cref="Rules"/>.</param>
+    public NetMatchSession(NetSession net, DuelRules? rules = null, Func<string, LoadoutPool?>? pools = null)
     {
+        _pools = pools;
         _net = net;
         _rules = rules;
         _net.MatchStarted += OnMatchStarted;
@@ -273,6 +276,12 @@ public sealed class NetMatchSession : IMatchSession
         if (theirs == null || theirs.MaxHp <= 0) { Abandon(MatchEndReason.Desync, "opponent sent no usable duel loadout"); return; }
 
         var mine = _loadout!;
+        if (Mode == MatchMode.CustomDuel && _pools != null
+            && (Refusal("Your", LocalCharacter, mine.Build) ?? Refusal("Your opponent's", OpponentCharacter, theirs.Build)) is { } refusal)
+        {
+            Abandon(MatchEndReason.BadLoadout, refusal);
+            return;
+        }
         // The host's starting health replaces each character's own, the same way on both sides.
         if (Mode == MatchMode.CustomDuel && Rules.StartingHealth is { } health)
             (mine, theirs) = (mine with { MaxHp = health }, theirs with { MaxHp = health });
@@ -282,6 +291,13 @@ public sealed class NetMatchSession : IMatchSession
         if (final) Duel.DuelEnded += OnFinalDuelResolved;
         SetPhase(MatchPhase.DuelStarting);
         DuelReady?.Invoke(new DuelSetupInfo(act, final, mine, theirs));
+    }
+
+    private string? Refusal(string whose, string? character, CustomLoadout? build)
+    {
+        if (_pools!(character ?? "") is not { } pool) return $"{whose} character has no cards to check against: {character}";
+        var problems = LoadoutCheck.Problems(build, pool, Rules);
+        return problems.Count == 0 ? null : $"{whose} loadout doesn't fit the rules. {string.Join(" ", problems)}";
     }
 
     private void OnDuelResult(int act, string result)

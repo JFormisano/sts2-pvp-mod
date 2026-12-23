@@ -291,6 +291,7 @@ internal static class MatchUi
             MatchEndReason.Forfeit => won ? "Your opponent quit." : "You quit the match.",
             MatchEndReason.ConnectionLost => "The connection was lost, so nobody wins.",
             MatchEndReason.Error => "The mod hit an error, so nobody wins.",
+            MatchEndReason.BadLoadout => "A loadout broke the duel rules, so nobody wins.",
             MatchEndReason.Desync => "The two games no longer agreed, so nobody wins.",
             _ => "The match did not start.",
         };

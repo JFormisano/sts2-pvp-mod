@@ -46,7 +46,7 @@ internal sealed class MatchFlow
     public static MatchFlow? Current { get; private set; }
     public static string? Setting => System.Environment.GetEnvironmentVariable("STS2PVP_MATCH");
     /// <summary>A test switch (boss skip or hands-free play) is on. The version sent to the opponent then differs, so such a copy can only play another one.</summary>
-    public static bool IsTestRun => BossSkip.Enabled || MatchAutoplay.Enabled;
+    public static bool IsTestRun => BossSkip.Enabled || MatchAutoplay.Enabled || GameLoadouts.TestSwitchOn;
 
     /// <summary>The match owns the run on screen (not just the lobby).</summary>
     public static bool RunActive => Current is { _runStarted: true };
@@ -152,7 +152,7 @@ internal sealed class MatchFlow
                 Rules = host ? HostRules.Encode() : null, // may have changed while we waited
                 Rematch = rematch,
             });
-            Current = new MatchFlow(new NetMatchSession(net), host, autoReady, typed);
+            Current = new MatchFlow(new NetMatchSession(net, pools: GameLoadouts.Pool), host, autoReady, typed);
             if (transport is SteamTransport steam) Current.FriendName = SteamInvites.FriendName(steam.Peer);
             Log($"connected as {(host ? "host" : "client")}, playing {character}");
             Current.Match.Start();
@@ -273,9 +273,12 @@ internal sealed class MatchFlow
     /// <summary>A custom duel: the run is only there to bring a character, deck and relics into the one duel.</summary>
     private async Task DuelOnlyAsync(RunState state, Player me)
     {
+        var build = GameLoadouts.FromSetting();
+        if (build != null) GameLoadouts.Apply(build, Match.Rules, state, me);
         if (MatchAutoplay.Enabled) await MatchAutoplay.PrepareDuelAsync(state, me);
         if (_closed || Match.Phase != MatchPhase.InRun) return;
-        var loadout = new DuelLoadout(me.Creature.MaxHp, DuelSetup.StartingOsty(me));
+        // After the relics are in: they decide Osty. Only now, with both ready, does the build leave this game.
+        var loadout = new DuelLoadout(me.Creature.MaxHp, DuelSetup.StartingOsty(me), build);
         Log($"duel loadout: max HP {loadout.MaxHp} Osty {loadout.OstyHp?.ToString() ?? "none"}, {Describe(me)}");
         Match.BossDefeated(1, 1, loadout, me.Creature.CurrentHp); // act 1's duel is the deciding one in this mode
         await WaitThenDuelAsync();

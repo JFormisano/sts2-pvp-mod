@@ -40,6 +40,8 @@ public enum MatchEndReason
     NotStarted,
     /// <summary>The two games disagree. No winner.</summary>
     Desync,
+    /// <summary>A custom duel loadout breaks the host's limits. No winner.</summary>
+    BadLoadout,
     /// <summary>This side's game or mod broke (<see cref="IMatchSession.Abort"/>). No winner; the opponent sees <see cref="ConnectionLost"/>.</summary>
     Error,
 }
@@ -47,7 +49,8 @@ public enum MatchEndReason
 public sealed record MatchResult(MatchVerdict Verdict, MatchEndReason Reason, string? Detail = null);
 
 /// <summary>What a player's run brings into a duel. HP in a duel is always <see cref="MaxHp"/>.</summary>
-public sealed record DuelLoadout(int MaxHp, int? OstyHp = null)
+/// <param name="Build">What a custom duel player built, for both games to check; null is the starter deck.</param>
+public sealed record DuelLoadout(int MaxHp, int? OstyHp = null, CustomLoadout? Build = null)
 {
     public Fighter ToFighter() => new(MaxHp, OstyHp);
 }
