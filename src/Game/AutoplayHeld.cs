@@ -1,6 +1,11 @@
+using System.Text.RegularExpressions;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -17,7 +22,8 @@ public static partial class Autoplay
 {
     private static void CheckHeldPatches()
     {
-        foreach (var method in HeldDrawPatch.TargetMethods().Append(AccessTools.Method(typeof(NPower), "RefreshAmount")).Append(AccessTools.Method(typeof(NPower), "FlashPower")))
+        foreach (var method in HeldDrawPatch.TargetMethods().Append(AccessTools.Method(typeof(NPower), "RefreshAmount")).Append(AccessTools.Method(typeof(NPower), "FlashPower"))
+            .Append(AccessTools.PropertyGetter(typeof(PowerModel), nameof(PowerModel.HoverTips))))
             if (method == null || Harmony.GetPatchInfo(method)?.Owners.Contains(ModEntry.ModId) != true)
                 NoteFault("a held-display patch is missing: " + (method?.Name ?? "a method the game no longer has"));
     }
@@ -77,6 +83,53 @@ public static partial class Autoplay
         }
     }
 
+    /// <summary>
+    /// A Strike aimed at the opponent after Bash, hovering them the way a player does while targeting: the card shows the
+    /// Vulnerable damage while the bars stay still (<see cref="WatchHeldBars"/> reads them every frame).
+    /// </summary>
+    private static async Task CheckHeldAimAsync(IAdapterSession s, Player me)
+    {
+        await GenerateAsync(me, "STRIKE_DEFECT", PileType.Hand, CardPilePosition.Bottom);
+        await Task.Delay(1000);
+        var card = InHand(me, "STRIKE_DEFECT");
+        if (card == null || NPlayerHand.Instance?.GetCard(card) is not { } drawn
+            || NCombatRoom.Instance?.GetCreatureNode(DuelBridge.Opponent) is not { } node)
+        {
+            Wrong(s, "no Strike to aim at the opponent");
+            return;
+        }
+        var targets = NTargetManager.Instance;
+        var hovered = Callable.From<NCreature>(c => drawn.SetPreviewTarget(c.Entity));
+        targets.Connect(NTargetManager.SignalName.CreatureHovered, hovered);
+        targets.StartTargeting(TargetType.AnyEnemy, drawn, TargetMode.Controller, () => false, null);
+        AccessTools.Method(typeof(NCreature), "OnFocus").Invoke(node, null);
+        await Task.Delay(700);
+        var text = Regex.Replace(Part<RichTextLabel>(drawn, "_descriptionLabel").Text, @"\[[^\]]*\]", "");
+        Log($"turn {s.Turn}: aimed Strike reads '{text}'");
+        if (!Regex.IsMatch(text, @"\b9\b")) Wrong(s, $"the aimed Strike reads '{text}', should deal 9 to a Vulnerable opponent");
+        Shot($"turn{s.Turn}-aim", 0);
+        await Task.Delay(300);
+        targets.CancelTargeting();
+        targets.Disconnect(NTargetManager.SignalName.CreatureHovered, hovered);
+        AccessTools.Method(typeof(NCreature), "OnUnfocus").Invoke(node, null);
+        drawn.SetPreviewTarget(null);
+        await CardPileCmd.Add(card, PileType.Discard);
+    }
+
+    /// <summary>The hover texts of the opponent name no power they did not start the turn with.</summary>
+    private static void CheckHeldTips(IAdapterSession s)
+    {
+        if (HeldDisplay.Opponent is not { } opp || DuelBridge.Opponent is not { } enemy) return;
+        var tips = enemy.HoverTips.OfType<HoverTip>().ToList();
+        Log($"turn {s.Turn}: opponent hover tips: {(tips.Count == 0 ? "none" : string.Join(" | ", tips.Select(t => $"{t.Title}: {t.Description}")))}");
+        foreach (var power in enemy.Powers)
+        {
+            int? start = power switch { StrengthPower => opp.Strength, VulnerablePower => opp.Vulnerable, PoisonPower => opp.Poison, DoomPower => opp.Doom, _ => null };
+            if (start == 0 && tips.Any(t => t.Title == power.Title.GetFormattedText()))
+                Wrong(s, $"the opponent's hover tips list {power.GetType().Name}, which they did not start the turn with");
+        }
+    }
+
     /// <summary>With every card queued: the total, the block number, and the creature's hover texts for a look by eye.</summary>
     private static async Task CheckHeldPlannedAsync(IAdapterSession s, RunRecord record)
     {
@@ -95,6 +148,7 @@ public static partial class Autoplay
         {
             AccessTools.Method(typeof(NCreature), "OnFocus").Invoke(node, null);
             await Task.Delay(700);
+            CheckHeldTips(s);
             Shot($"turn{s.Turn}-hover", 0);
             await Task.Delay(300);
             AccessTools.Method(typeof(NCreature), "OnUnfocus").Invoke(node, null);
