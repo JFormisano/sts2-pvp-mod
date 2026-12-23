@@ -46,6 +46,7 @@ internal static class PickUps
         if (shown)
         {
             NMapScreen.Instance?.Close(animateOut: false);
+            ShowRoomIcons(false);
             await RunManager.Instance.FadeIn(showTransition: false);
         }
         var work = ObtainEachAsync(relics, player, stillOn);
@@ -63,6 +64,7 @@ internal static class PickUps
         {
             await Task.Delay(1500); // let the last card or relic be seen
             await RunManager.Instance.FadeOut();
+            ShowRoomIcons(true); // the duel room's entry fills them in
         }
         return stillOn();
     }
@@ -110,6 +112,13 @@ internal static class PickUps
         }
         if (!can) MatchUi.Notice($"{relic.Title.GetFormattedText()} had no card to change in your deck.");
         return can;
+    }
+
+    /// <summary>The top bar fills in its room and floor when a room is entered. There is none yet, so both show placeholders.</summary>
+    private static void ShowRoomIcons(bool show)
+    {
+        if (NRun.Instance?.GlobalUi.TopBar is not { } bar) return;
+        bar.RoomIcon.Visible = bar.FloorIcon.Visible = show;
     }
 
     /// <summary>The relic bar adds a relic invisible and waits for the pick-up animation, which these never get.</summary>

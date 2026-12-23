@@ -70,7 +70,7 @@ Invoke-Scenario 'auto' "max HP 111 on both, upgraded cards in the duel, five rel
 # Three of the four that used to be refused (Sea Glass is in choices-a), plus the two map relics. Host: Ironclad with Bash. Client: no card for Archaic Tooth.
 Invoke-Scenario 'setup' "host: Burning Blood became Black Blood, Bash became its ancient card, Dusty Tome added a card; no blank relic text; client sees the 'no card to change' notice" `
   @{ HostLoadout = "$cards;relics=TOUCH_OF_OROBAS,ARCHAIC_TOOTH,DUSTY_TOME"
-     ClientLoadout = "cards=STRIKE_IRONCLAD*5,DEFEND_IRONCLAD*5;relics=ARCHAIC_TOOTH,FUR_COAT,GOLDEN_COMPASS,DUSTY_TOME" } `
+     ClientLoadout = "cards=STRIKE_IRONCLAD*5,DEFEND_IRONCLAD*4,IRON_WAVE;relics=ARCHAIC_TOOTH,FUR_COAT,GOLDEN_COMPASS,DUSTY_TOME" } `
   {
     Test-Line host 'loadout: relic TOUCH_OF_OROBAS' 1
     Test-Line host 'loadout: relic ARCHAIC_TOOTH, ' 1
@@ -92,6 +92,19 @@ Invoke-Scenario 'quit' "the host is told the opponent quit and it won" `
 Invoke-Scenario 'quit-while-choosing' "the host's card choice closes, the result screen is on top and Main menu works" `
   @{ HostLoadout = $choosing; ClientLoadout = $waiting; QuitClientWhen = 'actFinished=True' } -ByHand `
   { Test-Line host 'match over: Verdict=Win Reason=Forfeit' 1; Test-Line host 'duel ready' 0 }
+
+# The opponent leaves while a reward screen is up.
+foreach ($pair in @(@('quit-bell', 'CALLING_BELL'), @('quit-bones', 'NEOWS_BONES'))) {
+  Invoke-Scenario $pair[0] "the reward screen closes and the result screen is on top" `
+    @{ HostLoadout = "$cards;relics=$($pair[1])"; ClientLoadout = $waiting; QuitClientWhen = 'actFinished=True' } -ByHand `
+    { Test-Line host 'match over: Verdict=Win Reason=Forfeit' 1; Test-Line host 'duel ready' 0 }
+}
+
+# Hands-free presses the reward screens' own proceed button. No map may be left to travel on.
+$rewardClose = "$cards;relics=CALLING_BELL,ORRERY,LOST_COFFER"
+Invoke-Scenario 'reward-close' "after each reward screen a plain background, never a map; then the duel" `
+  @{ HostLoadout = $rewardClose; ClientLoadout = $rewardClose; Burst = $true } `
+  { Test-Finished; foreach ($side in 'host', 'client') { Test-Line $side 'floor entered' 0; Test-Line $side 'rewards offered' } }
 
 # Over the limit of five relics: refused, and no pick-up screen first.
 $six = "$cards;relics=EMPTY_CAGE,STRAWBERRY,MANGO,PEAR,WAR_PAINT,WHETSTONE"

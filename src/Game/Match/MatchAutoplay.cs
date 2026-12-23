@@ -307,6 +307,11 @@ internal static class MatchAutoplay
         foreach (var gold in set.Rewards.OfType<GoldReward>().ToList()) await RunManager.Instance.RewardsSetSynchronizer.SelectLocalReward(gold);
         foreach (var relic in set.Rewards.OfType<RelicReward>().ToList())
             await Task.WhenAny(RunManager.Instance.RewardsSetSynchronizer.SelectLocalReward(relic), Task.Delay(5000)); // some relics ask for a choice
-        AccessTools.Method(typeof(NRewardsScreen), "OnProceedButtonPressed").Invoke(screen, new object?[] { null });
+        // Taking every reward completes the set. A pick-up's screen then has nothing to proceed from (a click would have
+        // closed it), and pressing proceed would skip the next relic's set instead.
+        if (RunManager.Instance.RewardsSetSynchronizer.IsRewardsSetCompleted(set) && !AccessTools.FieldRefAccess<NRewardsScreen, bool>("_isTerminal")(screen))
+            NOverlayStack.Instance!.Remove(screen);
+        else
+            AccessTools.Method(typeof(NRewardsScreen), "OnProceedButtonPressed").Invoke(screen, new object?[] { null });
     }
 }

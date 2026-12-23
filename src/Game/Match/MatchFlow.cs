@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Debug;
 using MegaCrit.Sts2.Core.Entities.Multiplayer;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Encounters;
 using MegaCrit.Sts2.Core.Nodes;
@@ -268,6 +269,8 @@ internal sealed class MatchFlow
         RunManager.Instance.Launch();
         NGame.Instance!.RootSceneContainer.SetCurrentScene(NRun.Create(state));
         await RunManager.Instance.SetActInternal(0); // the run needs a map behind it even though nobody sees it
+        // And a floor in its history: rewards write what was taken or skipped into it, and throw with none.
+        state.AppendToMapPointHistory(MapPointType.Ancient, RoomType.Event, null);
     }
 
     /// <summary>A custom duel: the run is only there to bring a character, deck and relics into the one duel.</summary>
