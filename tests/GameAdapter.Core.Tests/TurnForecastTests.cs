@@ -1,5 +1,7 @@
 using Sts2Pvp.DuelCore;
 using Sts2Pvp.GameAdapter;
+using Sts2Pvp.NetLink;
+using Sts2Pvp.NetLink.Transport;
 using Xunit;
 
 namespace Sts2Pvp.GameAdapter.Core.Tests;
@@ -114,5 +116,30 @@ public class TurnForecastTests
         s.AddPlay(Cards.Defend(7)); s.EndPlanning();
         Assert.Equal("AFTER turn=1 block0=0 block1=0 osty0=- osty1=1 blocked0=0 blocked1=7 ostyhit0=0 ostyhit1=3",
             ResolutionLog.Defenses(s.State, s.LastResult!));
+    }
+
+    [Fact]
+    public void Net_duel_forecast_says_nothing_about_the_other_sides_plays()
+    {
+        var clock = new ManualClock();
+        var (a, b) = LoopbackTransport.CreatePair();
+        SessionOptions O(string n) => new() { PlayerName = n, Seed = "S", Clock = clock };
+        var h = new NetSession(a, true, O("h")); var c = new NetSession(b, false, O("c"));
+        void Pump() { for (int i = 0; i < 10; i++) { h.Pump(); c.Pump(); } }
+        c.Start(); h.Start(); Pump(); h.SetReady(); c.SetReady(); Pump(); h.FinishAct(1, 16); c.FinishAct(1, 16); Pump();
+        var hs = new NetDuelSession(h, 1, new Fighter(50), new Fighter(50)); var cs = new NetDuelSession(c, 1, new Fighter(50), new Fighter(50));
+        hs.Start(); cs.Start(); Pump();
+
+        hs.AddPlay(Cards.Strike(10));
+        var before = TurnForecast.For(hs, 0, Array.Empty<Play>())!;
+        cs.AddPlay(Cards.Defend(7)); cs.AddPlay(Cards.Bash()); cs.EndPlanning(); Pump(); // they are done; we are still planning
+        var after = TurnForecast.For(hs, 0, Array.Empty<Play>())!;
+
+        Assert.Equal((before.Damage, before.Block), (after.Damage, after.Block));
+        Assert.Equal(before.Mine, after.Mine);
+        Assert.Equal(before.Theirs, after.Theirs);
+        Assert.Equal(50, hs.State[1].Hp);
+        hs.EndPlanning(); Pump();
+        Assert.Equal(hs.LastResult!.StateHash, cs.LastResult!.StateHash);
     }
 }
