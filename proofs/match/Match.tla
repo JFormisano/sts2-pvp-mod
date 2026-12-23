@@ -26,13 +26,13 @@ CONSTANTS
   Faults,       \* what may go wrong: "quit" "abort" "crash" "hang" "cut"
   MaxFaults,    \* how many of them in one match
   MayDesync,    \* TRUE: the two games may compute different duels
-  PumpRace,     \* TRUE: frames may arrive between Pump's last look at the inbox and its look at the connection
   \* Safeguards of the code. TRUE is the code as it is.
   WaitsForOpponent,     \* Call holds the result until the opponent has it too
   TellsBeforeQuitting,  \* Forfeit says "decided" before the goodbye
   TwoGoodbyes,          \* a break says "abandoned", not "closed"
   ClearsActFinished,    \* progress in a new act clears Opponent.ActFinished
-  HasTimeout            \* a silent link is given up
+  HasTimeout,           \* a silent link is given up
+  LooksBeforeReading    \* Pump looks at the connection before it reads, not after (bug 90)
 
 VARIABLES
   p,       \* per side: its NetMatchSession, NetSession and NetDuelSession
@@ -275,15 +275,21 @@ Tick(s) ==
   /\ Become(Pump(World, s))
   /\ UNCHANGED faults
 
-(* TcpTransport reads on its own thread. Pump finds the inbox empty; then *)
-(* the opponent's last frames arrive and the connection closes; then Pump *)
-(* looks at the connection. The frames are never read.                    *)
-TickRace(s) ==
-  /\ PumpRace /\ Playing(s)
+(* TcpTransport reads on its own thread, so the opponent's last frames    *)
+(* and the close can come while Pump runs. It has seen an open connection *)
+(* before it read, so it reads the frames, and only the next Tick reports *)
+(* the close. When it looked after reading, a close that came right after *)
+(* its last look at the inbox left those frames unread (bug 90).          *)
+(* Frames that come too late for this Tick are an Arrive after it.        *)
+TickDuringClose(s) ==
+  /\ Playing(s)
   /\ ~link.open[Other(s)] /\ LinkCanArrive(link, Other(s))
-  /\ LET w == ReadAll(World, s)
-     IN /\ ~Over(w, s)
-        /\ Become(Fail([w EXCEPT !.link.wire[Other(s)] = << >>], s, "silence"))
+  /\ LET late == link.wire[Other(s)]
+     IN IF LooksBeforeReading
+        THEN Become(ReadAll([World EXCEPT !.link.wire[Other(s)] = << >>, !.link.inbox[s] = @ \o late], s))
+        ELSE LET w1 == ReadAll(World, s)
+             IN /\ ~Over(w1, s)
+                /\ Become(Fail([w1 EXCEPT !.link.wire[Other(s)] = << >>], s, "silence"))
   /\ UNCHANGED faults
 
 (* The run. The game calls these only while the match is undecided.       *)
@@ -451,7 +457,7 @@ PingArrives(s) ==
 Next == Cut \/ \E s \in Sides :
   \/ FloorEntered(s) \/ BossDefeated(s) \/ PlayerDied(s) \/ StartDuel(s)
   \/ EndTurn(s) \/ DuelContinue(s) \/ Continue(s)
-  \/ Tick(s) \/ TickRace(s) \/ LeaveResult(s)
+  \/ Tick(s) \/ TickDuringClose(s) \/ LeaveResult(s)
   \/ Forfeit(s) \/ Abort(s) \/ Crash(s) \/ Hang(s) \/ Resume(s)
   \/ TimeOut(s) \/ Arrive(s) \/ PingArrives(s)
 
@@ -506,6 +512,11 @@ AResultIsKept == \A s \in Sides :
     \/ Did("quit", Other(s)) /\ R(s) = Result(s, "Forfeit")
     \/ Did("abort", Other(s)) /\ R(s).who = Nobody
     \/ MayDesync
+
+(* Two games that computed different duels never name a winner. Only a cut *)
+(* can prevent this (known limit c).                                      *)
+ADesyncIsNoResult ==
+  fate[Host] /= fate[Guest] => \A s \in Sides : R(s).who \in {Nobody, Ongoing}
 
 (* A duel starts only once both have beaten that act's boss, for the same *)
 (* act on both sides, and the two games never disagree by themselves.     *)
