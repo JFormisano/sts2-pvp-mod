@@ -22,7 +22,8 @@ public static partial class Autoplay
 {
     private static void CheckHeldPatches()
     {
-        foreach (var method in HeldDrawPatch.TargetMethods().Append(AccessTools.Method(typeof(NPower), "RefreshAmount")).Append(AccessTools.Method(typeof(NPower), "FlashPower")))
+        foreach (var method in HeldDrawPatch.TargetMethods().Append(AccessTools.Method(typeof(NPower), "RefreshAmount")).Append(AccessTools.Method(typeof(NPower), "FlashPower"))
+            .Append(AccessTools.PropertyGetter(typeof(PowerModel), nameof(PowerModel.HoverTips))))
             if (method == null || Harmony.GetPatchInfo(method)?.Owners.Contains(ModEntry.ModId) != true)
                 NoteFault("a held-display patch is missing: " + (method?.Name ?? "a method the game no longer has"));
     }
