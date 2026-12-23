@@ -67,6 +67,7 @@ internal sealed class PlayedTablet : StoneSign
 
     public void Show(IReadOnlyList<PlayedLine> lines)
     {
+        bool hadFocus = _rows.Any(r => r.HasFocus()); // the focused line is about to go
         Select(null);
         foreach (var row in _rows) { _box.RemoveChild(row); row.QueueFree(); }
         _rows.Clear();
@@ -89,6 +90,7 @@ internal sealed class PlayedTablet : StoneSign
         _bar.MaxValue = lines.Count * PlayedList.LineHeight;
         _bar.Page = height;
         _bar.SetValueNoSignal(0);
+        if (hadFocus) ActiveScreenContext.Instance.FocusOnDefaultControl();
     }
 
     public int Count => _rows.Count;
@@ -115,6 +117,8 @@ internal sealed class PlayedTablet : StoneSign
         {
             if (!Alive) { Remove(); return; }
             bool shown = _rows.Count > 0 && !Covered;
+            // Read first: Godot drops the focus itself when a line is hidden or stops taking it.
+            bool hadFocus = _rows.Any(r => r.HasFocus());
             if (Root.Visible && !shown) Select(null);
             Root.Visible = shown;
             if (shown) Follow(_ui);
@@ -130,7 +134,9 @@ internal sealed class PlayedTablet : StoneSign
                 row.FocusMode = blocked || !shown ? Control.FocusModeEnum.None : Control.FocusModeEnum.All;
             }
             _scroll.MouseFilter = _bar.MouseFilter = blocked ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
+            _box.MouseFilter = blocked ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Pass;
             Navigate(shown && !blocked);
+            if (hadFocus && (!shown || blocked)) ActiveScreenContext.Instance.FocusOnDefaultControl();
         }
         catch (Exception e)
         {
@@ -161,7 +167,6 @@ internal sealed class PlayedTablet : StoneSign
             row.FocusNeighborLeft = back ?? row.GetPath();
             row.FocusNeighborRight = row.GetPath();
         }
-        if (!open && _rows.Any(r => r.HasFocus())) ActiveScreenContext.Instance.FocusOnDefaultControl();
     }
 
     private void Select(PlayedRow? row)

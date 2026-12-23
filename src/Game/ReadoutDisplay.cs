@@ -19,6 +19,7 @@ internal static class ReadoutDisplay
     private static readonly PowerRow Mine = new(), Theirs = new();
     private static PlayedTablet? _played;
     private static IReadOnlyList<Play>? _shownPlays;
+    private static TurnResult? _watched;
     private static readonly DamageTotal Total = new();
     private static TurnForecast? _forecast;
     private static object? _forecastFor;
@@ -31,8 +32,11 @@ internal static class ReadoutDisplay
 
     public static void Reset()
     {
-        Mine.Reset(); Theirs.Reset(); Total.Reset(); _played?.Remove(); _played = null; _shownPlays = null; _forecast = null; _forecastFor = null; _drawnFor = null;
+        Mine.Reset(); Theirs.Reset(); Total.Reset(); _played?.Remove(); _played = null; _shownPlays = null; _watched = null; _forecast = null; _forecastFor = null; _drawnFor = null;
     }
+
+    /// <summary>The playback of this result is over or was skipped: the played list may show its turn.</summary>
+    public static void Watched(TurnResult? result) => _watched = result;
 
     public static void Update(IAdapterSession s)
     {
@@ -49,7 +53,8 @@ internal static class ReadoutDisplay
             Mine.LogIcons(DuelBridge.Local!);
             Theirs.LogIcons(DuelBridge.Opponent!);
             // Not before the playback has shown them.
-            if (!HeldDisplay.Playing) ShowPlayed(s.LastPlayedAgainst(DuelBridge.Me));
+            // A net duel's result arrives some frames before its playback starts.
+            if (!HeldDisplay.Playing && ReferenceEquals(s.LastResult, _watched)) ShowPlayed(s.LastPlayedAgainst(DuelBridge.Me));
         }
         catch (Exception e) { ModEntry.Log.Error("[duel] readout: " + e.Message); }
     }

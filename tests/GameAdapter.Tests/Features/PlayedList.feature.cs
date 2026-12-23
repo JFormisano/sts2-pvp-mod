@@ -26,8 +26,8 @@ namespace GameAdapter.Tests.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "The list of what the opponent played last turn", "  Each player is shown the cards and potions the other played in the turn that\n  " +
-                "last resolved, and never anything from the turn still being planned.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "The list of what the opponent played last turn", ("  Each player is shown the cards and potions the other played in the turn that\r\n " +
+                " last resolved, and never anything from the turn still being planned."), global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         
@@ -189,8 +189,8 @@ namespace GameAdapter.Tests.Features
   await this.FeatureBackgroundAsync();
 #line hidden
 #line 18
-    await testRunner.GivenAsync("a turn in which the first player played Shiv, Shiv, Defend, Shiv and the second p" +
-                        "layed nothing", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+    await testRunner.GivenAsync(("a turn in which the first player played Shiv, Shiv, Defend, Shiv and the second p" +
+                        "layed nothing"), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
 #line 19
     await testRunner.ThenAsync("the second player\'s list reads \"Shiv x2, Defend, Shiv\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
@@ -221,8 +221,8 @@ namespace GameAdapter.Tests.Features
   await this.FeatureBackgroundAsync();
 #line hidden
 #line 22
-    await testRunner.GivenAsync("a turn in which the first player played Shiv, a relic, Shiv and the second played" +
-                        " nothing", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+    await testRunner.GivenAsync(("a turn in which the first player played Shiv, a relic, Shiv and the second played" +
+                        " nothing"), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
 #line 23
     await testRunner.ThenAsync("the second player\'s list reads \"Shiv x2\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
@@ -253,8 +253,8 @@ namespace GameAdapter.Tests.Features
   await this.FeatureBackgroundAsync();
 #line hidden
 #line 26
-    await testRunner.GivenAsync("a turn in which the first player played Strike, FIRE_POTION and the second played" +
-                        " nothing", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+    await testRunner.GivenAsync(("a turn in which the first player played Strike, FIRE_POTION and the second played" +
+                        " nothing"), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
 #line 27
     await testRunner.ThenAsync("the second player\'s list reads \"Strike, FIRE_POTION (potion)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
