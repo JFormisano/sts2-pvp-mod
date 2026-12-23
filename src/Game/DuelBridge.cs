@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Orbs;
 using Sts2Pvp.DuelCore;
 using Sts2Pvp.GameAdapter;
 using Sts2Pvp.GameAdapter.Coverage;
@@ -50,6 +51,7 @@ public static class DuelBridge
     {
         Session = null; Match = null; Local = null; Opponent = null; Bot = null; Connecting = null; ReadyTurn = 0;
         Open.Clear(); Started.Clear(); Pending.Clear();
+        HeldDisplay.Reset();
     }
 
     /// <summary>One card, potion or relic/power hook whose commands are being recorded.</summary>
@@ -90,6 +92,7 @@ public static class DuelBridge
         OrbDisplay.Reset();
         OpponentLook.Reset();
         ReadoutDisplay.Reset();
+        HeldDisplay.Reset();
     }
 
     public static List<GameCommand>? Recording => Open.Count > 0 && !StateSync.Syncing.Value ? Open[^1].Commands : null;
@@ -133,7 +136,7 @@ public static class DuelBridge
             else if (f.OrbTurnEnd is { } end)
             {
                 // Orb passives: end of turn = one TurnEnd play (block protects this turn, damage last); turn start = a TurnStart play. Empty ones queue nothing.
-                if (f.Commands.Count > 0) Commit(end ? "ORB_PASSIVES_END" : "ORB_PASSIVES_START", end ? "Orb passives (end of turn)" : "Orb passives (turn start)", PlayTraits.None, f.Commands, turnEnd: end, turnStart: !end);
+                if (f.Commands.Count > 0) Commit(end ? "ORB_PASSIVES_END" : "ORB_PASSIVES_START", end ? OrbTurnEndLabel : "Orb passives (turn start)", PlayTraits.None, f.Commands, turnEnd: end, turnStart: !end);
             }
             else if (f.Commands.Count > 0) Commit("TRIGGER", "Trigger", PlayTraits.Trigger, f.Commands); // not a card: no per-card effects
         }
@@ -251,6 +254,7 @@ public static class DuelBridge
             await Task.Delay(50);
         }
         Log(ResolutionLog.Format(s.State, s.LastResult!));
+        Log(ResolutionLog.Defenses(s.State, s.LastResult!));
         LostHpLastTurn |= DuelSignals.LostHp(s.LastResult!, Me);
         KillRewards.AddRange(DuelSignals.KillRewards(s.LastResult!, Me)); // before the fight ends, which is when the match reads it
         if (Autoplay.Enabled) Autoplay.OnResolved(s.State);
@@ -369,6 +373,25 @@ public static class DuelBridge
             Log($"relic {play.Label}");
         }
     }
+
+    /// <summary>
+    /// The end-of-turn plays ending the turn now would add: relics that count your hand, and Frost orbs' block. For the block
+    /// number only; the real ones are recorded as they happen.
+    /// </summary>
+    internal static IReadOnlyList<Play> TurnEndForecast()
+    {
+        if (Local?.Player is not { PlayerCombatState: { } pcs } player) return Array.Empty<Play>();
+        var relics = player.Relics.Select(r => r.Id.Entry).ToList();
+        var plays = RelicTriggers.ForTurnEnd(relics, pcs.Hand.Cards.Count).ToList();
+        var orbs = pcs.OrbQueue.Orbs;
+        int frost = orbs.OfType<FrostOrb>().Sum(o => (int)o.PassiveVal);
+        // Gold-Plated Cables: the first orb triggers once more.
+        if (relics.Contains("GOLD_PLATED_CABLES") && orbs.FirstOrDefault() is FrostOrb first) frost += (int)first.PassiveVal;
+        if (frost > 0) plays.Add(new Play(OrbTurnEndLabel, new GainBlock(frost, true)) { TurnEnd = true });
+        return plays;
+    }
+
+    private const string OrbTurnEndLabel = "Orb passives (end of turn)";
 
     /// <summary>Once per frame: advance timers, pump the network, end the turn automatically when the 120 s timer runs out.</summary>
     internal static void Frame(double delta)

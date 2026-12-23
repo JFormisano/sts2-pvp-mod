@@ -53,7 +53,7 @@ Sudden death (turn >= 15): card damage x2 (not Unpowered relic, potion or orb da
 
 ## Other APIs
 
-* `OpponentPreview(startOfTurnState, me)`: `Add(play)`, `RemoveLast()`, `Clear()`; `Opponent`, `Self`, `State` show the result of only your plays (end-of-turn kills not applied; use `Fighter.DoomLethal`). `OpponentIntendsToAttack` is always true.
+* `OpponentPreview(startOfTurnState, me)`: `Add(play)`, `RemoveLast()`, `Clear()`; `Opponent`, `Self`, `State` show the result of only your plays (end-of-turn kills not applied; use `Fighter.DoomLethal`). `OpponentIntendsToAttack` is always true. `DamageDealt` is the damage your plays send at the opponent before their block; `BlockWhenAttacksStart(turnEnd)` is your block once end-of-turn block and Plating are in. The screen does not draw the preview opponent: the game layer's `HeldDisplay` keeps bars and icons at the start-of-turn numbers, and `GameAdapter.TurnForecast` says what to show beside them.
 * `Duel.RunTiebreaker(f0, f1, plays0, plays1)` (static): resets both to max HP, no block/powers, resolves one turn; more HP wins, equal = `Draw`. Returns `TiebreakResult`.
 * `DuelState.ComputeHash()`: 16 hex chars, for desync checks. `TurnResult.StateHash` is the hash after resolution.
 * `DuelState.Clone()`, `Fighter.Clone()`.
