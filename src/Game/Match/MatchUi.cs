@@ -17,9 +17,10 @@ namespace Sts2Pvp.Game;
 internal static class MatchUi
 {
     private static CanvasLayer? _layer;
-    private static Label? _hud, _notice;
+    private static Label? _notice;
     private static Control? _noticeBack, _noticeAt;
-    private static DuelSign? _sign;
+    private static DuelSign? _duelSign;
+    private static OpponentSign? _opponentSign;
     private static Popup? _popup;
     private static LobbyScreen? _lobby;
     private static Func<string>? _liveText;
@@ -33,13 +34,9 @@ internal static class MatchUi
     {
         if (_layer != null && GodotObject.IsInstanceValid(_layer)) return _layer;
         _layer = new CanvasLayer { Layer = 110, Name = "Sts2PvpMatch" };
-        _hud = GameUi.Text("", GameUi.SmallSize); _hud.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop); _hud.OffsetTop = 84;
-        _hud.GrowHorizontal = Control.GrowDirection.Both; _hud.Visible = false;
-        _layer.AddChild(_hud);
-
         var notice = GameUi.Full();
         _noticeBack = notice; notice.Visible = false;
-        _noticeAt = GameUi.Full(); // moved down while the duel sign is up
+        _noticeAt = GameUi.Full(); // moved down while a sign is up
         notice.AddChild(_noticeAt);
         GameUi.OnScreen(_noticeAt, GameUi.Backed(), 510, 120, 900, 76);
         _notice = GameUi.Text("", GameUi.BodySize);
@@ -262,8 +259,7 @@ internal static class MatchUi
             MatchEndReason.Desync => "The two games no longer agreed, so nobody wins.",
             _ => "The match did not start.",
         };
-        _hud!.Visible = false;
-        ShowSign(null, false);
+        HideSigns();
         CloseModal();
         _popup = new Popup(Layer(), title, why, red: new("Main menu", () => { CloseModal(); toMenu(); }));
     }
@@ -293,24 +289,41 @@ internal static class MatchUi
         if (_noticeBack!.Visible && Time.GetTicksMsec() > _noticeUntil) _noticeBack.Visible = false;
         bool shown = MatchFlow.RunActive && _popup == null && f.Match.Phase != MatchPhase.Over;
         var duel = f.Match.Phase == MatchPhase.Dueling ? f.Match.Duel : null;
-        _hud!.Visible = shown && duel == null;
-        if (_hud.Visible) _hud.Text = Opponent(f.Match);
-        ShowSign(duel, shown && duel != null);
+        ShowSigns(f.Match, duel, shown);
     }
 
-    private static void ShowSign(NetDuelSession? duel, bool shown)
+    /// <summary>The duel sign in a duel, the opponent's progress the rest of the run; never both.</summary>
+    private static void ShowSigns(IMatchSession match, NetDuelSession? duel, bool shown)
     {
         var ui = NRun.Instance?.GlobalUi;
-        if (shown && ui != null && (_sign == null || !GodotObject.IsInstanceValid(_sign.Root)))
+        _duelSign = Hang(_duelSign, ui, shown && duel != null, DuelSign.Covered);
+        _opponentSign = Hang(_opponentSign, ui, shown && duel == null, StoneSign.UnderCapstone);
+        if (_opponentSign?.Root.Visible == true && ui != null) _opponentSign.FollowMap(ui);
+        StoneSign? up = _duelSign?.Root.Visible == true ? _duelSign : _opponentSign?.Root.Visible == true ? _opponentSign : null;
+        _noticeAt!.OffsetTop = _noticeAt.OffsetBottom = up != null ? up.Root.OffsetBottom - 98 : 0; // clear of the sign
+        if (shown && duel != null) _duelSign?.Show(DuelSignText.For(duel, duel.IsTiebreaker, duel.Rules, duel.TurnTime));
+        else if (shown) _opponentSign?.Show(Opponent(match));
+    }
+
+    /// <summary>Makes the sign the first time it is wanted in a run, and shows or hides it.</summary>
+    private static T? Hang<T>(T? sign, NGlobalUi? ui, bool wanted, bool covered) where T : StoneSign, new()
+    {
+        if (sign != null && !GodotObject.IsInstanceValid(sign.Root)) sign = null; // the run it hung in is gone
+        if (sign == null && wanted && ui != null)
         {
-            _sign = new DuelSign();
-            _sign.AddTo(ui); // the mod's own popups and notices are on a layer above the whole game
+            sign = new T();
+            sign.AddTo(ui); // the mod's own popups and notices are on a layer above the whole game
         }
-        if (_sign == null || !GodotObject.IsInstanceValid(_sign.Root)) return;
-        _sign.Root.Visible = shown && !DuelSign.Covered;
-        if (_sign.Root.Visible && ui != null) _sign.Follow(ui);
-        _noticeAt!.OffsetTop = _noticeAt.OffsetBottom = _sign.Root.Visible ? 110 + _sign.Drop : 0; // clear of the sign
-        if (shown) _sign.Show(DuelSignText.For(duel!, duel!.IsTiebreaker, duel.Rules, duel.TurnTime));
+        if (sign == null) return null;
+        sign.Root.Visible = wanted && !covered;
+        if (sign.Root.Visible && ui != null) sign.Follow(ui);
+        return sign;
+    }
+
+    private static void HideSigns()
+    {
+        foreach (var sign in new StoneSign?[] { _duelSign, _opponentSign })
+            if (sign != null && GodotObject.IsInstanceValid(sign.Root)) sign.Root.Visible = false;
     }
 
     private static void RefreshLobby(MatchFlow f)
@@ -330,12 +343,7 @@ internal static class MatchUi
         _lobby!.Show(status, f.FriendName ?? "Opponent", PortraitRow.ById(f.Match.OpponentCharacter), ready, f.Match.OpponentReady, f.Match.Seed);
     }
 
-    private static string Opponent(IMatchSession m)
-    {
-        var o = m.Opponent;
-        if (o.Act < 1) return "Opponent: starting";
-        return $"Opponent: act {o.Act}, floor {o.Floor}" + (o.Dead ? " (died)" : o.ActFinished ? " (beat the boss)" : "");
-    }
+    private static string Opponent(IMatchSession m) => OpponentText.For(m.Opponent);
 
     // ---------------------------------------------------------------- closing
 
@@ -381,8 +389,7 @@ internal static class MatchUi
     public static void CloseAll()
     {
         CloseModal();
-        if (_hud != null) _hud.Visible = false;
-        if (_layer != null && GodotObject.IsInstanceValid(_layer)) ShowSign(null, false);
+        HideSigns();
         if (_noticeBack != null) _noticeBack.Visible = false;
     }
 }

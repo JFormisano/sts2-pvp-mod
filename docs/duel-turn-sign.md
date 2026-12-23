@@ -33,8 +33,7 @@ Measured on a 1920 x 1080 screen. Everything below is relative to the sign's top
 - While a turn resolves there is no timer. Suggestion: title only, empty clock, no second line.
 
 ## In the code
-- The label is `_hud` in `src/Game/Match/MatchUi.cs`, with its text from `DuelLine`.
-- Outside duels the same label shows the opponent's act and floor. Leave that as it is.
+- The stone, lettering and placement are `StoneSign`; `DuelSign` and `OpponentSign` (`src/Game/Match/Ui`) add what each says.
 - The passing notice box sits at `510,120 900x76` and would overlap the sign. During a duel, move it below (y 220 or lower).
 - The Label must not catch the mouse, and the game's own "Player Turn" banner stays.
 
@@ -43,3 +42,10 @@ Measured on a 1920 x 1080 screen. Everything below is relative to the sign's top
 The sign is a child of the game's run UI (`NGlobalUi`), placed before the top bar, so tooltips, potion popups, card
 screens, the map and the pause menu are all drawn over it. When the relic row reaches under it, it slides down to clear
 the relics, at most to y 240, which fits two rows. With a third row the relics are drawn over it.
+
+## Opponent sign
+
+Outside duels the same stone hangs in the same place with one line in the title lettering, 40 px: `Opponent: Act 3 Floor 15`
+(also `Opponent: starting`, and `(died)` or `(beat the boss)` at the end). It is 72 high and as wide as its text plus 40 px
+each side. It has no clock. Unlike the duel sign it stays up on the map; the deck, the pause menu and the game's card
+screens are drawn over it. Only one of the two signs ever shows.
