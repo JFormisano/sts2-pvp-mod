@@ -257,7 +257,7 @@ internal sealed class DeckBuilder
         var id = cell.Model.Id.Entry;
         int have = _draft.Copies(id), allowed = _draft.Pool.CopyLimit(id, _rules);
         bool full = have >= allowed;
-        cell.Pill.Text = $"{have} / {allowed}";
+        cell.Pill.Text = OfLimit(have, allowed);
         cell.Pill.AddThemeColorOverride("font_color", full ? new Color("182833") : have > 0 ? GameUi.Cream : GameUi.Quiet);
         cell.Pill.AddThemeColorOverride("font_shadow_color", full ? Colors.Transparent : new Color(0, 0, 0, 0.85f));
         cell.PillBack.AddThemeStyleboxOverride("panel", Style(full ? GameUi.Gold : new Color("0C161D"),
@@ -312,7 +312,7 @@ internal sealed class DeckBuilder
         _mark.Visible = _rules.MinDeck < _rules.MaxDeck;
         _mark.OffsetLeft = PanelLeft + 36 + 328f * _rules.MinDeck / _rules.MaxDeck - 960;
         _mark.OffsetRight = _mark.OffsetLeft + 4;
-        _upgradeCount.Text = $"{_draft.Upgrades} / {_rules.MaxUpgrades}";
+        _upgradeCount.Text = OfLimit(_draft.Upgrades, _rules.MaxUpgrades);
         _upgradeCount.AddThemeColorOverride("font_color", _draft.Upgrades > _rules.MaxUpgrades ? GameUi.Rival : new Color("8CF04A"));
         ShowWarnings(problems);
         ShowRows();
@@ -616,6 +616,9 @@ internal sealed class DeckBuilder
     public LineEdit Search => _search;
     public Button CostFilter(int index) => _filters[^5..][index];
     public int DrawnCards => _cells.Count(c => c.Card != null);
+    /// <summary>"3 / 5", or just "3" where the host set no limit.</summary>
+    private static string OfLimit(int have, int limit) => limit == CustomDuelRules.Unlimited ? have.ToString() : $"{have} / {limit}";
+
     public string Counts => $"deck {_draft.Cards.Count}/{_rules.MaxDeck}, upgraded {_draft.Upgrades}/{_rules.MaxUpgrades}, rows {_rows.Count}";
     public void ScrollTo(int y) => _scroll.ScrollVertical = y;
     public IEnumerable<Control> Buttons =>
