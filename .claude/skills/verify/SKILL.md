@@ -57,7 +57,7 @@ The pass/fail report, the pictures, a short video if something moves, the logs a
 ## Good to know
 
 - Names: `"End Turn"` is a text, `.NEndTurnButton` a class, `/BackButton` a node, `@960,400` a place on a 1920 x 1080 screen. `#2` takes the second match.
-- `opponent` and `me` are the two fighters. Portraits go by id: `SILENT`. Ribbons have no text: `.NConfirmButton`, `.NBackButton`.
+- `opponent` and `me` are the two fighters. Portraits go by id: `SILENT`. Ribbons have no text: `.NConfirmButton`, `.NBackButton`. The menu's own Back button is still there behind the mod's screens, so theirs is `.NBackButton#2`.
 - A click fails if something is in front of the button or it is switched off. That is a finding, not a nuisance.
 - `key` and `pad` bring the copy's window to the front, because the game ignores both otherwise. `pad` presses what Steam would report; a real controller is still a check by hand.
 - Turns have a 120 second timer, and it runs while you think. Put a long turn in a steps file.

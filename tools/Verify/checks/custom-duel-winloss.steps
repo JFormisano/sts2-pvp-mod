@@ -1,5 +1,6 @@
 # The CLI's version of the "winloss" scenario in tests/autoplay/run-custom-duel.ps1.
-# Start with: --copies 2 --env STS2PVP_AUTOMATCH=win --env STS2PVP_REMATCH=10 --guest-env STS2PVP_AUTOMATCH=lose --guest-env STS2PVP_REMATCH=10
+# Start with: --copies 2 --env STS2PVP_AUTOMATCH=win --env STS2PVP_REMATCH=10 --env STS2PVP_AUTOPLAY_QUIT=0
+#   --guest-env STS2PVP_AUTOMATCH=lose --guest-env STS2PVP_REMATCH=10 --guest-env STS2PVP_AUTOPLAY_QUIT=0
 # The way in is clicked here; both copies then play the duels by themselves.
 go custom-duel-lobby
 check text "Custom Duel"
@@ -23,8 +24,8 @@ guest wait state match.phase=Lobby --within 60
 wait on .NConfirmButton
 guest wait on .NConfirmButton
 go ready
-wait log "match over" =2 --within 400
-guest wait log "match over" =2 --within 60
+wait log "duel result: act 1" =2 --within 400
+guest wait log "duel result: act 1" =2 --within 60
 check log "duel result: act 1 Verdict=Win final=True" =2
 guest check log "duel result: act 1 Verdict=Loss final=True" =2
 check log "pressed Rematch: True" =1
