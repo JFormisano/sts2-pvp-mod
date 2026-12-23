@@ -20,7 +20,7 @@ internal static class GameUi
 
     public static PackedScene Scene(string path) => PreloadManager.Cache.GetScene("res://scenes/" + path + ".tscn");
 
-    private static Font Kreon(bool bold) => ResourceLoader.Load<Font>($"res://themes/kreon_{(bold ? "bold" : "regular")}_shared.tres");
+    public static Font Kreon(bool bold) => ResourceLoader.Load<Font>($"res://themes/kreon_{(bold ? "bold" : "regular")}_shared.tres");
 
     public static void Press(Action action)
     {

@@ -77,6 +77,9 @@ public sealed class NetSession : IDisposable
     public void SendOrbs(int turn, IEnumerable<string> orbs) => Send(new OrbsMsg(_act, turn, orbs.ToArray()));
     public string? DisconnectReason { get; private set; }
 
+    /// <summary>The whole turn timer.</summary>
+    public TimeSpan TurnTime => _o.TurnTime;
+
     /// <summary>Time left on the local turn timer, or null outside <see cref="SessionPhase.DuelPlanning"/>.</summary>
     public TimeSpan? TurnTimeRemaining =>
         Phase == SessionPhase.DuelPlanning ? Max(TimeSpan.Zero, _o.TurnTime - (_clock.Now - _turnStart)) : null;

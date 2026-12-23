@@ -54,6 +54,8 @@ public sealed class NetDuelSession : IAdapterSession
 
     /// <summary>True during and after the tiebreaker turn. The game puts the whole deck in hand while this is set.</summary>
     public bool IsTiebreaker => _tiebreak != null;
+    public DuelRules Rules => _duel.Rules;
+    public TimeSpan TurnTime => _net.TurnTime;
     /// <summary>The duel was drawn and <see cref="Continue"/> will start the tiebreaker turn.</summary>
     public bool TiebreakerPending => _tiebreakOnDraw && _tiebreak == null && _duel.Outcome == DuelOutcome.Draw;
 
