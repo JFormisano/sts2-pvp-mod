@@ -151,6 +151,6 @@ Reach: keep a duel going to turn 15.
 Route: `duel`, then end 14 turns
 
 ### Tiebreaker
-What: one last turn with your whole deck in hand. More HP wins.
+What: one last turn with your whole deck in hand. More HP wins. In a Custom Duel a deck above 30 cards gives a random 30, and the rest can be drawn.
 Reach: draw the deciding duel: Act 3, or a Custom Duel.
 Route: start with `--env STS2PVP_AUTOMATCH=draw --guest-env STS2PVP_AUTOMATCH=draw`, then `duel`
