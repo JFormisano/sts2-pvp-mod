@@ -80,6 +80,10 @@ internal static class Repo
         throw new VerifyException("Run this from inside the repository.");
     }
 
+    /// <summary>Files git does not know that would still be built into the mod.</summary>
+    public static IEnumerable<string> NewSource(string root) => Git(root, "ls-files", "--others", "--exclude-standard").Split('\n')
+        .Where(f => f.EndsWith(".cs") && !f.StartsWith("tests/") && !f.StartsWith("tools/"));
+
     public static string Git(string root, params string[] args)
     {
         using var p = Process.Start(new ProcessStartInfo("git", args) { WorkingDirectory = root, RedirectStandardOutput = true })!;

@@ -26,6 +26,22 @@ public class RunTests
         Assert.Contains("a\\|b", text); // a | would break the table
     }
 
+    [Fact] public void A_report_lists_the_switches_a_copy_was_started_with()
+    {
+        var run = With(Went(StepKind.Check, true, true));
+        run.Switches.Add("host: started with STS2PVP_AUTOMATCH=win");
+        Assert.Contains("## Shortcuts taken to get there\n\n- host: started with STS2PVP_AUTOMATCH=win", Report.Text(run).ReplaceLineEndings("\n"));
+    }
+
+    [Theory]
+    [InlineData("[ERROR] [Sts2Pvp] [duel] resolving a duel turn failed: x", true)]
+    [InlineData("ERROR: System.NullReferenceException: x", true)]
+    [InlineData("USER ERROR: x", true)]
+    [InlineData("System.InvalidOperationException: x", true)]
+    [InlineData("[INFO] [Sts2Pvp] [match] no error here", false)]
+    [InlineData("WARNING: x", false)]
+    public void Errors_in_the_games_log_are_found(string line, bool error) => Assert.Equal(error, Sight.IsError(line));
+
     [Fact] public void Words_keep_quoted_text_together_and_drop_comments()
     {
         Assert.Equal(new[] { "guest", "check", "text", "End Turn", "" }, Words.Split("guest check text \"End Turn\" \"\"   # note"));

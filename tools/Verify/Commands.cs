@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Sts2Pvp.GameAdapter.Verify;
 
 namespace Sts2Pvp.Verify;
@@ -27,6 +28,7 @@ internal sealed class Commands(Run run, Action<string> say) : IDisposable
         if (w.Count > 0 && w[0] is "host" or "guest") { copy = w[0]; w.RemoveAt(0); }
         if (w.Count == 0) throw new VerifyException("No command. Try help.");
         if (w[0] is "run" or "go") return RunFile(w);
+        run.Touch();
 
         var kind = w[0] switch
         {
@@ -91,10 +93,12 @@ internal sealed class Commands(Run run, Action<string> say) : IDisposable
                 return (true, "");
             case "close":
                 if (Pc.Process(copy) is not { } window || !window.CloseMainWindow()) throw new VerifyException("This copy has no window to close.");
+                copy.MeantToQuit = true;
                 return (true, "closed its window, as a player quitting would");
             case "kill":
                 if (Pc.Process(copy) is not { } game) throw new VerifyException("This copy is not running.");
                 game.Kill();
+                copy.MeantToQuit = true;
                 return (true, "stopped it dead, like a crash");
             default: throw new VerifyException($"No command '{w[0]}'. Try help.");
         }
@@ -115,8 +119,10 @@ internal sealed class Commands(Run run, Action<string> say) : IDisposable
         while (true)
         {
             var (ok, found) = Look(copy, condition);
+            if (ok && condition[0] == "closed") copy.MeantToQuit = true;
             if (ok && (!absent || clock.Elapsed.TotalSeconds > 1)) return (true, found);
             if (!ok && clock.Elapsed.TotalSeconds > seconds) return (false, $"after {seconds:0.#} s: {found}");
+            run.Touch();
             Thread.Sleep(200);
         }
     }
@@ -183,14 +189,18 @@ internal sealed class Sight(Run run, GameCopy copy) : ISight
 {
     public IReadOnlyList<ScreenItem> Screen() => Door.Ask(copy.Port, run.Token, "look").Deserialize<List<ScreenItem>>()!;
     public IReadOnlyDictionary<string, JsonElement> State() => Door.Ask(copy.Port, run.Token, "state").Deserialize<Dictionary<string, JsonElement>>()!;
-    public IReadOnlyList<string> Log() => Read(copy);
-    public IReadOnlyList<IReadOnlyList<string>> AllLogs() => run.Copies.Select(Read).ToList();
+    public IReadOnlyList<string> Log() => Lines(copy.Log).Concat(GameErrors(copy)).ToList();
+    public IReadOnlyList<IReadOnlyList<string>> AllLogs() => run.Copies.Select(c => Lines(c.Log)).ToList();
     public bool Running() => Pc.Process(copy) != null;
 
-    private static IReadOnlyList<string> Read(GameCopy c)
+    /// <summary>Lines in the game's own log that report an error, from the engine, the game or the mod.</summary>
+    public static IEnumerable<string> GameErrors(GameCopy c) => Lines(c.GameLog).Where(IsError);
+    public static bool IsError(string line) => Regex.IsMatch(line, @"\[ERROR\]|^\s*(SCRIPT |USER |SHADER )?ERROR:|^(Unhandled exception|(System|MegaCrit|Godot|HarmonyLib)\.[\w.]*Exception)");
+
+    private static IReadOnlyList<string> Lines(string log)
     {
-        if (!File.Exists(c.Log)) return Array.Empty<string>();
-        using var file = new StreamReader(new FileStream(c.Log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
+        if (!File.Exists(log)) return Array.Empty<string>();
+        using var file = new StreamReader(new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
         return file.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.TrimEnd('\r')).ToList();
     }
 }

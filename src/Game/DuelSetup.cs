@@ -93,7 +93,7 @@ internal static class DuelSetup
     {
         var port = TcpTransport.DefaultPort;
         ITransport transport = host ? await TcpTransport.AcceptAsync(port) : await TcpTransport.ConnectAsync(address, port);
-        var net = new NetSession(transport, host, new SessionOptions { GameVersion = "0.111.1", ModVersion = MatchFlow.ModVersion, Seed = "duel" });
+        var net = new NetSession(transport, host, new SessionOptions { GameVersion = "0.111.1", ModVersion = MatchFlow.ModVersion + Verify.GameVerify.VersionMark, Seed = "duel" });
         var match = new NetMatchSession(net);
         async Task Until(Func<bool> done)
         {

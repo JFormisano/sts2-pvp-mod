@@ -30,7 +30,7 @@ verify stop
 
 `verify help` lists every command and condition. `verify status` says whether the copies still answer: run it first when something looks off.
 
-**Always end with `verify stop`**, also after a failure. It closes only the copies it started, puts the player's mod back, compares the saves and writes `report.md`. If a session died, `verify stop` from a new one still cleans up.
+**Always end with `verify stop`**, also after a failure. It closes only the copies it started, puts the player's mod back, compares the saves and writes `report.md`. If a session dies, the run closes itself after 30 minutes without a command (`--idle`), and `verify stop` from a new session does it at once.
 
 ## Rules for a proof
 
@@ -40,7 +40,8 @@ verify stop
 4. **Look at every picture yourself.** `check text` also finds text behind an open screen, and no check sees that something is ugly, cut off or in the wrong place.
 5. **Film what moves** (`film NAME`, then `cut`): animations, drags, screens that change.
 6. A failed check stays in the report. After a fix, build again and start a new run.
-7. Reach the feature in every way the map lists, not just the easiest one.
+7. **Read the errors in the report.** They come from the game's own log and do not decide the verdict, since the game has harmless ones of its own. To make one count, `check no-log` a pattern that fits it.
+8. Reach the feature in every way the map lists, not just the easiest one.
 
 ## Give Jacob
 
@@ -60,4 +61,6 @@ The pass/fail report, the pictures, a short video if something moves, the logs a
 - A click fails if something is in front of the button or it is switched off. That is a finding, not a nuisance.
 - `key` and `pad` bring the copy's window to the front, because the game ignores both otherwise. `pad` presses what Steam would report; a real controller is still a check by hand.
 - Turns have a 120 second timer, and it runs while you think. Put a long turn in a steps file.
+- `skip` and `give` work only in the run of a PVP match, outside duels. A copy under the CLI never writes the player's progress, but Singleplayer would still touch a saved run, so stay out of it.
+- The latest 10 runs are kept. `verify stop` deletes older ones, but never one that still holds the player's mod or changed saves. Copy out what has to last.
 - A copy under the CLI can only play the other copy of the same run, never a real player.

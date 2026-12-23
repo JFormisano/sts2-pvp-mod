@@ -107,29 +107,35 @@ internal static class GameVerify
         switch (a.FirstOrDefault())
         {
             case "boss":
+                InMatchRun();
                 if (CombatManager.Instance.IsInProgress) throw new LocatorException("Finish the fight first (skip enemies helps).");
                 await BossSkip.TravelAsync();
                 return "at the act boss";
             case "enemies":
-                NotInDuel();
+                InMatchRun();
                 BossSkip.Weaken(Fight());
                 return "every enemy is on 1 HP";
             case "hp" when a.Length == 2 && int.TryParse(a[1], out var hp) && hp > 0:
-                NotInDuel();
+                InMatchRun();
                 Me().Creature.SetCurrentHpInternal(Math.Min(hp, Me().Creature.MaxHp));
                 return $"you are on {Me().Creature.CurrentHp} HP";
             default: throw new LocatorException("Use: skip boss | skip enemies | skip hp <number>");
         }
     }
 
-    /// <summary>A duel's HP belongs to both games: changing it on one side would end the match as a desync.</summary>
-    private static void NotInDuel()
+    /// <summary>
+    /// Shortcuts may only change a match's own run: any other run is the player's and gets saved. In a duel both games keep the
+    /// same facts, so a change on one side would end the match as a desync.
+    /// </summary>
+    private static void InMatchRun()
     {
-        if (DuelBridge.Session != null) throw new LocatorException("Not during a duel: the two games would no longer agree.");
+        if (MatchFlow.InDuel || DuelBridge.Session != null) throw new LocatorException("Not during a duel: the two games would no longer agree.");
+        if (MatchFlow.Current is not { RunLoaded: true, Match.Phase: GameAdapter.MatchPhase.InRun }) throw new LocatorException("Only in the run of a PVP match, so the player's own runs stay as they are.");
     }
 
     private static async Task<string> GiveAsync(string[] a)
     {
+        InMatchRun();
         var me = Me();
         string id = a.Length > 1 ? a[1].ToUpperInvariant() : "";
         switch (a.FirstOrDefault())

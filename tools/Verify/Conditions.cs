@@ -10,8 +10,9 @@ internal interface ISight
 {
     IReadOnlyList<ScreenItem> Screen();
     IReadOnlyDictionary<string, JsonElement> State();
+    /// <summary>The match log, then the errors in the game's own log.</summary>
     IReadOnlyList<string> Log();
-    /// <summary>Both copies' logs, host first.</summary>
+    /// <summary>Both copies' match logs, host first.</summary>
     IReadOnlyList<IReadOnlyList<string>> AllLogs();
     bool Running();
 }
@@ -25,7 +26,7 @@ internal static class Conditions
           focus "Host"            the controller is on it
           state duel.turn=2       a fact from state; also != > < and ~ (a pattern)
           log "phase Over"        a line in the match log (a pattern)  log "RESOLVED" =3    exactly 3 lines
-          no-log "ERROR"          no such line
+          no-log "ERROR"          no such line; the game's own errors count too
           same-turns              both copies resolved every duel turn to the same state
           closed                  the game has quit
         """;

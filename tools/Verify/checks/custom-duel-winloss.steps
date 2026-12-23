@@ -30,6 +30,6 @@ guest check log "duel result: act 1 Verdict=Loss final=True" =2
 check log "pressed Rematch: True" =1
 check no-log "floor entered"
 guest check no-log "floor entered"
-check no-log "\[match\] ERROR|automatch step failed"
-guest check no-log "\[match\] ERROR|automatch step failed"
+check no-log "\[match\] ERROR|automatch step failed|ERROR.*\[(match|duel)\]"
+guest check no-log "\[match\] ERROR|automatch step failed|ERROR.*\[(match|duel)\]"
 check same-turns

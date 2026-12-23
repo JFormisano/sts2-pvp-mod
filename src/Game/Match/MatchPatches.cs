@@ -54,8 +54,8 @@ internal static class MatchSkipCombatProgress
 [HarmonyPatch(typeof(ProgressSaveManager), nameof(ProgressSaveManager.SaveProgress))]
 internal static class MatchSkipProgressSave
 {
-    /// <summary>A test run may not write it on the way out either.</summary>
-    static bool Prefix() => !MatchFlow.RunActive && !MatchFlow.IsTestRun;
+    /// <summary>A test run, or a copy under the verification CLI, may not write it on the way out or in the menu either.</summary>
+    static bool Prefix() => !MatchFlow.RunActive && !MatchFlow.IsTestRun && !Verify.GameVerify.On;
 }
 
 [HarmonyPatch(typeof(RunManager), nameof(RunManager.EnterNextAct))]

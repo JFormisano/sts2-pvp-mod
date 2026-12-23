@@ -22,8 +22,14 @@ internal static class Report
         }
         List(b, "Screenshots", run.Steps.Where(s => s.Kind == StepKind.Picture && s.Ok).Select(s => $"![{s.Command}]({s.Detail})"));
         List(b, "Videos", run.Steps.Where(s => s.Kind == StepKind.Film && s.Ok).Select(s => s.Detail));
-        List(b, "Logs", run.Copies.Where(c => File.Exists(c.Log)).Select(c => $"[{c.Name}](logs/{Path.GetFileName(c.Log)})"));
-        List(b, "Shortcuts taken to get there", run.Steps.Where(s => s.Kind == StepKind.Shortcut && s.Ok).Select(s => $"{s.Copy}: {s.Command}"));
+        List(b, "Logs", run.Copies.Where(c => File.Exists(c.Log)).Select(c => $"[{c.Name}, match and duel](logs/{Path.GetFileName(c.Log)})").Concat(
+            run.Copies.Where(c => File.Exists(c.GameLog)).Select(c => $"[{c.Name}, everything the game wrote](logs/{Path.GetFileName(c.GameLog)})")));
+        foreach (var c in run.Copies)
+        {
+            var errors = Sight.GameErrors(c).ToList();
+            List(b, $"Errors in the {c.Name}'s game log: {errors.Count} (they do not decide the verdict; judge them)", errors.Distinct().Take(20).Select(e => "`" + e.Trim().Replace('`', '\'') + "`"));
+        }
+        List(b, "Shortcuts taken to get there", run.Switches.Concat(run.Steps.Where(s => s.Kind == StepKind.Shortcut && s.Ok).Select(s => $"{s.Copy}: {s.Command}")));
         List(b, "Steps that did not go through", run.Steps.Where(s => !s.Ok && !s.Counts).Select(s => $"{s.Copy}: {s.Command} ({s.Detail.ReplaceLineEndings(" ")})"));
         b.AppendLine().AppendLine("## Every step").AppendLine().AppendLine("```");
         foreach (var s in run.Steps) b.AppendLine($"{s.At:HH:mm:ss} {(s.Ok ? "    " : "FAIL")} {s.Copy} {s.Command}");

@@ -13,8 +13,13 @@ internal sealed class GameCopy
     public int Port { get; set; }
     public int Pid { get; set; }
     public DateTime Started { get; set; }
+    /// <summary>The mod's own lines about matches and duels.</summary>
     public string Log { get; set; } = "";
+    /// <summary>Everything the game itself writes down, errors included.</summary>
+    public string GameLog { get; set; } = "";
     public string? Filming { get; set; }
+    /// <summary>The run meant this copy to quit. Otherwise a copy that is gone at the end has crashed.</summary>
+    public bool MeantToQuit { get; set; }
 }
 
 /// <summary>
@@ -37,6 +42,13 @@ internal sealed class Run
     public string? ModInstalled { get; set; }
     public Dictionary<string, string> Saves { get; set; } = new();
     public List<string> SaveRoots { get; set; } = new();
+    /// <summary>The mod's test switches it was started with, by copy.</summary>
+    public List<string> Switches { get; set; } = new();
+    /// <summary>With no command for this long the run is closed, so a session that died does not leave the test build in the game.</summary>
+    public double IdleMinutes { get; set; } = 30;
+    /// <summary>The copies are closed and the player's mod is back.</summary>
+    public bool Closed { get; set; }
+    public bool SavesChanged { get; set; }
     public List<GameCopy> Copies { get; set; } = new();
     public List<Step> Steps { get; set; } = new();
 
@@ -52,14 +64,19 @@ internal sealed class Run
         File.Move(file + ".new", file, overwrite: true);
     }
 
-    public static Run? Open()
+    public static Run? Open() => File.Exists(OpenMark) ? Read(File.ReadAllText(OpenMark).Trim()) : null;
+
+    public static Run? Read(string folder)
     {
-        if (!File.Exists(OpenMark)) return null;
-        var file = Path.Combine(File.ReadAllText(OpenMark).Trim(), "run.json");
+        var file = Path.Combine(folder, "run.json");
         return File.Exists(file) ? JsonSerializer.Deserialize<Run>(File.ReadAllText(file)) : null;
     }
 
-    public void MarkOpen() { Save(); File.WriteAllText(OpenMark, Folder); }
+    /// <summary>Notes that someone is still at work on this run.</summary>
+    public void Touch() => File.WriteAllText(Path.Combine(Folder, "last-used"), DateTime.UtcNow.ToString("O"));
+    public TimeSpan Idle() => DateTime.UtcNow - File.GetLastWriteTimeUtc(Path.Combine(Folder, "last-used"));
+
+    public void MarkOpen() { Touch(); Save(); File.WriteAllText(OpenMark, Folder); }
     public static void MarkClosed() => File.Delete(OpenMark);
 }
 

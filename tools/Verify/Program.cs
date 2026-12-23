@@ -6,7 +6,9 @@ const string Help = """
     A run
       build --to DIR                    build the mod into DIR, without installing it
       start --out DIR (--mod DIR | --installed) [--copies 2] [--pc-is-free] [--env NAME=VALUE] [--guest-env NAME=VALUE] [--game DIR]
-      stop                              close the game, put the player's mod back, compare the saves, write DIR/report.md
+            [--idle MINUTES]            close it all after this long without a command (30)
+      stop                              close the game, put the player's mod back, compare the saves, write DIR/report.md.
+                                        The latest 10 runs are kept, older ones deleted
       status                            the open run, and whether its copies answer
 
     While a run is open (put "guest" in front for the second copy)
@@ -38,6 +40,9 @@ try
         case "start":
             StartStop.Start(Options(args[1..]), say);
             return 0;
+        case "guard": // started by start, not by hand
+            StartStop.Guard();
+            return 0;
         case "stop":
             return StartStop.Stop(Open(), say) ? 0 : 1;
         case "status":
@@ -62,7 +67,7 @@ static Run Open() => Run.Open() ?? throw new VerifyException("No run is open. Op
 
 static StartOptions Options(string[] args)
 {
-    var f = new Flags(args, "--out", "--mod", "--copies", "--env", "--guest-env", "--game", "--exe", "--exe-arg", "--installed!", "--pc-is-free!");
+    var f = new Flags(args, "--out", "--mod", "--copies", "--env", "--guest-env", "--game", "--exe", "--exe-arg", "--idle", "--installed!", "--pc-is-free!");
     if (f.Has("--installed") == (f.One("--mod") != null)) throw new VerifyException("Say which build: --mod DIR, or --installed for the one in the game.");
     var o = new StartOptions
     {
@@ -70,6 +75,8 @@ static StartOptions Options(string[] args)
         Copies = f.One("--copies") switch { null or "1" => 1, "2" => 2, _ => throw new VerifyException("--copies is 1 or 2.") },
         HostEnv = Pairs(f.All("--env")), GuestEnv = Pairs(f.All("--guest-env")), ExeArgs = f.All("--exe-arg").ToArray(),
     };
+    if (f.One("--idle") is { } idle)
+        o = o with { IdleMinutes = double.TryParse(idle, System.Globalization.CultureInfo.InvariantCulture, out var m) && m > 0 ? m : throw new VerifyException("Write it like: --idle 30") };
     if (f.One("--game") is { } game) o = o with { GameFolder = game };
     if (f.One("--exe") is { } exe) o = o with { Exe = exe };
     return o;
