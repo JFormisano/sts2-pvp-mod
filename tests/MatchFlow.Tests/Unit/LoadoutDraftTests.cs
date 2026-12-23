@@ -261,4 +261,53 @@ public class LoadoutDraftTests
         Assert.Single(draft.Relics);
         Assert.Single(draft.Potions);
     }
+
+    [Fact]
+    public void AnotherCharactersStartingRelicIsAnOrdinaryPickAndCounts()
+    {
+        var rules = new CustomDuelRules(MaxRelics: 1);
+        var silent = Items with
+        {
+            StartingRelics = new HashSet<string> { "RING_OF_THE_SNAKE" },
+            Relics = new HashSet<string> { "BURNING_BLOOD", "RING_OF_THE_SNAKE", "VAJRA" },
+        };
+        var draft = new LoadoutDraft(silent);
+        Assert.True(draft.ToggleRelic("BURNING_BLOOD", rules));
+        Assert.False(draft.ToggleRelic("VAJRA", rules));
+        Assert.Empty(draft.Problems(rules));
+        // The same build taken as the Ironclad, who starts with that relic, is refused.
+        var ironclad = Items with { Relics = silent.Relics };
+        Assert.Equal(new[] { "You already start with BURNING_BLOOD." }, LoadoutCheck.RelicProblems(draft.Relics, ironclad, rules));
+    }
+
+    [Fact]
+    public void UnderALoweredLimitNothingCanBeAddedAndEveryPickCanStillBeDropped()
+    {
+        var draft = new LoadoutDraft(Items);
+        draft.ToggleRelic("VAJRA", Rules);
+        draft.ToggleRelic("ANCHOR", Rules);
+        draft.AddPotion("FIRE", Rules);
+        draft.AddPotion("BLOCK", Rules);
+        var none = new CustomDuelRules(MaxRelics: 0, MaxPotions: 0);
+        Assert.False(draft.ToggleRelic("PEAR", none));
+        Assert.False(draft.AddPotion("FIRE", none));
+        Assert.True(draft.ToggleRelic("VAJRA", none));
+        draft.RemovePotionAt(0);
+        Assert.Equal(new[] { "ANCHOR" }, draft.Relics);
+        Assert.Equal(new[] { "BLOCK" }, draft.Potions);
+        Assert.True(draft.ToggleRelic("ANCHOR", none));
+        draft.RemovePotionAt(0);
+        Assert.Empty(draft.Problems(none));
+    }
+
+    [Fact]
+    public void ARelicOrPotionOverTheLimitKeepsAnUntouchedDeckFromFitting()
+    {
+        var draft = new LoadoutDraft(Items);
+        draft.ToggleRelic("VAJRA", Rules);
+        Assert.NotEmpty(draft.Problems(new CustomDuelRules(MaxRelics: 0)));
+        draft.ClearRelics();
+        draft.AddPotion("FIRE", Rules);
+        Assert.NotEmpty(draft.Problems(new CustomDuelRules(MaxPotions: 0)));
+    }
 }

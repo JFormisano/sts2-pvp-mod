@@ -47,6 +47,10 @@ Test-Line host 'warnings, top: 9 boxes, list shows 720 of' 1
 Test-Line host 'warnings, last row: 9 boxes, list shows 720 of \d+, scrolled [1-9]' 1
 Test-Line host 'controller can reach (\d+) of \1 builder buttons' 4
 # Relics: one of each, a second press drops, and the list keeps the order picked.
+# Nothing is off limits: every relic and potion in docs/coverage-table.md, less the two placeholders, the
+# deprecated potion and the Ironclad's own starting relic. A new game version changes these two numbers.
+Test-Line host 'buildercheck: relics: .*items listed 296$' 1
+Test-Line host 'buildercheck: potions: .*items listed 64$' 1
 Test-Line host 'relics picked: .*relics 3/5, potions 0/2' 1
 Test-Line host 'relics picked, rows in order: Vajra, Pear, Anchor$' 1
 Test-Line host 'relics own: .*items listed [1-9]\d?$' 1
