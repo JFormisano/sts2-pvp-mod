@@ -30,6 +30,7 @@ public class LargeRematchTests
 
         ReachTheDuel();
         host.StartDuel(); guest.StartDuel();
+        Deliver();
         host.Duel!.AddPlay(Drive.Kill); host.Duel.EndPlanning(); guest.Duel!.EndPlanning();
         Deliver();
         var (hostLink, guestLink) = (host.TakeRematchLink()!, guest.TakeRematchLink()!);
