@@ -182,7 +182,7 @@ public static partial class Autoplay
     }
 
     /// <summary>With STS2PVP_SHOTS=&lt;folder&gt; set, saves what is on screen after a delay.</summary>
-    private static void Shot(string name, double delay)
+    internal static void Shot(string name, double delay)
     {
         if (Engine.GetMainLoop() is not SceneTree tree) return;
         if (delay <= 0) MatchAutoplay.Shot($"{Scenario!.Name}-{name}");

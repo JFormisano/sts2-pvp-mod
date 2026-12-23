@@ -191,8 +191,9 @@ public sealed class NetDuelSession : IAdapterSession
     {
         var r = Duel.RunTiebreaker(Start(0), Start(1), plays0, plays1, _duel.Rules);
         var s = _tiebreak!;
+        var start = s.Clone();
         s[0].Hp = r.Hp0; s[1].Hp = r.Hp1; s.Outcome = r.Outcome;
-        return new TurnResult(r.Events, r.Outcome, s.ComputeHash());
+        return new TurnResult(r.Events, r.Outcome, s.ComputeHash()) { Start = start, Plays = new[] { plays0, plays1 } };
     }
 
     private void OnRevealed(TurnReveal reveal)
