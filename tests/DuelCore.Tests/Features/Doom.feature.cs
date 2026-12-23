@@ -25,8 +25,8 @@ namespace DuelCore.Tests.Features
         private static string[] featureTags = ((string[])(null));
         
         private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Doom", "  Doom kills a player at end of turn when their HP is at or below their Doom stac" +
-                "ks.\n  Block does not stop it. It is checked after the death check and after atta" +
-                "ck chains.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+                "ks.\r\n  Block does not stop it. It is checked after the death check and after att" +
+                "ack chains.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         

@@ -59,6 +59,11 @@ public interface IAdapterSession
     /// </summary>
     IReadOnlyList<Play>? LastPlayedAgainst(int viewer) => OpponentLastPlayed;
 
+    /// <summary>This player has watched (or skipped) the resolved turn play out.</summary>
+    void ReportWatched() { }
+    /// <summary>The other player has too, so the next turn and its timer can start. True where nobody else watches.</summary>
+    bool OpponentWatched => true;
+
     void Start();
     void AddPlay(Play play);
     bool UndoLast();

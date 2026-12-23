@@ -33,6 +33,7 @@ public sealed class NetSession : IDisposable
     private readonly Dictionary<(int, int), TurnRevealMsg> _oppReveal = new();
     private readonly Dictionary<(int, int), string> _oppHash = new(), _myHash = new();
     private readonly Dictionary<(int, int), string[]> _oppOrbs = new();
+    private readonly HashSet<(int, int)> _oppWatched = new();
     private string? _myResult, _oppResult;
     private bool _opponentResultsCompared;
     private TimeSpan _turnStart, _lastRecv, _lastPing;
@@ -82,6 +83,10 @@ public sealed class NetSession : IDisposable
 
     /// <summary>Tell the opponent which orbs we hold at the start of this turn. Call once per turn.</summary>
     public void SendOrbs(int turn, IEnumerable<string> orbs) => Send(new OrbsMsg(_act, turn, orbs.ToArray()));
+    /// <summary>Tell the opponent that we are done watching this turn play out.</summary>
+    public void SendWatched(int turn) => Send(new WatchedMsg(_act, turn));
+    /// <summary>The opponent is done watching this turn play out.</summary>
+    public bool OpponentWatched(int turn) => _oppWatched.Contains((_act, turn));
     public string? DisconnectReason { get; private set; }
 
     /// <summary>The whole turn timer.</summary>
@@ -327,6 +332,7 @@ public sealed class NetSession : IDisposable
             case TurnCommitMsg c: _oppCommit[(c.Act, c.Turn)] = c.Commitment; AdvanceTurn(); break;
             case TurnRevealMsg r: _oppReveal[(r.Act, r.Turn)] = r; AdvanceTurn(); break;
             case OrbsMsg ob: _oppOrbs[(ob.Act, ob.Turn)] = ob.Orbs; OpponentOrbsReceived?.Invoke(ob.Turn); break;
+            case WatchedMsg w: _oppWatched.Add((w.Act, w.Turn)); break;
             case TurnHashMsg th: _oppHash[(th.Act, th.Turn)] = th.StateHash; CheckTurnHash(th.Act, th.Turn); break;
             case DuelResultMsg dr: _oppResult = dr.Result; CheckResult(); break;
             case DecidedMsg: OpponentDecided?.Invoke(); break;
@@ -423,7 +429,7 @@ public sealed class NetSession : IDisposable
     {
         _turn = 0; _localDuelHash = _remoteDuelHash = null;
         _plays = new(); _committed = _revealed = false; _myJson = _myNonce = _myCommit = null;
-        _oppCommit.Clear(); _oppReveal.Clear(); _oppHash.Clear(); _myHash.Clear();
+        _oppCommit.Clear(); _oppReveal.Clear(); _oppHash.Clear(); _myHash.Clear(); _oppWatched.Clear();
         _myResult = _oppResult = null; _opponentResultsCompared = false;
     }
 
