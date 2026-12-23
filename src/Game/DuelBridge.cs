@@ -278,13 +278,18 @@ public static class DuelBridge
     {
         s.ReportWatched();
         if (s.Phase == AdapterPhase.Over || s.OpponentWatched) return true;
-        MatchUi.Notice("Waiting for your opponent to finish watching...");
-        for (var until = Godot.Time.GetTicksMsec() + 45_000; !s.OpponentWatched && Godot.Time.GetTicksMsec() < until;)
+        const string waiting = "Waiting for your opponent to finish watching...";
+        MatchUi.Notice(waiting);
+        try
         {
-            if (Aborted) { AbortDuel(); return false; }
-            if (Session != s) return false;
-            await Task.Delay(50);
+            for (var until = Godot.Time.GetTicksMsec() + 45_000; !s.OpponentWatched && Godot.Time.GetTicksMsec() < until;)
+            {
+                if (Aborted) { AbortDuel(); return false; }
+                if (Session != s) return false;
+                await Task.Delay(50);
+            }
         }
+        finally { MatchUi.ClearNotice(waiting); }
         if (!s.OpponentWatched) Log("opponent still watching: going on");
         return true;
     }
