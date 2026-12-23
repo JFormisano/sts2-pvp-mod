@@ -323,6 +323,7 @@ internal static class MatchUi
     {
         foreach (var sign in new StoneSign?[] { _duelSign, _opponentSign })
             if (sign != null && GodotObject.IsInstanceValid(sign.Root)) sign.Root.Visible = false;
+        if (_noticeAt != null && GodotObject.IsInstanceValid(_noticeAt)) _noticeAt.OffsetTop = _noticeAt.OffsetBottom = 0;
     }
 
     private static void RefreshLobby(MatchFlow f)
