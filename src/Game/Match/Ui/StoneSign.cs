@@ -49,9 +49,13 @@ internal abstract class StoneSign
     public void AddTo(NGlobalUi ui)
     {
         ui.AddChild(Root);
-        ui.MoveChild(Root, new Node[] { ui.TopBar, ui.RelicInventory, ui.Overlays, ui.CapstoneContainer, ui.MapScreen }
-            .Min(node => IndexIn(ui, node)));
+        ui.MoveChild(Root, UnderEverything(ui));
     }
+
+    /// <summary>The sign's place among the children of the run's UI: the first that draws it under all of these.</summary>
+    protected static int UnderEverything(NGlobalUi ui) =>
+        new Node[] { ui.TopBar, ui.RelicInventory, ui.Overlays, ui.CapstoneContainer, ui.MapScreen }
+            .Min(node => IndexIn(ui, node));
 
     /// <summary>Where the child of the run's UI that holds <paramref name="node"/> is drawn.</summary>
     protected static int IndexIn(NGlobalUi ui, Node node)

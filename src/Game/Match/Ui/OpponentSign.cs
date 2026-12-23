@@ -34,6 +34,6 @@ internal sealed class OpponentSign : StoneSign
         {
             if (at < IndexIn(ui, ui.MapScreen)) ui.MoveChild(Root, IndexIn(ui, ui.CapstoneContainer) - 1);
         }
-        else if (at > IndexIn(ui, ui.Overlays)) ui.MoveChild(Root, IndexIn(ui, ui.Overlays));
+        else if (at > UnderEverything(ui)) ui.MoveChild(Root, UnderEverything(ui));
     }
 }
