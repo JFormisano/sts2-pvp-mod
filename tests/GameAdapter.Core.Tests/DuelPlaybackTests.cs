@@ -130,27 +130,30 @@ public class DuelPlaybackTests
             me: f => f.Set(Powers.Inferno, 6));
         Assert.Equal(44, Stage(p, Phase.SelfPower).Beats[^1].After[1].Hp); // 44: Inferno already hit at turn start
         Assert.Equal((0, 44), (end[1].Get(Powers.Buffer), end[1].Hp));
+        var hit = Stage(p, Phase.Chain).Beats[0]; // the Inferno answer lands before any card
+        Assert.Empty(hit.Cues);
+        Assert.Contains(hit.Events, e => e.Player == 1 && e.Detail == Powers.Buffer && e.Amount < 0);
         EndsOnTheTruth(p, end);
     }
 
     /// <summary>Any mix of effects must leave the last beat on the result's numbers. Left out, as known gaps: what only the
-    /// end of a turn does (Demise, The Bomb, Regen), and deaths that raise no event (Sacrifice, The Gambit).</summary>
+    /// end of a turn does (Demise, The Bomb, Regen).</summary>
     [Fact]
     public void Random_turns_end_on_the_truth()
     {
-        var skip = new[] { Powers.Demise, Powers.TheBomb, Powers.Regen, Powers.TheGambit };
+        var skip = new[] { Powers.Demise, Powers.TheBomb, Powers.Regen };
         var powers = typeof(Powers).GetFields().Select(f => (string)f.GetRawConstantValue()!).Where(x => !skip.Contains(x)).ToArray();
         int checkedTurns = 0;
         for (int seed = 0; seed < 5000; seed++)
         {
             var r = new Random(seed);
-            Effect Any() => r.Next(7) switch
+            Effect Any() => r.Next(8) switch
             {
                 0 => new Damage(r.Next(1, 12), r.Next(1, 3), r.Next(5) == 0 ? DamageTarget.OpponentOsty : DamageTarget.Opponent),
                 1 => new GainBlock(r.Next(1, 9)),
                 2 => new ApplyPower(r.Next(2) == 0 ? PowerTarget.Self : PowerTarget.Opponent, powers[r.Next(powers.Length)], r.Next(1, 4)),
                 3 => new LoseHp(r.Next(1, 4)), 4 => new Heal(r.Next(1, 9)), 5 => new SummonOsty(r.Next(1, 6)),
-                _ => new HealOsty(r.Next(1, 4)),
+                6 => new HealOsty(r.Next(1, 4)), _ => new KillOsty(),
             };
             Play[] Turn() => Enumerable.Range(0, r.Next(0, 4))
                 .Select(i => new Play("c" + i, Enumerable.Range(0, r.Next(1, 3)).Select(_ => Any()).ToArray())
