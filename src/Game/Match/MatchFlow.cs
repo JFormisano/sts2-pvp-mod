@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Debug;
 using MegaCrit.Sts2.Core.Entities.Multiplayer;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Encounters;
 using MegaCrit.Sts2.Core.Nodes;
@@ -46,7 +47,7 @@ internal sealed class MatchFlow
     public static MatchFlow? Current { get; private set; }
     public static string? Setting => System.Environment.GetEnvironmentVariable("STS2PVP_MATCH");
     /// <summary>A test switch (boss skip or hands-free play) is on. The version sent to the opponent then differs, so such a copy can only play another one.</summary>
-    public static bool IsTestRun => BossSkip.Enabled || MatchAutoplay.Enabled;
+    public static bool IsTestRun => BossSkip.Enabled || MatchAutoplay.Enabled || GameLoadouts.TestSwitchOn;
 
     /// <summary>The match owns the run on screen (not just the lobby).</summary>
     public static bool RunActive => Current is { _runStarted: true };
@@ -93,6 +94,25 @@ internal sealed class MatchFlow
     public static bool Busy => Current != null || _connecting != null;
     /// <summary>The seed of the match being hosted, known before anyone has connected. Null when joining.</summary>
     public static string? HostSeed { get; private set; }
+    /// <summary>The custom duel limits this player hosts with. Kept for a rematch and the next time they host.</summary>
+    public static CustomDuelRules HostRules { get; private set; } = new();
+
+    /// <summary>Host: change a limit in the lobby, before or after the other player has arrived.</summary>
+    public static void ChangeRules(CustomDuelRules rules)
+    {
+        HostRules = rules;
+        // A limit that leaves the host's own loadout over it takes the host's Ready back first.
+        if (Current is { Match.LocalReady: true } f && f.Match.Mode == MatchMode.CustomDuel && LoadoutProblems(rules).Count > 0) f.Unready();
+        Current?.Match.SetRules(rules);
+    }
+
+    /// <summary>Why the picked character's loadout can't be readied with these rules; empty if it can. The same check
+    /// the duel itself makes. The test setting stands in for the builder and is not held back, so a refusal can be tested.</summary>
+    public static IReadOnlyList<string> LoadoutProblems(CustomDuelRules rules) =>
+        GameLoadouts.TestSwitchOn ? Array.Empty<string>()
+            : GameLoadouts.Draft(PortraitRow.Picked.Id.Entry)?.Problems(rules, GameLoadouts.Name) ?? Array.Empty<string>();
+
+    public bool LoadoutFits => Match.Mode != MatchMode.CustomDuel || LoadoutProblems(Match.Rules).Count == 0;
 
     /// <summary>Change character in the lobby, before or after the other player has arrived.</summary>
     public static void Pick(CharacterModel character)
@@ -122,6 +142,7 @@ internal sealed class MatchFlow
         string? seed, bool autoReady, string name, MatchMode mode, RematchStart rematch = RematchStart.None)
     {
         if (Busy) return;
+        if (rematch == RematchStart.None) GameLoadouts.ForgetDrafts(); // a rematch keeps what each player built
         var typed = string.IsNullOrWhiteSpace(seed) ? null : seed;
         HostSeed = host ? SeedHelper.CanonicalizeSeed(typed ?? SeedHelper.GetRandomSeed()) : null;
         FrameHook.Install();
@@ -140,9 +161,10 @@ internal sealed class MatchFlow
                 ModVersion = LinkModVersion,
                 Seed = HostSeed ?? "",
                 Mode = mode,
+                Rules = host ? HostRules.Encode() : null, // may have changed while we waited
                 Rematch = rematch,
             });
-            Current = new MatchFlow(new NetMatchSession(net), host, autoReady, typed);
+            Current = new MatchFlow(new NetMatchSession(net, pools: GameLoadouts.Pool), host, autoReady, typed);
             if (transport is SteamTransport steam) Current.FriendName = SteamInvites.FriendName(steam.Peer);
             Log($"connected as {(host ? "host" : "client")}, playing {character}");
             Current.Match.Start();
@@ -182,7 +204,10 @@ internal sealed class MatchFlow
     internal void Tick(double delta)
     {
         Try("link", Match.Tick);
-        if (_autoReady && !Match.LocalReady && Match.CanReady && (_lobbyFor += delta) > ReadyDelay) Try("ready", Ready);
+        if (LobbyCheck.Enabled) Try("lobby check", () => LobbyCheck.Frame(this, delta, _isHost));
+        if (BuilderCheck.Enabled) Try("builder check", () => BuilderCheck.Frame(this, delta, _isHost));
+        if (RematchCheck.Enabled) Try("rematch check", () => RematchCheck.Frame(this, delta, _isHost));
+        if (_autoReady && !(RematchCheck.Enabled && RematchCheck.HoldReady) && !(LobbyCheck.Enabled && LobbyCheck.HoldReady) && !(BuilderCheck.Enabled && BuilderCheck.HoldReady) && !Match.LocalReady && Match.CanReady && (_lobbyFor += delta) > ReadyDelay) Try("ready", Ready);
         try
         {
             MatchUi.Refresh(this);
@@ -198,7 +223,7 @@ internal sealed class MatchFlow
     internal bool RunLoaded { get; private set; }
     public void Ready()
     {
-        if (Match.LocalReady || !Match.CanReady) return;
+        if (Match.LocalReady || !Match.CanReady || !LoadoutFits) return;
         Log("ready");
         Match.Ready();
     }
@@ -257,14 +282,32 @@ internal sealed class MatchFlow
         RunManager.Instance.Launch();
         NGame.Instance!.RootSceneContainer.SetCurrentScene(NRun.Create(state));
         await RunManager.Instance.SetActInternal(0); // the run needs a map behind it even though nobody sees it
+        // And a floor in its history: rewards write what was taken or skipped into it, and throw with none.
+        state.AppendToMapPointHistory(MapPointType.Ancient, RoomType.Event, null);
     }
 
     /// <summary>A custom duel: the run is only there to bring a character, deck and relics into the one duel.</summary>
     private async Task DuelOnlyAsync(RunState state, Player me)
     {
+        var build = GameLoadouts.FromSetting() ?? GameLoadouts.Draft(me.Character.Id.Entry)?.Loadout;
+        if (build != null) GameLoadouts.Apply(build, Match.Rules, state, me);
+        // The host's starting health goes in first, so that relic bonuses add to it.
+        if (Match.Rules.StartingHealth is { } health)
+        {
+            me.Creature.SetMaxHpInternal(health);
+            me.Creature.SetCurrentHpInternal(health);
+        }
+        int baseHp = me.Creature.MaxHp;
+        bool StillOn() => !_closed && Match.Phase == MatchPhase.InRun;
+        // The limits are for what was chosen. A build over them runs no pick-up effects: both games are about to refuse it.
+        if (build is { Relics.Count: > 0 } && GameLoadouts.Pool(me.Character.Id.Entry) is { } pool
+            && LoadoutCheck.Problems(build, pool, Match.Rules).Count == 0
+            && !await PickUps.ObtainAsync(build.Relics, state, me, StillOn)) return;
+        int bonus = me.Creature.MaxHp - baseHp;
         if (MatchAutoplay.Enabled) await MatchAutoplay.PrepareDuelAsync(state, me);
-        if (_closed || Match.Phase != MatchPhase.InRun) return;
-        var loadout = new DuelLoadout(me.Creature.MaxHp, DuelSetup.StartingOsty(me));
+        if (!StillOn()) return;
+        // After the relics are in: they decide max HP and Osty. Only now, with both ready, does the build leave this game.
+        var loadout = new DuelLoadout(me.Creature.MaxHp, DuelSetup.StartingOsty(me), build, bonus);
         Log($"duel loadout: max HP {loadout.MaxHp} Osty {loadout.OstyHp?.ToString() ?? "none"}, {Describe(me)}");
         Match.BossDefeated(1, 1, loadout, me.Creature.CurrentHp); // act 1's duel is the deciding one in this mode
         await WaitThenDuelAsync();

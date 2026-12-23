@@ -40,6 +40,8 @@ public enum MatchEndReason
     NotStarted,
     /// <summary>The two games disagree. No winner.</summary>
     Desync,
+    /// <summary>A custom duel loadout breaks the host's limits. No winner.</summary>
+    BadLoadout,
     /// <summary>This side's game or mod broke (<see cref="IMatchSession.Abort"/>). No winner; the opponent sees <see cref="ConnectionLost"/>.</summary>
     Error,
 }
@@ -47,7 +49,11 @@ public enum MatchEndReason
 public sealed record MatchResult(MatchVerdict Verdict, MatchEndReason Reason, string? Detail = null);
 
 /// <summary>What a player's run brings into a duel. HP in a duel is always <see cref="MaxHp"/>.</summary>
-public sealed record DuelLoadout(int MaxHp, int? OstyHp = null)
+/// <param name="Build">What a custom duel player built, for both games to check; null is the starter deck. It is what
+/// they chose, not what its relics then added.</param>
+/// <param name="MaxHpBonus">Custom duel: the max HP the relics' pick-up effects added (or took). It goes on top of the
+/// host's starting health; <see cref="MaxHp"/> already includes it.</param>
+public sealed record DuelLoadout(int MaxHp, int? OstyHp = null, CustomLoadout? Build = null, int MaxHpBonus = 0)
 {
     public Fighter ToFighter() => new(MaxHp, OstyHp);
 }
@@ -70,6 +76,10 @@ public interface IMatchSession : IDisposable
     /// <summary>What the host is hosting. On the client, valid after the handshake. A custom duel is played by calling
     /// <see cref="BossDefeated"/> for act 1 as soon as the run is loaded: its duel is the whole match.</summary>
     MatchMode Mode { get; }
+    /// <summary>The host's limits for a custom duel. On the client, valid after the handshake.</summary>
+    CustomDuelRules Rules { get; }
+    /// <summary>Guest: the host changed the rules while we were ready, so we are not any more.</summary>
+    bool ReadyWithdrawn { get; }
     bool CanReady { get; }
     OpponentProgress Opponent { get; }
     /// <summary>The other player's name and character id as their game sent them; null before the handshake.</summary>
@@ -92,6 +102,8 @@ public interface IMatchSession : IDisposable
     void Start();
     /// <summary>Change character in the lobby. Does nothing while ready.</summary>
     void PickCharacter(string character);
+    /// <summary>Host, in the lobby: change the limits. Takes the guest's Ready back.</summary>
+    void SetRules(CustomDuelRules rules);
     void Ready();
     /// <summary>Take Ready back. Does nothing once the other player is ready too.</summary>
     void Unready();

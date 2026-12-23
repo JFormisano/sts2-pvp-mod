@@ -57,7 +57,7 @@ public enum MatchMode
 
 public sealed class SessionOptions
 {
-    public const int ProtocolVersion = 6;
+    public const int ProtocolVersion = 8;
 
     public string PlayerName { get; init; } = "Player";
     /// <summary>Id of the character this player has picked on connecting; <see cref="NetSession.SetCharacter"/> changes it in the lobby. Opaque to NetLink.</summary>
@@ -68,6 +68,8 @@ public sealed class SessionOptions
     public string Seed { get; init; } = "";
     /// <summary>Host only: ignored on the client.</summary>
     public MatchMode Mode { get; init; } = MatchMode.Full;
+    /// <summary>Host only: the host's settings for the match, as <see cref="NetSession.SetRules"/> changes them. Opaque to NetLink.</summary>
+    public string? Rules { get; init; }
     public TimeSpan TurnTime { get; init; } = TimeSpan.FromSeconds(120);
     /// <summary>Extra time past the turn timer before the opponent is reported unresponsive.</summary>
     public TimeSpan TurnGrace { get; init; } = TimeSpan.FromSeconds(15);

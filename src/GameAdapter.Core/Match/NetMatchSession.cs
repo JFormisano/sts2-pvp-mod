@@ -15,6 +15,7 @@ public sealed class NetMatchSession : IMatchSession
 
     private readonly NetSession _net;
     private readonly DuelRules? _rules;
+    private readonly Func<string, LoadoutPool?>? _pools;
     private RunProgress _spot;
     private bool _clearedSpot;   // the boss on _spot is beaten, so a death on that same spot counts as passed
     private bool _dead;
@@ -26,8 +27,10 @@ public sealed class NetMatchSession : IMatchSession
     private bool _opponentCalled;
 
     /// <param name="net">A new session that has not been started. The host's <see cref="SessionOptions.Seed"/> is the match seed.</param>
-    public NetMatchSession(NetSession net, DuelRules? rules = null)
+    /// <param name="pools">What each character (by id) can build from. With it, a custom duel starts only if both loadouts fit <see cref="Rules"/>.</param>
+    public NetMatchSession(NetSession net, DuelRules? rules = null, Func<string, LoadoutPool?>? pools = null)
     {
+        _pools = pools;
         _net = net;
         _rules = rules;
         _net.MatchStarted += OnMatchStarted;
@@ -44,6 +47,16 @@ public sealed class NetMatchSession : IMatchSession
     public MatchPhase Phase { get; private set; } = MatchPhase.NotStarted;
     public string? Seed => _net.Seed;
     public MatchMode Mode => _net.Mode;
+    private (string? Text, CustomDuelRules Rules) _decoded = (null, new());
+    public CustomDuelRules Rules
+    {
+        get
+        {
+            if (_decoded.Text != _net.Rules) _decoded = (_net.Rules, CustomDuelRules.Decode(_net.Rules));
+            return _decoded.Rules;
+        }
+    }
+    public bool ReadyWithdrawn => _net.ReadyWithdrawn;
     /// <summary>The act whose duel decides the match. A custom duel has only the one.</summary>
     private int FinalAct => Mode == MatchMode.CustomDuel ? 1 : 3;
     public bool CanReady => Phase == MatchPhase.Lobby && _net.HandshakeComplete;
@@ -83,6 +96,11 @@ public sealed class NetMatchSession : IMatchSession
     public void PickCharacter(string character)
     {
         if (Phase is MatchPhase.NotStarted or MatchPhase.Lobby) _net.SetCharacter(character);
+    }
+
+    public void SetRules(CustomDuelRules rules)
+    {
+        if (Phase is MatchPhase.NotStarted or MatchPhase.Lobby) _net.SetRules(rules.Encode());
     }
 
     public void Ready()
@@ -258,12 +276,31 @@ public sealed class NetMatchSession : IMatchSession
         if (theirs == null || theirs.MaxHp <= 0) { Abandon(MatchEndReason.Desync, "opponent sent no usable duel loadout"); return; }
 
         var mine = _loadout!;
+        if (Mode == MatchMode.CustomDuel && _pools != null
+            && (Refusal("Your", LocalCharacter, mine.Build) ?? Refusal("Your opponent's", OpponentCharacter, theirs.Build)) is { } refusal)
+        {
+            Abandon(MatchEndReason.BadLoadout, refusal);
+            return;
+        }
+        // The host's starting health replaces each character's own, the same way on both sides. Relic bonuses go on top.
+        if (Mode == MatchMode.CustomDuel && Rules.StartingHealth is { } health)
+            (mine, theirs) = (WithHealth(mine, health), WithHealth(theirs, health));
         var (host, client) = _net.IsHost ? (mine, theirs) : (theirs, mine);
         bool final = act == FinalAct;
         Duel = new NetDuelSession(_net, act, host.ToFighter(), client.ToFighter(), _rules, tiebreakOnDraw: final);
         if (final) Duel.DuelEnded += OnFinalDuelResolved;
         SetPhase(MatchPhase.DuelStarting);
         DuelReady?.Invoke(new DuelSetupInfo(act, final, mine, theirs));
+    }
+
+    private static DuelLoadout WithHealth(DuelLoadout l, int health) =>
+        l with { MaxHp = (int)Math.Clamp((long)health + l.MaxHpBonus, 1, 9999) };
+
+    private string? Refusal(string whose, string? character, CustomLoadout? build)
+    {
+        if (_pools!(character ?? "") is not { } pool) return $"{whose} character has no cards to check against: {character}";
+        var problems = LoadoutCheck.Problems(build, pool, Rules);
+        return problems.Count == 0 ? null : $"{whose} loadout doesn't fit the rules. {string.Join(" ", problems)}";
     }
 
     private void OnDuelResult(int act, string result)
