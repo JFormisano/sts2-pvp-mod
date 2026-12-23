@@ -108,5 +108,5 @@ New features are tested with the CLI in `tools/Verify` (see `.claude/skills/veri
 
 | Script | Step reached |
 |---|---|
-| `run-custom-duel.ps1`, scenario `winloss` | 1: `checks/custom-duel-winloss.steps` |
+| `run-custom-duel.ps1`, scenario `winloss` | 3: `checks/custom-duel-winloss.steps`. Same duels, verdicts, Rematch and matching turns on one build (2026-12-23). One clean run so far |
 | every other scenario and script | not started |
