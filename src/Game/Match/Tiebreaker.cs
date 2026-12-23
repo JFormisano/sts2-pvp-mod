@@ -43,6 +43,8 @@ internal static class Tiebreaker
         var (hand, draw) = TiebreakerHand.Deal(cards, MatchFlow.Current?.Match.Mode, n => shuffle.NextInt(n));
         await CardPileCmd.Add(hand, PileType.Hand);
         if (draw.Count > 0) await CardPileCmd.Add(draw, PileType.Draw); // the cards that draw still have something to draw
+        // The pile's counter only moves as each card lands, and new cards fly nowhere: without this it reads 0.
+        foreach (var _ in draw) pcs.DrawPile.InvokeCardAddFinished();
         pcs.ResetEnergy();
         DuelBridge.Log($"tiebreaker: {pcs.Hand.Cards.Count} of {cards.Count} deck cards in hand, {pcs.DrawPile.Cards.Count} in the draw pile, energy {pcs.Energy}");
         var dealt = draw.Count == 0 ? "your whole deck in hand" : $"{hand.Count} random cards from your deck in hand";
