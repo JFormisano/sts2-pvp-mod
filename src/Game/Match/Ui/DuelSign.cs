@@ -1,5 +1,4 @@
 using Godot;
-using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using Sts2Pvp.GameAdapter;
 
 namespace Sts2Pvp.Game;
@@ -26,9 +25,6 @@ internal sealed class DuelSign : StoneSign
         GameUi.Place(Root, _line, 172, 67, 356, 31);
         GameUi.Place(Root, _clock, 60, 8, 94, 94);
     }
-
-    /// <summary>The map, the deck and the pause menu cover the fight: the sign is not left showing through them.</summary>
-    public static bool Covered => NMapScreen.Instance?.IsOpen == true || UnderCapstone;
 
     public void Show(DuelSignText now)
     {

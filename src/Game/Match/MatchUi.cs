@@ -296,9 +296,8 @@ internal static class MatchUi
     private static void ShowSigns(IMatchSession match, NetDuelSession? duel, bool shown)
     {
         var ui = NRun.Instance?.GlobalUi;
-        _duelSign = Hang(_duelSign, ui, shown && duel != null, DuelSign.Covered);
-        _opponentSign = Hang(_opponentSign, ui, shown && duel == null, StoneSign.UnderCapstone);
-        if (_opponentSign?.Root.Visible == true && ui != null) _opponentSign.FollowMap(ui);
+        _duelSign = Hang(_duelSign, ui, shown && duel != null);
+        _opponentSign = Hang(_opponentSign, ui, shown && duel == null);
         StoneSign? up = _duelSign?.Root.Visible == true ? _duelSign : _opponentSign?.Root.Visible == true ? _opponentSign : null;
         _noticeAt!.OffsetTop = _noticeAt.OffsetBottom = up != null ? up.Root.OffsetBottom - 98 : 0; // clear of the sign
         if (shown && duel != null) _duelSign?.Show(DuelSignText.For(duel, duel.IsTiebreaker, duel.Rules, duel.TurnTime));
@@ -306,7 +305,7 @@ internal static class MatchUi
     }
 
     /// <summary>Makes the sign the first time it is wanted in a run, and shows or hides it.</summary>
-    private static T? Hang<T>(T? sign, NGlobalUi? ui, bool wanted, bool covered) where T : StoneSign, new()
+    private static T? Hang<T>(T? sign, NGlobalUi? ui, bool wanted) where T : StoneSign, new()
     {
         if (sign != null && !GodotObject.IsInstanceValid(sign.Root)) sign = null; // the run it hung in is gone
         if (sign == null && wanted && ui != null)
@@ -315,7 +314,7 @@ internal static class MatchUi
             sign.AddTo(ui); // the mod's own popups and notices are on a layer above the whole game
         }
         if (sign == null) return null;
-        sign.Root.Visible = wanted && !covered;
+        sign.Root.Visible = wanted && !StoneSign.Covered;
         if (sign.Root.Visible && ui != null) sign.Follow(ui);
         return sign;
     }

@@ -47,5 +47,5 @@ the relics, at most to y 240, which fits two rows. With a third row the relics a
 
 Outside duels the same stone hangs in the same place with one line in the title lettering, 40 px: `Opponent: Act 3 Floor 15`
 (also `Opponent: starting`, and `(died)` or `(beat the boss)` at the end). It is 72 high and as wide as its text plus 40 px
-each side. It has no clock. Unlike the duel sign it stays up on the map; the deck, the pause menu and the game's card
+each side. It has no clock. Like the duel sign it is hidden on the map, the deck and the pause menu, and the game's card
 screens are drawn over it. Only one of the two signs ever shows.
