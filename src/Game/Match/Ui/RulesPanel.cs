@@ -18,9 +18,12 @@ internal sealed class RulesPanel
     public Control Root { get; } = GameUi.Full();
     private readonly List<(RuleId Id, Label Value, Button? Minus, Button? Plus)> _rows = new();
     private CustomDuelRules _rules = new();
+    private readonly Action _changed;
 
-    public RulesPanel(Control parent, bool host)
+    /// <param name="changed">The host pressed minus or plus. While nobody has joined, nothing else redraws the lobby.</param>
+    public RulesPanel(Control parent, bool host, Action changed)
     {
+        _changed = changed;
         parent.AddChild(Root);
         GameUi.OnScreen(Root, GameUi.Stone(), Left, Top, 590, 600);
         GameUi.OnScreen(Root, GameUi.Text("Duel rules", GameUi.TitleSize, bold: true, color: GameUi.Gold), Left, 140, 590, 46);
@@ -44,7 +47,7 @@ internal sealed class RulesPanel
         var button = GameUi.TealButton(sign, () =>
         {
             MatchFlow.ChangeRules(_rules.Step(id, direction));
-            Show(MatchFlow.HostRules); // while nobody has joined, nothing else redraws the lobby
+            _changed();
         });
         button.AddThemeFontSizeOverride("font_size", GameUi.BodySize);
         return GameUi.OnScreen(Root, button, x, y, 44, 44);

@@ -71,6 +71,13 @@ internal sealed class PortraitRow : ICharacterSelectButtonDelegate
         if (unlocked) FocusForController();
     }
 
+    /// <summary>Up from a portrait goes to <paramref name="above"/>, and down from it comes back to your pick.</summary>
+    public void LinkAbove(Control above)
+    {
+        foreach (var (button, _) in _buttons) button.FocusNeighborTop = button.GetPathTo(above);
+        above.FocusNeighborBottom = above.GetPathTo(Mine);
+    }
+
     public void FocusForController()
     {
         if (GameUi.UsingController && !_locked) Callable.From(Mine.GrabFocus).CallDeferred();

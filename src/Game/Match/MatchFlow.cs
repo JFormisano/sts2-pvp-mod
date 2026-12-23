@@ -101,8 +101,18 @@ internal sealed class MatchFlow
     public static void ChangeRules(CustomDuelRules rules)
     {
         HostRules = rules;
+        // A limit that leaves the host's own loadout over it takes the host's Ready back first.
+        if (Current is { Match.LocalReady: true } f && f.Match.Mode == MatchMode.CustomDuel && LoadoutProblems(rules).Count > 0) f.Unready();
         Current?.Match.SetRules(rules);
     }
+
+    /// <summary>Why the picked character's loadout can't be readied with these rules; empty if it can. The same check
+    /// the duel itself makes. The test setting stands in for the builder and is not held back, so a refusal can be tested.</summary>
+    public static IReadOnlyList<string> LoadoutProblems(CustomDuelRules rules) =>
+        GameLoadouts.TestSwitchOn ? Array.Empty<string>()
+            : GameLoadouts.Draft(PortraitRow.Picked.Id.Entry)?.Problems(rules, GameLoadouts.CardName) ?? Array.Empty<string>();
+
+    public bool LoadoutFits => Match.Mode != MatchMode.CustomDuel || LoadoutProblems(Match.Rules).Count == 0;
 
     /// <summary>Change character in the lobby, before or after the other player has arrived.</summary>
     public static void Pick(CharacterModel character)
@@ -194,7 +204,8 @@ internal sealed class MatchFlow
     {
         Try("link", Match.Tick);
         if (LobbyCheck.Enabled) Try("lobby check", () => LobbyCheck.Frame(this, delta, _isHost));
-        if (_autoReady && !(LobbyCheck.Enabled && LobbyCheck.HoldReady) && !Match.LocalReady && Match.CanReady && (_lobbyFor += delta) > ReadyDelay) Try("ready", Ready);
+        if (BuilderCheck.Enabled) Try("builder check", () => BuilderCheck.Frame(this, delta, _isHost));
+        if (_autoReady && !(LobbyCheck.Enabled && LobbyCheck.HoldReady) && !(BuilderCheck.Enabled && BuilderCheck.HoldReady) && !Match.LocalReady && Match.CanReady && (_lobbyFor += delta) > ReadyDelay) Try("ready", Ready);
         try
         {
             MatchUi.Refresh(this);
@@ -210,7 +221,7 @@ internal sealed class MatchFlow
     internal bool RunLoaded { get; private set; }
     public void Ready()
     {
-        if (Match.LocalReady || !Match.CanReady) return;
+        if (Match.LocalReady || !Match.CanReady || !LoadoutFits) return;
         Log("ready");
         Match.Ready();
     }
@@ -276,7 +287,7 @@ internal sealed class MatchFlow
     /// <summary>A custom duel: the run is only there to bring a character, deck and relics into the one duel.</summary>
     private async Task DuelOnlyAsync(RunState state, Player me)
     {
-        var build = GameLoadouts.FromSetting();
+        var build = GameLoadouts.FromSetting() ?? GameLoadouts.Draft(me.Character.Id.Entry)?.Loadout;
         if (build != null) GameLoadouts.Apply(build, Match.Rules, state, me);
         // The host's starting health goes in first, so that relic bonuses add to it.
         if (Match.Rules.StartingHealth is { } health)

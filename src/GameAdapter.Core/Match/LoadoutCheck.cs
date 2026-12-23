@@ -14,13 +14,19 @@ public sealed record LoadoutPool(
     IReadOnlySet<string> Basics,
     IReadOnlySet<string> StartingRelics,
     IReadOnlySet<string> Relics,
-    IReadOnlySet<string> Potions);
+    IReadOnlySet<string> Potions)
+{
+    /// <summary>How many copies of a card a deck may hold.</summary>
+    public int CopyLimit(string id, CustomDuelRules rules) => Basics.Contains(id) ? StarterDeck.Count(s => s == id) : rules.MaxCopies;
+}
 
 public static class LoadoutCheck
 {
     /// <summary>Why this loadout can't be taken into a duel; empty if it can. A null loadout is the starter deck.</summary>
-    public static IReadOnlyList<string> Problems(CustomLoadout? build, LoadoutPool pool, CustomDuelRules rules)
+    /// <param name="name">What to call a card, relic or potion in the text; its id if not given.</param>
+    public static IReadOnlyList<string> Problems(CustomLoadout? build, LoadoutPool pool, CustomDuelRules rules, Func<string, string>? name = null)
     {
+        name ??= id => id;
         build ??= new CustomLoadout(pool.StarterDeck.Select(id => new LoadoutCard(id)).ToList(), Array.Empty<string>(), Array.Empty<string>());
         // It comes off the network, so nothing in it is taken on trust.
         if (build.Cards == null || build.Relics == null || build.Potions == null
@@ -35,13 +41,13 @@ public static class LoadoutCheck
         foreach (var copies in build.Cards.GroupBy(c => c.Id))
         {
             var id = copies.Key;
-            if (!pool.Cards.TryGetValue(id, out var upgradable)) { problems.Add($"{id} isn't a card your character can use."); continue; }
-            if (!upgradable && copies.Any(c => c.Upgraded)) problems.Add($"{id} can't be upgraded.");
+            if (!pool.Cards.TryGetValue(id, out var upgradable)) { problems.Add($"{name(id)} isn't a card your character can use."); continue; }
+            if (!upgradable && copies.Any(c => c.Upgraded)) problems.Add($"{name(id)} can't be upgraded.");
             bool basic = pool.Basics.Contains(id);
-            int limit = basic ? pool.StarterDeck.Count(s => s == id) : rules.MaxCopies;
+            int limit = pool.CopyLimit(id, rules);
             int over = copies.Count() - limit;
             if (over > 0)
-                problems.Add($"Remove {Count(over, "copy", "copies")} of {id}. {(basic ? "You start with" : "The host's limit is")} {limit}.");
+                problems.Add($"Remove {Count(over, "copy", "copies")} of {name(id)}. {(basic ? "You start with" : "The host's limit is")} {limit}.");
         }
 
         int upgrades = build.Cards.Count(c => c.Upgraded);
@@ -49,14 +55,14 @@ public static class LoadoutCheck
 
         foreach (var relics in build.Relics.GroupBy(r => r))
         {
-            if (!pool.Relics.Contains(relics.Key)) problems.Add($"{relics.Key} isn't a relic.");
-            else if (pool.StartingRelics.Contains(relics.Key)) problems.Add($"You already start with {relics.Key}.");
-            else if (relics.Count() > 1) problems.Add($"{relics.Key} is in your relics twice.");
+            if (!pool.Relics.Contains(relics.Key)) problems.Add($"{name(relics.Key)} isn't a relic.");
+            else if (pool.StartingRelics.Contains(relics.Key)) problems.Add($"You already start with {name(relics.Key)}.");
+            else if (relics.Count() > 1) problems.Add($"{name(relics.Key)} is in your relics twice.");
         }
         // Repeats are reported above, not counted again here.
         TooMany(problems, "Remove", build.Relics.Distinct().Count(), rules.MaxRelics, "relic", "relics");
 
-        foreach (var id in build.Potions.Distinct().Where(id => !pool.Potions.Contains(id))) problems.Add($"{id} isn't a potion.");
+        foreach (var id in build.Potions.Distinct().Where(id => !pool.Potions.Contains(id))) problems.Add($"{name(id)} isn't a potion.");
         TooMany(problems, "Remove", build.Potions.Count, rules.MaxPotions, "potion", "potions");
         return problems;
     }

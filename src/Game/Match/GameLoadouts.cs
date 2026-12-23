@@ -17,6 +17,37 @@ internal static class GameLoadouts
     public static bool TestSwitchOn => !string.IsNullOrWhiteSpace(Setting);
     public static CustomLoadout? FromSetting() => TestSwitchOn ? TestLoadout.Parse(Setting!) : null;
 
+    private static readonly Dictionary<string, LoadoutDraft> Drafts = new();
+    private static Dictionary<string, CardModel>? _byId;
+
+    /// <summary>The deck being built for this character in this lobby; the starter deck until it is changed. Each
+    /// character keeps its own, so looking at another one loses nothing. Null for an id the game does not know.</summary>
+    public static LoadoutDraft? Draft(string characterId)
+    {
+        if (!Drafts.TryGetValue(characterId, out var draft) && Pool(characterId) is { } pool)
+            Drafts[characterId] = draft = new LoadoutDraft(pool);
+        return draft;
+    }
+
+    /// <summary>A new lobby starts over.</summary>
+    public static void ForgetDrafts() => Drafts.Clear();
+
+    public static CardModel? Card(string id)
+    {
+        _byId ??= ModelDb.AllCards.DistinctBy(c => c.Id.Entry).ToDictionary(c => c.Id.Entry);
+        return _byId.GetValueOrDefault(id);
+    }
+
+    public static string CardName(string id) => Card(id)?.Title ?? id;
+
+    /// <summary>What the builder lists for a character: its own cards, then colorless, each by rarity and name.</summary>
+    public static IReadOnlyList<CardModel> Cards(CharacterModel character, LoadoutPool pool)
+    {
+        var own = character.CardPool.AllCards.Select(c => c.Id).ToHashSet();
+        return pool.Cards.Keys.Select(Card).OfType<CardModel>()
+            .OrderBy(c => own.Contains(c.Id) ? 0 : 1).ThenBy(c => c.Rarity).ThenBy(c => c.Title, StringComparer.CurrentCulture).ToList();
+    }
+
     public static LoadoutPool? Pool(string characterId)
     {
         var character = ModelDb.AllCharacters.FirstOrDefault(c => c.Id.Entry == characterId);
