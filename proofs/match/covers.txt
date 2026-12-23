@@ -1,5 +1,5 @@
 # Code this model describes, with the version it was last compared with (proofs/run.sh accept match).
-3c930630fb6b3d83d560f39b689f6f3f9334c830 src/GameAdapter.Core/Match/NetMatchSession.cs
+6fa1fe9a14e67befce432e2ff09f6029e90ecbaf src/GameAdapter.Core/Match/NetMatchSession.cs
 5411bbe1b97f927994b2cbd41648e31b124f6438 src/NetLink/NetSession.cs
 e6af83f915dcafe2602b0fea61d5df6ea00e1f52 src/GameAdapter.Core/NetDuelSession.cs
 afa027592e5b3b3701bc706c006d0e9ee6409678 src/DuelCore/Preview.cs
