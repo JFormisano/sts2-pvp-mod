@@ -23,6 +23,7 @@ Exit code 0 means everything is as expected. There is no CI, so run it by hand.
 proofs/
   common/Link.tla        the connection between the two games; every model uses it
   link/                  checks Link itself, and is the example to copy
+  lobby/                 the lobby and Rematch
   <folder>/
     <Model>.tla          the model
     <Model>.cfg          sizes, rules to check. Must pass
