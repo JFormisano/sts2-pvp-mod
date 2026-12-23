@@ -175,10 +175,9 @@ internal static class HeldDrawPatch
         AccessTools.Method(typeof(NHealthBar), nameof(NHealthBar.UpdateWidthRelativeToReferenceValue)),
         AccessTools.Method(typeof(NPower), "OnHovered"),
         AccessTools.Method(typeof(NPower), "ShowPowerHoverTips"),
-        AccessTools.Method(typeof(NCreatureStateDisplay), "OnHovered"),
-        // Hovering the creature lists its powers' texts too.
-        AccessTools.Method(typeof(NCreature), "OnFocus"),
-        AccessTools.Method(typeof(NCreature), "ShowCreatureHoverTips"),
+        // Hovering the creature lists its powers' texts. Patch only the list: the hover itself also gives the targeted card its
+        // preview, which has to read the real numbers.
+        AccessTools.PropertyGetter(typeof(Creature), nameof(Creature.HoverTips)),
     };
 
     static void Prefix() => HeldDisplay.Begin();
