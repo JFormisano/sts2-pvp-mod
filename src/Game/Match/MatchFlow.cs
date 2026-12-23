@@ -275,10 +275,23 @@ internal sealed class MatchFlow
     {
         var build = GameLoadouts.FromSetting();
         if (build != null) GameLoadouts.Apply(build, Match.Rules, state, me);
+        // The host's starting health goes in first, so that relic bonuses add to it.
+        if (Match.Rules.StartingHealth is { } health)
+        {
+            me.Creature.SetMaxHpInternal(health);
+            me.Creature.SetCurrentHpInternal(health);
+        }
+        int baseHp = me.Creature.MaxHp;
+        bool StillOn() => !_closed && Match.Phase == MatchPhase.InRun;
+        // The limits are for what was chosen. A build over them runs no pick-up effects: both games are about to refuse it.
+        if (build is { Relics.Count: > 0 } && GameLoadouts.Pool(me.Character.Id.Entry) is { } pool
+            && LoadoutCheck.Problems(build, pool, Match.Rules).Count == 0
+            && !await PickUps.ObtainAsync(build.Relics, state, me, StillOn)) return;
+        int bonus = me.Creature.MaxHp - baseHp;
         if (MatchAutoplay.Enabled) await MatchAutoplay.PrepareDuelAsync(state, me);
-        if (_closed || Match.Phase != MatchPhase.InRun) return;
-        // After the relics are in: they decide Osty. Only now, with both ready, does the build leave this game.
-        var loadout = new DuelLoadout(me.Creature.MaxHp, DuelSetup.StartingOsty(me), build);
+        if (!StillOn()) return;
+        // After the relics are in: they decide max HP and Osty. Only now, with both ready, does the build leave this game.
+        var loadout = new DuelLoadout(me.Creature.MaxHp, DuelSetup.StartingOsty(me), build, bonus);
         Log($"duel loadout: max HP {loadout.MaxHp} Osty {loadout.OstyHp?.ToString() ?? "none"}, {Describe(me)}");
         Match.BossDefeated(1, 1, loadout, me.Creature.CurrentHp); // act 1's duel is the deciding one in this mode
         await WaitThenDuelAsync();

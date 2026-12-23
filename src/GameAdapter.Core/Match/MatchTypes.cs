@@ -49,8 +49,11 @@ public enum MatchEndReason
 public sealed record MatchResult(MatchVerdict Verdict, MatchEndReason Reason, string? Detail = null);
 
 /// <summary>What a player's run brings into a duel. HP in a duel is always <see cref="MaxHp"/>.</summary>
-/// <param name="Build">What a custom duel player built, for both games to check; null is the starter deck.</param>
-public sealed record DuelLoadout(int MaxHp, int? OstyHp = null, CustomLoadout? Build = null)
+/// <param name="Build">What a custom duel player built, for both games to check; null is the starter deck. It is what
+/// they chose, not what its relics then added.</param>
+/// <param name="MaxHpBonus">Custom duel: the max HP the relics' pick-up effects added (or took). It goes on top of the
+/// host's starting health; <see cref="MaxHp"/> already includes it.</param>
+public sealed record DuelLoadout(int MaxHp, int? OstyHp = null, CustomLoadout? Build = null, int MaxHpBonus = 0)
 {
     public Fighter ToFighter() => new(MaxHp, OstyHp);
 }

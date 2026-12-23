@@ -282,9 +282,9 @@ public sealed class NetMatchSession : IMatchSession
             Abandon(MatchEndReason.BadLoadout, refusal);
             return;
         }
-        // The host's starting health replaces each character's own, the same way on both sides.
+        // The host's starting health replaces each character's own, the same way on both sides. Relic bonuses go on top.
         if (Mode == MatchMode.CustomDuel && Rules.StartingHealth is { } health)
-            (mine, theirs) = (mine with { MaxHp = health }, theirs with { MaxHp = health });
+            (mine, theirs) = (WithHealth(mine, health), WithHealth(theirs, health));
         var (host, client) = _net.IsHost ? (mine, theirs) : (theirs, mine);
         bool final = act == FinalAct;
         Duel = new NetDuelSession(_net, act, host.ToFighter(), client.ToFighter(), _rules, tiebreakOnDraw: final);
@@ -292,6 +292,9 @@ public sealed class NetMatchSession : IMatchSession
         SetPhase(MatchPhase.DuelStarting);
         DuelReady?.Invoke(new DuelSetupInfo(act, final, mine, theirs));
     }
+
+    private static DuelLoadout WithHealth(DuelLoadout l, int health) =>
+        l with { MaxHp = (int)Math.Clamp((long)health + l.MaxHpBonus, 1, 9999) };
 
     private string? Refusal(string whose, string? character, CustomLoadout? build)
     {

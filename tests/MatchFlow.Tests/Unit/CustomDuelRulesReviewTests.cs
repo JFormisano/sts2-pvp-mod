@@ -108,13 +108,13 @@ public class CustomDuelRulesReviewTests
 
     [Theory]
     [InlineData(50)]  // below both characters
-    [InlineData(75)]  // between them, after the relics' max HP
+    [InlineData(75)]  // between them
     [InlineData(300)] // above both
-    public void Starting_health_replaces_max_hp_from_relics_too_and_leaves_Osty(int health)
+    public void Starting_health_replaces_max_hp_and_leaves_Osty(int health)
     {
         Connect(new CustomDuelRules(StartingHealth: health));
         _host.Ready(); _guest.Ready(); Deliver();
-        _host.BossDefeated(1, 1, new DuelLoadout(94), 94);    // 80 plus a max HP relic
+        _host.BossDefeated(1, 1, new DuelLoadout(94), 94);
         _guest.BossDefeated(1, 1, new DuelLoadout(66, 10), 66); // with an Osty
         Deliver();
         _host.StartDuel(); _guest.StartDuel(); Deliver(); // the two states' hashes are compared here
