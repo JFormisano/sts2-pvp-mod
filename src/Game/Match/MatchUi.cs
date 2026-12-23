@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using Sts2Pvp.GameAdapter;
+using Sts2Pvp.NetLink;
 
 namespace Sts2Pvp.Game;
 
@@ -60,7 +61,7 @@ internal static class MatchUi
         SteamInvites.OnMainMenu();
     }
 
-    /// <summary>TEST: STS2PVP_MATCH=host or join:&lt;ip&gt;, with optional STS2PVP_CHARACTER and STS2PVP_SEED. Readies up by itself.</summary>
+    /// <summary>TEST: STS2PVP_MATCH=host or join:&lt;ip&gt;, with optional STS2PVP_CHARACTER, STS2PVP_SEED and (host) STS2PVP_MODE=duel. Readies up by itself.</summary>
     public static void StartFromEnvironment()
     {
         var setting = MatchFlow.Setting!;
@@ -85,33 +86,43 @@ internal static class MatchUi
         MenuScreens.Show(MenuScreens.Page.Pvp);
         await Task.Delay(1000);
         MatchAutoplay.Shot("pvp");
-        MenuScreens.Show(address == null ? MenuScreens.Page.Host : MenuScreens.Page.Join);
+        var mode = System.Environment.GetEnvironmentVariable("STS2PVP_MODE") == "duel" ? MatchMode.CustomDuel : MatchMode.Full;
+        if (address == null)
+        {
+            MenuScreens.Show(MenuScreens.Page.HostMode);
+            await Task.Delay(1000);
+            MatchAutoplay.Shot("mode");
+            MenuScreens.ShowHost(mode);
+        }
+        else MenuScreens.Show(MenuScreens.Page.Join);
         await Task.Delay(1000);
         MatchAutoplay.Shot("setup");
-        Connect(address, seed, autoReady);
+        Connect(address, seed, autoReady, mode);
         await Task.Delay(1500);
         MatchAutoplay.Shot("lobby");
     }
 
-    /// <summary>Over IP: null to host, else the host's address.</summary>
-    public static void Connect(string? address, string? seed, bool autoReady)
+    /// <summary>Over IP: null to host, else the host's address. The mode is the host's to choose.</summary>
+    public static void Connect(string? address, string? seed, bool autoReady, MatchMode mode = MatchMode.Full)
     {
         if (MatchFlow.Busy) return;
-        _attempt = new(address == null, address, null, () => Connect(address, seed, autoReady));
+        _attempt = new(address == null, address, null, () => Connect(address, seed, autoReady, mode));
         if (address == null) ShowLobby(new("Waiting for an opponent", "Your IP: " + string.Join("\nor ", MatchFlow.LocalAddresses()), "Copy IP",
             () => DisplayServer.ClipboardSet(MatchFlow.LocalAddresses().FirstOrDefault() ?? "")), "Waiting for your opponent to join.");
         else ShowJoining(address);
-        _ = MatchFlow.ConnectAsync(address, seed, autoReady);
+        _ = MatchFlow.ConnectAsync(address, seed, autoReady, mode);
         _lobby?.ShowSeed(MatchFlow.HostSeed);
+        _lobby?.ShowMode(mode);
     }
 
-    public static void HostSteam(string? seed)
+    public static void HostSteam(string? seed, MatchMode mode)
     {
         if (MatchFlow.Busy) return;
-        _attempt = new(true, null, null, () => HostSteam(seed));
+        _attempt = new(true, null, null, () => HostSteam(seed, mode));
         ShowLobby(new("Waiting for a friend", "Invite sent", "Invite", SteamInvites.OpenInviteWindow), "Waiting for your friend to accept.");
-        _ = MatchFlow.ConnectSteamAsync(null, seed);
+        _ = MatchFlow.ConnectSteamAsync(null, seed, mode);
         _lobby?.ShowSeed(MatchFlow.HostSeed);
+        _lobby?.ShowMode(mode);
     }
 
     /// <summary>Over Steam, to a friend we picked from the list or whose invite we accepted.</summary>
@@ -166,8 +177,11 @@ internal static class MatchUi
     }
 
     /// <summary>Back in the lobby after a match, over the same link. The lobby fills in once the opponent is there too.</summary>
-    public static void ShowRematchLobby(string? friend) =>
+    public static void ShowRematchLobby(string? friend, MatchMode? mode)
+    {
         ShowLobby(new(friend ?? "Opponent", "Not back yet"), $"Waiting for {friend ?? "your opponent"} to rematch.");
+        if (mode is { } m) _lobby!.ShowMode(m); // a guest hears it again once the host is back
+    }
 
     public static void ShowLobbySeed(string? seed) => _lobby?.ShowSeed(seed);
 
@@ -221,15 +235,19 @@ internal static class MatchUi
 
     // ---------------------------------------------------------------- during the match
 
-    public static void ShowWaiting(MatchFlow f) => ShowInRun(f, "Act boss beaten", "Your duel starts as soon as your opponent beats theirs.");
+    public static void ShowWaiting(MatchFlow f)
+    {
+        if (f.Match.Mode == MatchMode.CustomDuel) ShowInRun(f, "Custom Duel", "Your duel starts as soon as your opponent is in.", progress: false);
+        else ShowInRun(f, "Act boss beaten", "Your duel starts as soon as your opponent beats theirs.");
+    }
 
     public static void ShowSpectating(MatchFlow f) => ShowInRun(f, "You died", "Your opponent is still climbing. They win if they get further than you did.");
 
-    private static void ShowInRun(MatchFlow f, string title, string text)
+    private static void ShowInRun(MatchFlow f, string title, string text, bool progress = true)
     {
         CloseModal();
         bool armed = false;
-        string Body() => text + "\n\n" + (armed ? "Press Forfeit again to give up the match." : Opponent(f.Match));
+        string Body() => text + (armed ? "\n\nPress Forfeit again to give up the match." : progress ? "\n\n" + Opponent(f.Match) : "");
         // No key presses it: two taps of Esc must not lose the match.
         _popup = new Popup(Layer(), title, Body(), red: new("Forfeit", () => { if (armed) f.Match.Forfeit(); else armed = true; }, Hotkey: false));
         _popup.LetControllerFocus(_popup.Red!);
@@ -257,6 +275,7 @@ internal static class MatchUi
         bool won = r.Verdict == MatchVerdict.Win, draw = r.Verdict == MatchVerdict.Draw;
         var why = r.Reason switch
         {
+            MatchEndReason.FinalDuel when f.Match.Mode == MatchMode.CustomDuel => draw ? "Neither of you won the duel." : won ? "You won the duel." : "Your opponent won the duel.",
             MatchEndReason.FinalDuel => won ? "You won the final duel." : "Your opponent won the final duel.",
             MatchEndReason.Tiebreaker => draw ? "Even the tiebreaker was a tie." : won ? "You won the tiebreaker." : "Your opponent won the tiebreaker.",
             MatchEndReason.RunDeath => draw ? "You both died on the same floor." : won ? "You got further than your opponent." : "Your opponent got further than you.",
@@ -315,7 +334,7 @@ internal static class MatchUi
         var ui = NRun.Instance?.GlobalUi;
         _duelSign = Hang(_duelSign, ui, shown && duel != null);
         // Not over the duel's last turn, which is still on screen when the match has already moved on.
-        _opponentSign = Hang(_opponentSign, ui, shown && duel == null && !MatchFlow.InDuel);
+        _opponentSign = Hang(_opponentSign, ui, shown && duel == null && !MatchFlow.InDuel && match.Mode == MatchMode.Full); // a custom duel has no climb to report
         if (_opponentSign?.Root.Visible == true && _opponentSign.InTheWay) _opponentSign.Root.Visible = false;
         StoneSign? up = _duelSign?.Root.Visible == true ? _duelSign : _opponentSign?.Root.Visible == true ? _opponentSign : null;
         _noticeAt!.OffsetTop = _noticeAt.OffsetBottom = up != null ? up.Root.OffsetBottom - 98 : 0; // clear of the sign
@@ -361,6 +380,7 @@ internal static class MatchUi
             : _attempt.Host ? $"{name} joined. Pick a character, then confirm."
             : $"Connected to {other}. Pick a character, then confirm.";
         _lobby!.Show(status, f.FriendName ?? "Opponent", PortraitRow.ById(f.Match.OpponentCharacter), ready, f.Match.OpponentReady, f.Match.Seed);
+        _lobby.ShowMode(f.Match.Mode);
     }
 
     private static string Opponent(IMatchSession m) => OpponentText.For(m.Opponent);

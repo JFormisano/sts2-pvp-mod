@@ -8,6 +8,7 @@ param(
   [ValidateSet('win','lose','draw','die')][string]$HostMode = 'win',
   [ValidateSet('win','lose','draw','die')][string]$ClientMode = 'lose',
   [string]$Seed = '',
+  [switch]$CustomDuel,    # STS2PVP_MODE=duel: the host hosts a Custom Duel (one duel, no climb)
   [string]$HostCharacter = '',   # IRONCLAD (default), SILENT, DEFECT, NECROBINDER or REGENT
   [string]$ClientCharacter = '',
   [int]$TimeoutMinutes = 40,
@@ -17,6 +18,8 @@ param(
   [string]$ClientRelic = '',
   [string]$HostDuelCards = '',    # STS2PVP_DUELCARDS: card id played first on turn 1 of the 1st|2nd|3rd duel, e.g. FEED|THE_HUNT|HAND_OF_GREED
   [string]$ClientDuelCards = '',
+  [string]$HostDuelMaxHp = '',   # STS2PVP_DUELMAXHP: max HP taken into the duel of act 1|2|3 only, e.g. ||1
+  [string]$ClientDuelMaxHp = '',
   [int]$HostRunHp = 0,            # STS2PVP_RUNHP: the copy stays hurt (this much HP) through the run, to look at a hurt run entering a duel
   [int]$ClientRunHp = 0,
   [string]$StopWhenLog = '',      # with -StopWhenCount: kill both copies once the host log has this pattern this many times
@@ -27,6 +30,9 @@ param(
   [string]$HostRematch = '',     # STS2PVP_REMATCH: seconds after the first result to press Rematch, or 'menu' to press Main menu
   [string]$ClientRematch = '',
   [int]$DropClientAt = 0, # stops the client's copy once the host has resolved this many duel turns: a lost link mid-duel
+  [int]$QuitClientAt = 0, # closes the client's window once the host has resolved this many duel turns: a quit on purpose
+  [int]$ReadyDelay = 0,   # STS2PVP_READYDELAY: seconds each copy waits in the lobby before readying
+  [switch]$Burst,         # STS2PVP_BURST: with -Shots, pictures every 0.1 s from the lobby into the duel
   [string]$Shots = '',   # folder for screenshots; each copy gets its own subfolder
   [string]$GameDir = 'C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2'
 )
@@ -38,9 +44,13 @@ function Count-HostLog($pattern) { if (Test-Path $hostLog) { @(Select-String -Pa
 Remove-Item $hostLog, $clientLog -ErrorAction SilentlyContinue
 try {
   if ($Seed) { $env:STS2PVP_SEED = $Seed }
+  if ($CustomDuel) { $env:STS2PVP_MODE = 'duel' }
+  if ($ReadyDelay -gt 0) { $env:STS2PVP_READYDELAY = $ReadyDelay }
+  if ($Burst) { $env:STS2PVP_BURST = '1' }
   $env:STS2PVP_MATCH = 'host'; $env:STS2PVP_AUTOMATCH = $HostMode; $env:STS2PVP_LOGFILE = $hostLog
   if ($Shots) { $env:STS2PVP_SHOTS = (New-Item -ItemType Directory -Force (Join-Path $Shots 'host')).FullName }
   if ($HostDuelCards) { $env:STS2PVP_DUELCARDS = $HostDuelCards } else { Remove-Item Env:STS2PVP_DUELCARDS -ErrorAction SilentlyContinue }
+  if ($HostDuelMaxHp) { $env:STS2PVP_DUELMAXHP = $HostDuelMaxHp } else { Remove-Item Env:STS2PVP_DUELMAXHP -ErrorAction SilentlyContinue }
   if ($HostRunHp -gt 0) { $env:STS2PVP_RUNHP = $HostRunHp } else { Remove-Item Env:STS2PVP_RUNHP -ErrorAction SilentlyContinue }
   if ($HostMaxHp -gt 0) { $env:STS2PVP_MAXHP = $HostMaxHp } else { Remove-Item Env:STS2PVP_MAXHP -ErrorAction SilentlyContinue }
   if ($HostRelic) { $env:STS2PVP_RELIC = $HostRelic } else { Remove-Item Env:STS2PVP_RELIC -ErrorAction SilentlyContinue }
@@ -52,6 +62,7 @@ try {
   $env:STS2PVP_MATCH = 'join:127.0.0.1'; $env:STS2PVP_AUTOMATCH = $ClientMode; $env:STS2PVP_LOGFILE = $clientLog
   if ($Shots) { $env:STS2PVP_SHOTS = (New-Item -ItemType Directory -Force (Join-Path $Shots 'client')).FullName }
   if ($ClientDuelCards) { $env:STS2PVP_DUELCARDS = $ClientDuelCards } else { Remove-Item Env:STS2PVP_DUELCARDS -ErrorAction SilentlyContinue }
+  if ($ClientDuelMaxHp) { $env:STS2PVP_DUELMAXHP = $ClientDuelMaxHp } else { Remove-Item Env:STS2PVP_DUELMAXHP -ErrorAction SilentlyContinue }
   if ($ClientRunHp -gt 0) { $env:STS2PVP_RUNHP = $ClientRunHp } else { Remove-Item Env:STS2PVP_RUNHP -ErrorAction SilentlyContinue }
   if ($ClientMaxHp -gt 0) { $env:STS2PVP_MAXHP = $ClientMaxHp } else { Remove-Item Env:STS2PVP_MAXHP -ErrorAction SilentlyContinue }
   if ($ClientRelic) { $env:STS2PVP_RELIC = $ClientRelic } else { Remove-Item Env:STS2PVP_RELIC -ErrorAction SilentlyContinue }
@@ -72,12 +83,16 @@ try {
     if ((Count-HostLog 'RESOLVED') -ge $DropClientAt) { $c.Kill(); Write-Output "Dropped the client after duel turn $DropClientAt" }
     Start-Sleep -Milliseconds 100
   }
+  while ($QuitClientAt -gt 0 -and -not $c.HasExited -and (Get-Date) -lt $deadline) {
+    if ((Count-HostLog 'RESOLVED') -ge $QuitClientAt) { $null = $c.CloseMainWindow(); Write-Output "Closed the client's window after duel turn $QuitClientAt"; break }
+    Start-Sleep -Milliseconds 100
+  }
   foreach ($p in $h, $c) {
     $left = [int][Math]::Max(1000, ($deadline - (Get-Date)).TotalMilliseconds)
     if (-not $p.WaitForExit($left)) { $p.Kill(); Write-Output "Stopped copy $($p.Id): still running after $TimeoutMinutes minutes" }
   }
 } finally {
-  'STS2PVP_MATCH','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_CHARACTER','STS2PVP_DECK','STS2PVP_RELIC','STS2PVP_DUELCARDS','STS2PVP_MAXHP','STS2PVP_RUNHP','STS2PVP_REMATCH' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
+  'STS2PVP_MATCH','STS2PVP_MODE','STS2PVP_READYDELAY','STS2PVP_BURST','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_CHARACTER','STS2PVP_DECK','STS2PVP_RELIC','STS2PVP_DUELCARDS','STS2PVP_MAXHP','STS2PVP_RUNHP','STS2PVP_DUELMAXHP','STS2PVP_REMATCH' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
 }
 foreach ($f in $hostLog, $clientLog) {
   Write-Output "== $f"

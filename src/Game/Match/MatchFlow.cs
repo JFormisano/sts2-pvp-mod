@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Debug;
@@ -27,7 +28,8 @@ using Sts2Pvp.NetLink.Transport;
 namespace Sts2Pvp.Game;
 
 /// <summary>
-/// Runs one full match in the game: connect, ready up, climb the same seed, hold at each act boss, duel, reward, final result.
+/// Runs one match in the game: connect, ready up, climb the same seed, hold at each act boss, duel, reward, final result.
+/// A custom duel goes straight from ready to its one duel.
 /// The rules live in <see cref="NetMatchSession"/>; this class only tells it what happened in the run and does what it asks.
 /// Match runs are never saved, and leaving one in any way (menu, abandon, closing the window) forfeits it.
 /// </summary>
@@ -100,24 +102,24 @@ internal sealed class MatchFlow
     }
 
     /// <param name="address">Null to host, else the host's address.</param>
-    public static Task ConnectAsync(string? address, string? seed = null, bool autoReady = false)
+    public static Task ConnectAsync(string? address, string? seed = null, bool autoReady = false, MatchMode mode = MatchMode.Full)
     {
         bool host = address == null;
         return ConnectAsync(host, host ? $"hosting on port {TcpTransport.DefaultPort}" : "joining", async ct => host
             ? await TcpTransport.AcceptAsync(TcpTransport.DefaultPort, ct)
-            : await TcpTransport.ConnectAsync(address!, TcpTransport.DefaultPort, ct), seed, autoReady, SteamInvites.Available ? SteamInvites.MyName : "");
+            : await TcpTransport.ConnectAsync(address!, TcpTransport.DefaultPort, ct), seed, autoReady, SteamInvites.Available ? SteamInvites.MyName : "", mode);
     }
 
     /// <summary>The same match over Steam: null to host and invite a friend, else the Steam id of the friend who invited us.</summary>
-    public static Task ConnectSteamAsync(ulong? inviter, string? seed = null)
+    public static Task ConnectSteamAsync(ulong? inviter, string? seed = null, MatchMode mode = MatchMode.Full)
     {
         bool host = inviter == null;
         return ConnectAsync(host, host ? "hosting for a Steam friend" : "joining a Steam friend",
-            ct => host ? SteamInvites.HostAsync(ct) : SteamInvites.JoinAsync(inviter!.Value, ct), seed, false, SteamInvites.MyName);
+            ct => host ? SteamInvites.HostAsync(ct) : SteamInvites.JoinAsync(inviter!.Value, ct), seed, false, SteamInvites.MyName, mode);
     }
 
     private static async Task ConnectAsync(bool host, string what, Func<CancellationToken, Task<ITransport>> open,
-        string? seed, bool autoReady, string name, RematchStart rematch = RematchStart.None)
+        string? seed, bool autoReady, string name, MatchMode mode, RematchStart rematch = RematchStart.None)
     {
         if (Busy) return;
         var typed = string.IsNullOrWhiteSpace(seed) ? null : seed;
@@ -137,6 +139,7 @@ internal sealed class MatchFlow
                 GameVersion = LinkGameVersion,
                 ModVersion = LinkModVersion,
                 Seed = HostSeed ?? "",
+                Mode = mode,
                 Rematch = rematch,
             });
             Current = new MatchFlow(new NetMatchSession(net), host, autoReady, typed);
@@ -170,11 +173,16 @@ internal sealed class MatchFlow
 
     // ---------------------------------------------------------------- per frame
 
+    // TEST: STS2PVP_READYDELAY=seconds keeps a copy that readies by itself in the lobby that long, so the lobby can be seen.
+    private static readonly double ReadyDelay =
+        double.TryParse(System.Environment.GetEnvironmentVariable("STS2PVP_READYDELAY"), out var s) ? s : 0;
+    private double _lobbyFor;
+
     /// <summary>The only place that pumps the link during a match. Runs on loading screens too.</summary>
     internal void Tick(double delta)
     {
         Try("link", Match.Tick);
-        if (_autoReady && !Match.LocalReady && Match.CanReady) Try("ready", Ready);
+        if (_autoReady && !Match.LocalReady && Match.CanReady && (_lobbyFor += delta) > ReadyDelay) Try("ready", Ready);
         try
         {
             MatchUi.Refresh(this);
@@ -222,7 +230,9 @@ internal sealed class MatchFlow
             if (_closed) return;
             RunManager.Instance.SetUpNewSingleplayer(state, shouldSave: false);
             RunManager.Instance.CombatReplayWriter.IsEnabled = false;
-            await (Task)AccessTools.Method(typeof(NGame), "StartRun").Invoke(NGame.Instance, new object[] { state })!;
+            if (Match.Mode == MatchMode.CustomDuel) await LoadRunForDuelAsync(state);
+            else await (Task)AccessTools.Method(typeof(NGame), "StartRun").Invoke(NGame.Instance, new object[] { state })!;
+            if (_closed) return;
             RunLoaded = true;
             if (Match.DroppedCharacter is { } dropped)
             {
@@ -230,8 +240,34 @@ internal sealed class MatchFlow
                 MatchUi.Notice($"Your opponent was already ready, so you're playing as {character.Title.GetFormattedText()}");
             }
             Log($"run started: {character.Id.Entry} vs {Match.OpponentCharacter}, acts {string.Join(", ", state.Acts.Select(a => a.Id.Entry))}");
+            if (Match.Mode == MatchMode.CustomDuel) await DuelOnlyAsync(state, player);
         }
         catch (Exception e) { Fail("starting the run", e); }
+    }
+
+    /// <summary>
+    /// The game's own run start without its last step, entering Act 1: no opening event and no map. The screen stays
+    /// black until the duel's room is in.
+    /// </summary>
+    private static async Task LoadRunForDuelAsync(RunState state)
+    {
+        await PreloadManager.LoadRunAssets(state.Players.Select(p => p.Character));
+        await PreloadManager.LoadActAssets(state.Acts[0]);
+        await RunManager.Instance.FinalizeStartingRelics();
+        RunManager.Instance.Launch();
+        NGame.Instance!.RootSceneContainer.SetCurrentScene(NRun.Create(state));
+        await RunManager.Instance.SetActInternal(0); // the run needs a map behind it even though nobody sees it
+    }
+
+    /// <summary>A custom duel: the run is only there to bring a character, deck and relics into the one duel.</summary>
+    private async Task DuelOnlyAsync(RunState state, Player me)
+    {
+        if (MatchAutoplay.Enabled) await MatchAutoplay.PrepareDuelAsync(state, me);
+        if (_closed || Match.Phase != MatchPhase.InRun) return;
+        var loadout = new DuelLoadout(me.Creature.MaxHp, DuelSetup.StartingOsty(me));
+        Log($"duel loadout: max HP {loadout.MaxHp} Osty {loadout.OstyHp?.ToString() ?? "none"}, {Describe(me)}");
+        Match.BossDefeated(1, 1, loadout, me.Creature.CurrentHp); // act 1's duel is the deciding one in this mode
+        await WaitThenDuelAsync();
     }
 
     internal void OnFloorEntered(int act, int floor)
@@ -258,7 +294,7 @@ internal sealed class MatchFlow
         if (!_bossBeaten) return;
         _bossBeaten = false;
         var me = RunManager.Instance.DebugOnlyGetState()!.Players[0].Creature;
-        var loadout = new DuelLoadout(me.MaxHp, DuelSetup.StartingOsty(me.Player!));
+        var loadout = new DuelLoadout(MatchAutoplay.DuelMaxHp(_act) ?? me.MaxHp, DuelSetup.StartingOsty(me.Player!));
         Log($"boss defeated: act {_act} floor {_floor} max HP {loadout.MaxHp} run HP {me.CurrentHp} Osty {loadout.OstyHp?.ToString() ?? "none"}");
         Match.BossDefeated(_act, _floor, loadout, me.CurrentHp);
     }
@@ -310,15 +346,7 @@ internal sealed class MatchFlow
         try
         {
             ReportBoss();
-            if (Match.Phase == MatchPhase.WaitingAtBoss)
-            {
-                Log("holding at the act end");
-                MatchUi.ShowWaiting(this);
-                while (!_closed && Match.Phase == MatchPhase.WaitingAtBoss) await Task.Delay(50);
-                if (_closed) return;
-                if (Match.Phase != MatchPhase.Over) MatchUi.CloseModal();
-            }
-            if (Match.Phase == MatchPhase.DuelStarting) await PlayDuelAsync();
+            await WaitThenDuelAsync();
             if (_closed || Match.Phase != MatchPhase.InRun) return; // over: the result screen leads back to the menu
             Log($"entering the next act: {Describe(RunManager.Instance.DebugOnlyGetState()!.Players[0])}");
             _passThrough = true;
@@ -327,6 +355,19 @@ internal sealed class MatchFlow
         }
         catch (Exception e) { Fail("act end", e); }
         finally { _holding = false; }
+    }
+
+    private async Task WaitThenDuelAsync()
+    {
+        if (Match.Phase == MatchPhase.WaitingAtBoss)
+        {
+            Log("waiting for the opponent");
+            MatchUi.ShowWaiting(this);
+            while (!_closed && Match.Phase == MatchPhase.WaitingAtBoss) await Task.Delay(50);
+            if (_closed) return;
+            if (Match.Phase != MatchPhase.Over) MatchUi.CloseModal();
+        }
+        if (Match.Phase == MatchPhase.DuelStarting) await PlayDuelAsync();
     }
 
     /// <summary>Called while the duel's combat room loads.</summary>
@@ -342,7 +383,8 @@ internal sealed class MatchFlow
 
         Log($"run before the duel: {Describe(player)}");
 
-        await run.FadeOut();
+        bool custom = Match.Mode == MatchMode.CustomDuel;
+        if (!custom) await run.FadeOut(); // a custom duel is still black from the run loading
         if (_closed) return;
         NOverlayStack.Instance!.Clear();
         NCapstoneContainer.Instance!.Close();
@@ -355,7 +397,7 @@ internal sealed class MatchFlow
         _duelRoomLoading = true;
         var room = new CombatRoom(ModelDb.Encounter<BowlbugsWeak>().ToMutable(), state); // its enemies are swapped for the opponent
         await run.EnterRoom(room);
-        await run.FadeIn();
+        await run.FadeIn(showTransition: !custom);
 
         while (!_closed && !DuelBridge.Aborted
                && !(Match.Phase is MatchPhase.DuelFinished or MatchPhase.Over && !CombatManager.Instance.IsInProgress))
@@ -473,6 +515,7 @@ internal sealed class MatchFlow
         if (Match.TakeRematchLink() is not { } link) { await LeaveAsync(); return; } // the link dropped as Rematch was pressed
         Log($"rematch: {link.Start}");
         var friend = FriendName;
+        var mode = Match.Mode; // read before the old match goes
         try { await LeaveAsync(); }
         catch (Exception e)
         {
@@ -481,9 +524,9 @@ internal sealed class MatchFlow
             return;
         }
         if (Busy) { link.Transport.Close(); return; }
-        MatchUi.ShowRematchLobby(friend);
+        MatchUi.ShowRematchLobby(friend, _isHost ? mode : null);
         _ = ConnectAsync(_isHost, "rematch over the same link", _ => Task.FromResult(link.Transport), _typedSeed, _autoReady,
-            SteamInvites.Available ? SteamInvites.MyName : "", link.Start);
+            SteamInvites.Available ? SteamInvites.MyName : "", mode, link.Start);
         MatchUi.ShowLobbySeed(HostSeed);
     }
 

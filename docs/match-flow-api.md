@@ -8,6 +8,10 @@ IMatchSession match = new NetMatchSession(net /*, duelRules */);
 match.Start();          // then call match.Tick() every frame
 ```
 
+## Custom Duel
+
+`SessionOptions.Mode` is the host's choice. It reaches the guest in the welcome message (protocol 6), and `IMatchSession.Mode` reports it. In `CustomDuel` there is no climb: once the run is loaded the game calls `BossDefeated(1, 1, loadout, runHp)`, and that duel is the final one, so a draw goes to the tiebreaker and there is no reward or return to the run. `MatchFlow` loads the run without entering Act 1, so the opening event and the map never show.
+
 ## What the game hooks call
 
 | Game moment | Call | Valid in phase |

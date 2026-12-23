@@ -42,6 +42,28 @@ internal static class MatchAutoplay
     private static double _shotIn = -1, _shotEarly = -1;
     private static string _shotPhase = "";
 
+    // STS2PVP_BURST=1 (with STS2PVP_SHOTS): a half-size picture about every 0.1 s from the lobby until 2 s into the duel,
+    // so that anything that flashes by on the way there shows.
+    private static readonly bool Burst = System.Environment.GetEnvironmentVariable("STS2PVP_BURST") == "1";
+    private static double _burstWait, _duelFor;
+
+    private static void BurstFrame(MatchFlow flow, double dt)
+    {
+        if (!Burst || string.IsNullOrEmpty(Shots) || _duelFor > 2 || Engine.GetMainLoop() is not SceneTree tree) return;
+        var phase = flow.Match.Phase;
+        if (phase == MatchPhase.Dueling) _duelFor += dt;
+        if ((_burstWait -= dt) > 0) return;
+        _burstWait = 0.1;
+        try
+        {
+            var image = tree.Root.GetTexture().GetImage();
+            image.Resize(image.GetWidth() / 2, image.GetHeight() / 2);
+            var path = Path.Combine(Shots, $"burst{_matches}-{Godot.Time.GetTicksMsec():0000000}-{phase}.jpg");
+            _ = Task.Run(() => image.SaveJpg(path));
+        }
+        catch (Exception e) { ModEntry.Log.Error("[match] screenshot: " + e.Message); }
+    }
+
     public static void Shot(string name)
     {
         if (string.IsNullOrEmpty(Shots) || Engine.GetMainLoop() is not SceneTree tree) return;
@@ -65,7 +87,9 @@ internal static class MatchAutoplay
             _finished = _padded = false;
             _pressed = null; _plannedTurn = default; _duelRef = null; _duelNo = 0;
             _wait = 3; _idle = 0; _last = "";
+            _burstWait = _duelFor = 0;
         }
+        BurstFrame(flow, dt);
         ShotOnChange(flow.Match.Phase + (Tiebreaker.Active ? "-tiebreaker" : "") + (MatchFlow.InDuel ? "-duel" : ""), dt);
         if (_finished) return;
         var m = flow.Match;
@@ -112,16 +136,40 @@ internal static class MatchAutoplay
     private static object? _duelRef;
     private static int _duelNo;
 
+    /// <summary>STS2PVP_DUELMAXHP=A|B|C: the max HP this copy takes into the duel of act 1, 2 and 3 (empty entry: the run's own), without playing the run at that HP.</summary>
+    public static int? DuelMaxHp(int act)
+    {
+        var list = (System.Environment.GetEnvironmentVariable("STS2PVP_DUELMAXHP") ?? "").Split('|');
+        return act >= 1 && act <= list.Length && int.TryParse(list[act - 1], out int hp) && hp > 0 ? hp : null;
+    }
+
     /// <summary>
-    /// STS2PVP_DUELCARDS=A|B|C: the card (by id) generated into this copy's hand and played first on turn 1 of the 1st, 2nd and 3rd duel
-    /// (empty entry: none). A kill with Feed, Hand of Greed or The Hunt in a match, against a small STS2PVP_MAXHP.
+    /// STS2PVP_DUELCARDS=A|B|C: what this copy plays first on turn 1 of the 1st, 2nd and 3rd duel (empty entry: none): card or potion ids,
+    /// comma separated, generated into the hand or belt. A kill with Feed, Hand of Greed or The Hunt in a match, against a small STS2PVP_MAXHP.
     /// </summary>
     private static async Task PlayDuelCardsAsync(Player me, NetDuelSession d)
     {
         if (!ReferenceEquals(_duelRef, d)) { _duelRef = d; _duelNo++; }
         var list = (System.Environment.GetEnvironmentVariable("STS2PVP_DUELCARDS") ?? "").Split('|');
         if (_duelNo > list.Length || string.IsNullOrWhiteSpace(list[_duelNo - 1])) return;
-        string id = list[_duelNo - 1].Trim();
+        foreach (var id in list[_duelNo - 1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            await PlayDuelItemAsync(me, d, id);
+    }
+
+    private static async Task PlayDuelItemAsync(Player me, NetDuelSession d, string id)
+    {
+        var potion = MegaCrit.Sts2.Core.Models.ModelDb.AllPotions.FirstOrDefault(p => p.Id.Entry == id);
+        if (potion != null)
+        {
+            await PotionCmd.TryToProcure(potion.ToMutable(), me);
+            var held = me.Potions.FirstOrDefault(p => p.Id.Entry == id);
+            int queued = d.PendingPlays(DuelBridge.Me).Count;
+            held?.EnqueueManualUse(held.TargetType == TargetType.AnyEnemy ? DuelBridge.Opponent : me.Creature);
+            for (double t = 0; t < 8 && held != null && d.PendingPlays(DuelBridge.Me).Count <= queued; t += 0.05) await Task.Delay(50);
+            MatchFlow.Log($"test: duel {_duelNo} turn 1: drank {id} (queued={d.PendingPlays(DuelBridge.Me).Count > queued})");
+            await Task.Delay(500);
+            return;
+        }
         var model = MegaCrit.Sts2.Core.Models.ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == id);
         if (model == null) { MatchFlow.Log("test: unknown duel card " + id); return; }
         await PlayerCmd.GainEnergy(10, me);
@@ -129,11 +177,14 @@ internal static class MatchAutoplay
         await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, me);
         await Task.Delay(1000);
         int before = d.PendingPlays(DuelBridge.Me).Count;
-        bool played = card.TryManualPlay(DuelBridge.Opponent);
+        bool played = card.TryManualPlay(card.TargetType == TargetType.AnyEnemy ? DuelBridge.Opponent : null);
         for (double t = 0; t < 8 && played && d.PendingPlays(DuelBridge.Me).Count <= before; t += 0.05) await Task.Delay(50);
         MatchFlow.Log($"test: duel {_duelNo} turn 1: played {id} first (played={played})");
         await Task.Delay(500);
     }
+
+    /// <summary>A custom duel sends its loadout as soon as the run is loaded, so the test relics and cards go in before that.</summary>
+    public static Task PrepareDuelAsync(RunState state, Player player) => PadDeckAsync(state, player);
 
     /// <summary>STS2PVP_DECK=n: fills the deck up to n cards with copies of its own, to try big tiebreaker hands.</summary>
     private static async Task PadDeckAsync(RunState state, Player player)
@@ -188,7 +239,7 @@ internal static class MatchAutoplay
                 return;
             }
             if (NOverlayStack.Instance?.Peek() is NRewardsScreen rewards && rewards != _pressed) { await PressProceedAsync(rewards); _wait = 3; return; }
-            if (m.Phase != MatchPhase.InRun) return;
+            if (m.Phase != MatchPhase.InRun || m.Mode == Sts2Pvp.NetLink.MatchMode.CustomDuel) return; // nothing to climb
             if (!CombatManager.Instance.IsInProgress)
             {
                 if (flow.Holding || CombatManager.Instance.IsStarting) return;

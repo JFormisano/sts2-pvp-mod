@@ -1,0 +1,7 @@
+# Code this model describes, with the version it was last compared with (proofs/run.sh accept turn).
+ed84e0d17ec872f251130f4112a4d3a63e442e62 src/NetLink/NetSession.cs
+ebd13d38d951a8ff66c3de293bf5a71e4abbe7df src/NetLink/Abstractions.cs
+e6af83f915dcafe2602b0fea61d5df6ea00e1f52 src/GameAdapter.Core/NetDuelSession.cs
+ff26de93d3f25792a15312e65792a30e27e89ed7 src/GameAdapter.Core/ChoiceTimeout.cs
+d51ec58bcfac3a3080d5f11276ec249a967f5c73 src/Game/DuelBridge.cs
+49758a0ff88735b8a0ba86d8274a4779ac258a0c src/Game/PlaybackView.cs

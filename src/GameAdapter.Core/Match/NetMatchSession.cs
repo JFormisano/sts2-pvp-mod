@@ -11,7 +11,6 @@ namespace Sts2Pvp.GameAdapter;
 /// </summary>
 public sealed class NetMatchSession : IMatchSession
 {
-    public const int FinalAct = 3;
     private const string AbandonedBye = "abandoned";
 
     private readonly NetSession _net;
@@ -44,6 +43,9 @@ public sealed class NetMatchSession : IMatchSession
 
     public MatchPhase Phase { get; private set; } = MatchPhase.NotStarted;
     public string? Seed => _net.Seed;
+    public MatchMode Mode => _net.Mode;
+    /// <summary>The act whose duel decides the match. A custom duel has only the one.</summary>
+    private int FinalAct => Mode == MatchMode.CustomDuel ? 1 : 3;
     public bool CanReady => Phase == MatchPhase.Lobby && _net.HandshakeComplete;
     public OpponentProgress Opponent => _net.Opponent;
     public string? OpponentName => _net.OpponentName;
