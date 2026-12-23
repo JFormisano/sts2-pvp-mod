@@ -48,7 +48,8 @@ public sealed class NetSession : IDisposable
         LocalCharacter = _o.Character;
         _awaitingRematch = _o.Rematch == RematchStart.AskFirst;
         _lastRecv = _lastPing = _clock.Now;
-        Phase = transport.IsConnected ? SessionPhase.Lobby : SessionPhase.Disconnected;
+        // A rematch link can close before this session exists. Start in the lobby anyway, so Pump reads the goodbye and reports it.
+        Phase = transport.IsConnected || _o.Rematch != RematchStart.None ? SessionPhase.Lobby : SessionPhase.Disconnected;
         if (isHost) { Seed = _o.Seed; MatchId = Guid.NewGuid().ToString("N"); }
     }
 

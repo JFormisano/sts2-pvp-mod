@@ -468,7 +468,7 @@ internal sealed class MatchFlow
     /// <summary>Leave the finished run and open a new lobby over the same link.</summary>
     private async Task RematchAsync()
     {
-        if (Match.TakeRematchLink() is not { } link) return;
+        if (Match.TakeRematchLink() is not { } link) { await LeaveAsync(); return; } // the link dropped as Rematch was pressed
         Log($"rematch: {link.Start}");
         var friend = FriendName;
         try { await LeaveAsync(); }

@@ -18,7 +18,8 @@ namespace Sts2Pvp.Game;
 /// travels to each act boss, kills it with real card plays (enemies on 1 HP), presses the real proceed buttons and plays each duel.
 /// win plays every card it can; lose and draw only end their turns (draw on both sides reaches the tiebreaker, where it plays every card);
 /// die walks into the first boss and lets it win. STS2PVP_REMATCH=&lt;seconds&gt; presses Rematch that long after the first result and plays
-/// a second match; STS2PVP_REMATCH=menu presses Main menu instead and quits 30 s later. Logs <c>[match] RESULT ...</c> and quits the game (STS2PVP_AUTOPLAY_QUIT=0 keeps it open).
+/// a second match; STS2PVP_REMATCH=menu presses Main menu after 15 s instead,
+/// so a copy that presses Rematch sooner is already waiting, and quits 30 s after that. Logs <c>[match] RESULT ...</c> and quits the game (STS2PVP_AUTOPLAY_QUIT=0 keeps it open).
 /// </summary>
 internal static class MatchAutoplay
 {
@@ -100,8 +101,8 @@ internal static class MatchAutoplay
         double quitIn = 8;
         if (AfterResult == "menu")
         {
-            tree.CreateTimer(5).Timeout += () => { Shot("result"); MatchFlow.Log($"test: pressed Main menu: {MatchUi.PressRed()}"); };
-            quitIn = 35;
+            tree.CreateTimer(15).Timeout += () => { Shot("result"); MatchFlow.Log($"test: pressed Main menu: {MatchUi.PressRed()}"); };
+            quitIn = 45;
         }
         if (System.Environment.GetEnvironmentVariable("STS2PVP_AUTOPLAY_QUIT") != "0")
             tree.CreateTimer(quitIn).Timeout += () => tree.Quit();

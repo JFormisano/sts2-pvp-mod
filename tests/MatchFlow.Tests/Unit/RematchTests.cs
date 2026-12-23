@@ -230,4 +230,153 @@ public class RematchTests
 
         Assert.Equal(MatchPhase.Over, _host.Phase);
     }
+
+    /// <summary>
+    /// The game leaves the run between taking the link and starting the next session, which takes a few seconds. The other
+    /// player can leave in that time (Main menu on their result screen, or Back in the new lobby).
+    /// </summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public void Leaving_while_the_other_is_between_matches_is_noticed(bool hostStays, bool leaverHadRematched)
+    {
+        PlayToAGuestWin();
+        if (leaverHadRematched)
+        {
+            if (hostStays) GuestRematches(); else HostRematches();
+            Deliver();
+        }
+        var old = hostStays ? _host : _guest;
+        var leaver = hostStays ? _guest : _host;
+        var link = old.TakeRematchLink()!;
+        old.Dispose();
+
+        leaver.Dispose();
+        var next = Session(link.Transport, hostStays, "SECOND", "DEFECT", link.Start);
+        next.Start();
+        next.Tick();
+
+        Assert.Equal(MatchPhase.Over, next.Phase);
+        Assert.Equal(MatchEndReason.NotStarted, next.Result!.Reason);
+        Assert.StartsWith("opponent left", next.Result.Detail);
+    }
+
+    private void HostWinsTheDuel()
+    {
+        _host.StartDuel();
+        _guest.StartDuel();
+        Deliver();
+        _host.Duel!.AddPlay(Drive.Kill);
+        _host.Duel.EndPlanning();
+        _guest.Duel!.EndPlanning();
+        Deliver();
+        foreach (var side in new[] { _host, _guest })
+            if (side.Duel!.Phase == AdapterPhase.TurnResolved) side.Duel.Continue();
+        Deliver();
+        foreach (var side in new[] { _host, _guest })
+            if (side.Phase == MatchPhase.DuelFinished) side.Continue();
+        Deliver();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_link_that_died_while_between_matches_is_noticed(bool hostStays)
+    {
+        PlayToAGuestWin();
+        var old = hostStays ? _host : _guest;
+        var link = old.TakeRematchLink()!;
+        old.Dispose();
+
+        link.Transport.Close(); // nothing from the other side, the socket is simply gone
+        var next = Session(link.Transport, hostStays, "SECOND", "DEFECT", link.Start);
+        next.Start();
+        next.Tick();
+
+        Assert.Equal(MatchPhase.Over, next.Phase);
+        Assert.Equal(MatchEndReason.NotStarted, next.Result!.Reason);
+    }
+
+    /// <summary>One player can sit on the result screen for as long as they like: both sides keep pinging.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_long_stay_on_the_result_screen_keeps_the_link(bool hostWaits)
+    {
+        PlayToAGuestWin();
+        if (hostWaits) HostRematches(); else GuestRematches();
+
+        for (int second = 0; second < 1800; second++)
+        {
+            _clock.Advance(TimeSpan.FromSeconds(1));
+            _host.Tick();
+            _guest.Tick();
+        }
+        Assert.Equal(MatchPhase.Lobby, (hostWaits ? _host : _guest).Phase);
+        Assert.True((hostWaits ? _guest : _host).CanRematch);
+
+        if (hostWaits) GuestRematches(); else HostRematches();
+        AssertNewLobby();
+        BothReady();
+    }
+
+    /// <summary>The first rematch's ask must not count as an ask for the second.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void After_a_rematch_one_ask_alone_waits_again(bool hostFirst)
+    {
+        PlayToAGuestWin();
+        if (hostFirst) { HostRematches(); Deliver(); GuestRematches(); }
+        else { GuestRematches(); Deliver(); HostRematches(); }
+        BothReady();
+        PlayToAGuestWin();
+
+        // The one who answered last time asks first now.
+        if (hostFirst) GuestRematches(); else HostRematches("THIRD");
+        Deliver();
+        Assert.False((hostFirst ? _guest : _host).CanReady);
+        Assert.True((hostFirst ? _host : _guest).CanRematch);
+
+        if (hostFirst) HostRematches("THIRD"); else GuestRematches();
+        BothReady();
+        Assert.Equal("THIRD", _guest.Seed);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void A_full_match_of_duels_can_be_rematched_and_played_again(int matches)
+    {
+        var (h, g) = LoopbackTransport.CreatePair();
+        var pair = new RealPair("FIRST", h, g);
+        var sessions = (Host: (NetMatchSession)pair.Session(Seat.Host), Guest: (NetMatchSession)pair.Session(Seat.Client));
+        pair.Act(1, Seat.Host); pair.Act(2, Seat.Client); pair.Act(3, Seat.Host);
+        pair.AssertResult(MatchResult.HostWins, EndReason.FinalDuel);
+
+        for (int i = 0; i < matches; i++)
+        {
+            var (hostLink, guestLink) = (sessions.Host.TakeRematchLink()!, sessions.Guest.TakeRematchLink()!);
+            sessions.Host.Dispose();
+            sessions.Guest.Dispose();
+            _host = Session(hostLink.Transport, true, "SECOND", "DEFECT", hostLink.Start);
+            _guest = Session(guestLink.Transport, false, "", "REGENT", guestLink.Start);
+            BothReady();
+            sessions = (_host, _guest);
+            // The duels of the new match start from act 1 again.
+            for (int act = 1; act <= 3; act++)
+            {
+                _host.BossDefeated(act, Drive.BossFloor, new DuelLoadout(80), 80);
+                _guest.BossDefeated(act, Drive.BossFloor, new DuelLoadout(80), 80);
+                Deliver();
+                Assert.Equal(MatchPhase.DuelStarting, _host.Phase);
+                Assert.Equal(MatchPhase.DuelStarting, _guest.Phase);
+                HostWinsTheDuel();
+            }
+            Assert.Equal(MatchPhase.Over, _host.Phase);
+            Assert.True(_host.CanRematch);
+        }
+    }
 }
