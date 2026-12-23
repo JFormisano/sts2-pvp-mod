@@ -3,7 +3,6 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
-using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Runs;
 using Sts2Pvp.GameAdapter;
@@ -38,7 +37,7 @@ internal static class GameLoadouts
     }
 
     /// <summary>
-    /// Replaces the deck and adds the relics and potions. Nothing here runs a pick-up effect or a hook. Anything that does not
+    /// Replaces the deck and adds the potions. The relics come after, in <see cref="PickUps"/>. Anything that does not
     /// exist is left out: the build also goes to both games as declared, and their check refuses it.
     /// </summary>
     public static void Apply(CustomLoadout build, CustomDuelRules rules, RunState state, Player player)
@@ -56,28 +55,12 @@ internal static class GameLoadouts
             player.Deck.AddInternal(card);
         }
         player.Deck.InvokeCardAddFinished(); // the top bar's deck count recounts on this, not on the adds above
-        foreach (var id in build.Relics)
-        {
-            if (ModelDb.AllRelics.FirstOrDefault(r => r.Id.Entry == id) is not { } model) { Skip("relic", id); continue; }
-            // Not RelicCmd.Obtain: that runs the pick-up effect (and marks the relic as seen in the profile).
-            var relic = model.ToMutable();
-            relic.FloorAddedToDeck = 1;
-            player.AddRelicInternal(relic);
-        }
-        ShowRelics();
         if (rules.MaxPotions > player.MaxPotionCount) player.AddToMaxPotionCount(rules.MaxPotions - player.MaxPotionCount);
         foreach (var id in build.Potions)
         {
             if (ModelDb.AllPotions.FirstOrDefault(p => p.Id.Entry == id) is not { } model) { Skip("potion", id); continue; }
             if (!player.AddPotionInternal(model.ToMutable()).success) Skip("potion (no slot)", id);
         }
-    }
-
-    /// <summary>The relic bar adds a relic invisible and waits for the pick-up animation, which these never get.</summary>
-    private static void ShowRelics()
-    {
-        foreach (var holder in NRun.Instance?.GlobalUi.RelicInventory.RelicNodes ?? [])
-            holder.Relic.Icon.Modulate = holder.Relic.Icon.Modulate with { A = 1f };
     }
 
     private static void Skip(string what, string id) => MatchFlow.Log($"loadout: left out {what} {id}");

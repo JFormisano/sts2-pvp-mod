@@ -162,5 +162,22 @@ public class LoadoutDuelTests
         Deliver();
         Assert.Null(b.Opponent.ActFinished ? "sent" : null);
     }
+
+    [Theory]
+    [InlineData(100, 114, 86)]
+    [InlineData(null, 94, 66)] // Normal: each game's own max HP stands
+    public void Relic_max_hp_goes_on_top_of_the_hosts_starting_health(int? health, int hostHp, int guestHp)
+    {
+        var (host, guest, deliver) = Match(new CustomDuelRules(StartingHealth: health));
+        DuelSetupInfo? atHost = null, atGuest = null;
+        host.DuelReady += i => atHost = i;
+        guest.DuelReady += i => atGuest = i;
+        host.BossDefeated(1, 1, new DuelLoadout(94, Build: Legal, MaxHpBonus: 14), 94);
+        guest.BossDefeated(1, 1, new DuelLoadout(66, Build: Legal, MaxHpBonus: -14), 66);
+        deliver();
+        Assert.Equal((hostHp, guestHp), (atHost!.Local.MaxHp, atHost.Opponent.MaxHp));
+        Assert.Equal((guestHp, hostHp), (atGuest!.Local.MaxHp, atGuest.Opponent.MaxHp));
+    }
+
 }
 

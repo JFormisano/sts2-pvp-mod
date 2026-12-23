@@ -18,12 +18,6 @@ public sealed record LoadoutPool(
 
 public static class LoadoutCheck
 {
-    /// <summary>
-    /// Relics the game sets up for their owner before handing them out. A build skips that, which leaves names in their text
-    /// empty, so they are refused until build step 4.
-    /// </summary>
-    public static readonly IReadOnlySet<string> NotYet = new HashSet<string> { "ARCHAIC_TOOTH", "DUSTY_TOME", "SEA_GLASS", "TOUCH_OF_OROBAS" };
-
     /// <summary>Why this loadout can't be taken into a duel; empty if it can. A null loadout is the starter deck.</summary>
     public static IReadOnlyList<string> Problems(CustomLoadout? build, LoadoutPool pool, CustomDuelRules rules)
     {
@@ -56,7 +50,6 @@ public static class LoadoutCheck
         foreach (var relics in build.Relics.GroupBy(r => r))
         {
             if (!pool.Relics.Contains(relics.Key)) problems.Add($"{relics.Key} isn't a relic.");
-            else if (NotYet.Contains(relics.Key)) problems.Add($"{relics.Key} can't be used yet.");
             else if (pool.StartingRelics.Contains(relics.Key)) problems.Add($"You already start with {relics.Key}.");
             else if (relics.Count() > 1) problems.Add($"{relics.Key} is in your relics twice.");
         }

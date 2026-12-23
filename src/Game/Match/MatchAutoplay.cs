@@ -26,6 +26,9 @@ internal static class MatchAutoplay
     public static string? Mode { get; } = System.Environment.GetEnvironmentVariable("STS2PVP_AUTOMATCH")?.ToLowerInvariant();
     public static bool Enabled => !string.IsNullOrEmpty(Mode) && Mode != "0";
 
+    // STS2PVP_PICKS=hand: leaves the screens of a custom duel's pick-up effects (reward screens too) to whoever is testing.
+    private static readonly bool PickByHand = System.Environment.GetEnvironmentVariable("STS2PVP_PICKS") == "hand";
+
     private const double StallSeconds = 420; // longer than the wait for an opponent who plays 15 turns into sudden death
     private static bool _busy, _finished, _padded;
     private static double _wait = 3, _idle;
@@ -220,7 +223,8 @@ internal static class MatchAutoplay
         {
             var m = flow.Match;
             var player = state.Players[0];
-            await PadDeckAsync(state, player);
+            // A custom duel pads in PrepareDuelAsync, after the relics: here it would run while their pick-up effects do.
+            if (m.Mode != Sts2Pvp.NetLink.MatchMode.CustomDuel) await PadDeckAsync(state, player);
             if (m.Phase == MatchPhase.DuelFinished) { if (MatchUi.PressPrimary()) _wait = 2; return; }
             if (m.Phase == MatchPhase.Dueling)
             {
@@ -238,6 +242,8 @@ internal static class MatchAutoplay
                 await PlayTurnAsync(player, attack: Mode == "win" || (Mode == "draw" && d.IsTiebreaker));
                 return;
             }
+            bool picking = m.Mode == Sts2Pvp.NetLink.MatchMode.CustomDuel && m.Phase == MatchPhase.InRun;
+            if (picking && PickByHand) return;
             if (NOverlayStack.Instance?.Peek() is NRewardsScreen rewards && rewards != _pressed) { await PressProceedAsync(rewards); _wait = 3; return; }
             if (m.Phase != MatchPhase.InRun || m.Mode == Sts2Pvp.NetLink.MatchMode.CustomDuel) return; // nothing to climb
             if (!CombatManager.Instance.IsInProgress)
@@ -301,6 +307,11 @@ internal static class MatchAutoplay
         foreach (var gold in set.Rewards.OfType<GoldReward>().ToList()) await RunManager.Instance.RewardsSetSynchronizer.SelectLocalReward(gold);
         foreach (var relic in set.Rewards.OfType<RelicReward>().ToList())
             await Task.WhenAny(RunManager.Instance.RewardsSetSynchronizer.SelectLocalReward(relic), Task.Delay(5000)); // some relics ask for a choice
-        AccessTools.Method(typeof(NRewardsScreen), "OnProceedButtonPressed").Invoke(screen, new object?[] { null });
+        // Taking every reward completes the set. A pick-up's screen then has nothing to proceed from (a click would have
+        // closed it), and pressing proceed would skip the next relic's set instead.
+        if (RunManager.Instance.RewardsSetSynchronizer.IsRewardsSetCompleted(set) && !AccessTools.FieldRefAccess<NRewardsScreen, bool>("_isTerminal")(screen))
+            NOverlayStack.Instance!.Remove(screen);
+        else
+            AccessTools.Method(typeof(NRewardsScreen), "OnProceedButtonPressed").Invoke(screen, new object?[] { null });
     }
 }

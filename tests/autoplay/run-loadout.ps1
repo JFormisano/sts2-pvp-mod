@@ -95,18 +95,21 @@ foreach ($s in $starters) {
     }
 }
 
-# Relics with a pick-up effect that did not run, chosen for what else they do in a fight.
+# Relics chosen for what else they do in a fight. Their pick-up effects run first, and nothing here clicks a card choice,
+# so Pael's Tooth (choose 5 cards to remove) is left to run-pickup's by-hand scenarios.
 $risky = @{
-  'relics-a' = 'BYRDPIP,PAELS_LEGION,PAELS_TOOTH,PUMPKIN_CANDLE,BIG_MUSHROOM'
+  'relics-a' = 'BYRDPIP,PAELS_LEGION,PUMPKIN_CANDLE,BIG_MUSHROOM'
   'relics-b' = 'PAELS_EYE,TOY_BOX,FUR_COAT,GOLDEN_COMPASS,SNECKO_EYE'
 }
+# The starting relic and the five or four picked; Toy Box also hands out five wax relics.
+$riskyCount = @{ 'relics-a' = 5; 'relics-b' = 11 }
 foreach ($name in 'relics-a', 'relics-b') {
   Invoke-Scenario $name "$starterCards;relics=$($risky[$name])" `
-    "the duel pictures: all five relics in the bar, no broken art or blank text, nobody stuck. relics-a has two pets on your side; relics-b: the copy that only ends turns holds Pael's Eye, which gives the game an extra turn, so watch that the duel carries on" `
+    "the duel pictures: every relic in the bar, no broken art or blank text, nobody stuck. relics-a has two pets on your side; relics-b: the copy that only ends turns holds Pael's Eye, which gives the game an extra turn, so watch that the duel carries on" `
     @{ HostMode = 'win'; ClientMode = 'lose' } `
     {
       foreach ($side in 'host', 'client') {
-        Test-Line $side 'duel loadout: .*deck 10, relics 6, potions 0' 1
+        Test-Line $side "duel loadout: .*deck 10, relics $($riskyCount[$name]), potions 0" 1
         Test-Line $side 'loadout: left out' 0
         Test-Line $side 'match over: Verdict=(Win|Loss) Reason=FinalDuel' 1
       }
