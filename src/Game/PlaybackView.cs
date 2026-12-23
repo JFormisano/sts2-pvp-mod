@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Cards;
+using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Vfx;
 using Sts2Pvp.DuelCore;
@@ -43,6 +44,8 @@ internal static class PlaybackView
             if (pace <= 0 || DuelPlayback.For(s.LastResult!, s.State, DuelBridge.Me) is not { } playback) return;
             if (playback.Phases.Count == 0 && playback.Dead.Count == 0) return;
             if (NCombatRoom.Instance?.Ui is not { } ui || DuelBridge.Local == null || DuelBridge.Opponent == null) return;
+            // The game's "Enemy Turn" banner can still be fading; only the playback's banners belong on screen.
+            foreach (var banner in NCombatRoom.Instance.GetChildren().OfType<NEnemyTurnBanner>()) banner.Visible = false;
             run = new Run(s, pace, ui);
             await run.PlayAsync(playback);
         }
