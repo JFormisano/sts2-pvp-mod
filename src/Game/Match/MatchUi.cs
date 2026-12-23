@@ -24,6 +24,8 @@ internal static class MatchUi
     private static OpponentSign? _opponentSign;
     private static Popup? _popup;
     private static LobbyScreen? _lobby;
+    /// <summary>For the test driver.</summary>
+    public static LobbyScreen? Lobby => _lobby;
     private static Func<string>? _liveText;
     private static Action? _watch;
     private static double _noticeUntil;
@@ -100,6 +102,7 @@ internal static class MatchUi
         Connect(address, seed, autoReady, mode);
         await Task.Delay(1500);
         MatchAutoplay.Shot("lobby");
+        if (LobbyCheck.Enabled && address == null) LobbyCheck.Alone();
     }
 
     /// <summary>Over IP: null to host, else the host's address. The mode is the host's to choose.</summary>
@@ -314,6 +317,12 @@ internal static class MatchUi
         if (_noticeBack.GetParent() == _layer) _layer!.MoveChild(_noticeBack, -1); // above an open popup
         _noticeUntil = Time.GetTicksMsec() + 8000;
         _ = HideNoticeAsync(); // Refresh only runs during a match
+    }
+
+    /// <summary>Takes a notice down early once what it says is over; a different one that has replaced it stays.</summary>
+    public static void ClearNotice(string text)
+    {
+        if (_noticeBack != null && GodotObject.IsInstanceValid(_noticeBack) && _notice!.Text == text) _noticeBack.Visible = false;
     }
 
     private static async Task HideNoticeAsync()

@@ -123,6 +123,19 @@ public class DuelPlaybackTests
         }
     }
 
+    [Fact]
+    public void Inferno_answering_your_own_card_hits_in_the_attack_step_after_the_opponents_powers()
+    {
+        var (p, end, _) = Play(new[] { Cards.Offering() }, new[] { new Play("Buffer", new ApplyPower(PowerTarget.Self, Powers.Buffer, 1)), Cards.Strike() },
+            me: f => f.Set(Powers.Inferno, 6));
+        Assert.Equal(44, Stage(p, Phase.SelfPower).Beats[^1].After[1].Hp); // 44: Inferno already hit at turn start
+        Assert.Equal((0, 44), (end[1].Get(Powers.Buffer), end[1].Hp));
+        var hit = Stage(p, Phase.Chain).Beats[0]; // the Inferno answer lands before any card
+        Assert.Empty(hit.Cues);
+        Assert.Contains(hit.Events, e => e.Player == 1 && e.Detail == Powers.Buffer && e.Amount < 0);
+        EndsOnTheTruth(p, end);
+    }
+
     /// <summary>Any mix of effects must leave the last beat on the result's numbers. Left out, as known gaps: what only the
     /// end of a turn does (Demise, The Bomb, Regen).</summary>
     [Fact]

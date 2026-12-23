@@ -26,6 +26,9 @@ internal sealed class LobbyScreen
     private Control? _background;
     private readonly PortraitRow _portraits;
     private RulesPanel? _rules;
+    // For the test driver.
+    public RulesPanel? Rules => _rules;
+    public string Status => _status.Text;
     private CharacterModel? _opponent;
     private readonly NConfirmButton _confirm;
     private Button? _sideButton;

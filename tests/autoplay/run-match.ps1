@@ -32,6 +32,7 @@ param(
   [int]$DropClientAt = 0, # stops the client's copy once the host has resolved this many duel turns: a lost link mid-duel
   [int]$QuitClientAt = 0, # closes the client's window once the host has resolved this many duel turns: a quit on purpose
   [int]$ReadyDelay = 0,   # STS2PVP_READYDELAY: seconds each copy waits in the lobby before readying
+  [switch]$LobbyCheck,    # STS2PVP_LOBBYCHECK: works the Custom Duel rules panel by itself in the lobby
   [switch]$Burst,         # STS2PVP_BURST: with -Shots, pictures every 0.1 s from the lobby into the duel
   [string]$Shots = '',   # folder for screenshots; each copy gets its own subfolder
   [string]$GameDir = 'C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2'
@@ -47,6 +48,7 @@ try {
   if ($CustomDuel) { $env:STS2PVP_MODE = 'duel' }
   if ($ReadyDelay -gt 0) { $env:STS2PVP_READYDELAY = $ReadyDelay }
   if ($Burst) { $env:STS2PVP_BURST = '1' }
+  if ($LobbyCheck) { $env:STS2PVP_LOBBYCHECK = '1' }
   $env:STS2PVP_MATCH = 'host'; $env:STS2PVP_AUTOMATCH = $HostMode; $env:STS2PVP_LOGFILE = $hostLog
   if ($Shots) { $env:STS2PVP_SHOTS = (New-Item -ItemType Directory -Force (Join-Path $Shots 'host')).FullName }
   if ($HostDuelCards) { $env:STS2PVP_DUELCARDS = $HostDuelCards } else { Remove-Item Env:STS2PVP_DUELCARDS -ErrorAction SilentlyContinue }
@@ -92,7 +94,7 @@ try {
     if (-not $p.WaitForExit($left)) { $p.Kill(); Write-Output "Stopped copy $($p.Id): still running after $TimeoutMinutes minutes" }
   }
 } finally {
-  'STS2PVP_MATCH','STS2PVP_MODE','STS2PVP_READYDELAY','STS2PVP_BURST','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_CHARACTER','STS2PVP_DECK','STS2PVP_RELIC','STS2PVP_DUELCARDS','STS2PVP_MAXHP','STS2PVP_RUNHP','STS2PVP_DUELMAXHP','STS2PVP_REMATCH' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
+  'STS2PVP_MATCH','STS2PVP_MODE','STS2PVP_READYDELAY','STS2PVP_BURST','STS2PVP_LOBBYCHECK','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_CHARACTER','STS2PVP_DECK','STS2PVP_RELIC','STS2PVP_DUELCARDS','STS2PVP_MAXHP','STS2PVP_RUNHP','STS2PVP_DUELMAXHP','STS2PVP_REMATCH' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
 }
 foreach ($f in $hostLog, $clientLog) {
   Write-Output "== $f"
