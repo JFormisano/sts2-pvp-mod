@@ -48,6 +48,31 @@ public static class DuelReadout
             .OrderBy(x => x.Power, StringComparer.Ordinal)
             .ToList();
 
+    /// <summary>The powers your turn-start plays (relics) add to you.</summary>
+    public static IReadOnlyList<(string Power, int Amount)> FromTurnStart(IEnumerable<Play> plays) =>
+        plays.Where(p => p.TurnStart).SelectMany(p => p.Effects).OfType<ApplyPower>()
+            .Where(a => a.Target == PowerTarget.Self)
+            .GroupBy(a => a.Power)
+            .Select(g => (g.Key, g.Sum(a => a.Amount)))
+            .ToList();
+
+    /// <summary>
+    /// What is still to show as coming. The game gives the creature some relic powers itself (Bronze Scales, Gorget, Akabeko),
+    /// so its icon reads them before the duel has added them: that part isn't counted a second time.
+    /// </summary>
+    /// <param name="start">The fighter as the turn started.</param>
+    /// <param name="gameShows">As for <see cref="NeedingIcon"/>.</param>
+    public static IReadOnlyList<(string Power, int Amount)> NotYetShown(IReadOnlyList<(string Power, int Amount)> pending,
+        Fighter start, IReadOnlyList<(string Power, int Amount)> fromTurnStart, Func<string, int?> gameShows) =>
+        pending.Select(p =>
+            {
+                int relic = fromTurnStart.Where(r => r.Power == p.Power).Sum(r => r.Amount);
+                int ahead = (gameShows(p.Power) ?? 0) - start.Get(p.Power);
+                return (p.Power, Amount: p.Amount - Math.Max(0, Math.Min(relic, ahead)));
+            })
+            .Where(p => p.Amount != 0)
+            .ToList();
+
     private static readonly HashSet<string> DuelPowerNames = new(
         typeof(Powers).GetFields().Where(x => x.IsLiteral).Select(x => (string)x.GetRawConstantValue()!), StringComparer.OrdinalIgnoreCase);
 

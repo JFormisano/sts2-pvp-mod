@@ -1,4 +1,5 @@
 using Sts2Pvp.DuelCore;
+using Sts2Pvp.GameAdapter.Coverage;
 using Sts2Pvp.GameAdapter;
 using Sts2Pvp.NetLink;
 using Sts2Pvp.NetLink.Transport;
@@ -198,6 +199,39 @@ public class ReadoutTests
         f.Set(Powers.Strength, 2); f.Set(Powers.Thorns, 6); f.Set(Powers.Plating, 4);
         var game = new Dictionary<string, int> { [Powers.Strength] = 2, [Powers.Thorns] = 3 };
         Assert.Equal(new[] { (Powers.Plating, 4), (Powers.Thorns, 6) }, DuelReadout.NeedingIcon(f, n => game.TryGetValue(n, out var a) ? a : null));
+    }
+
+    [Theory]
+    [InlineData("BRONZE_SCALES", Powers.Thorns, 3)]
+    [InlineData("GORGET", Powers.Plating, 4)]
+    [InlineData("AKABEKO", Powers.Vigor, 8)]
+    public void A_relic_power_the_game_already_shows_is_not_shown_as_coming(string relic, string power, int amount)
+    {
+        IAdapterSession s = new HotSeatSession(new Fighter(50), new Fighter(50));
+        s.Start();
+        foreach (var play in RelicTriggers.For(new[] { relic }, 1)) s.AddPlay(play);
+        var forecast = TurnForecast.For(s, 0, Array.Empty<Play>())!;
+        var game = new Dictionary<string, int> { [power] = amount };
+        Assert.Empty(DuelReadout.NotYetShown(forecast.Mine, s.State[0], forecast.FromTurnStart, n => game.TryGetValue(n, out var a) ? a : null));
+    }
+
+    [Fact]
+    public void A_potion_on_top_of_a_relic_power_shows_only_the_potions_part_as_coming()
+    {
+        IAdapterSession s = new HotSeatSession(new Fighter(50), new Fighter(50));
+        s.Start();
+        foreach (var play in RelicTriggers.For(new[] { "BRONZE_SCALES" }, 1)) s.AddPlay(play);
+        s.AddPlay(new Play("LIQUID_BRONZE", new ApplyPower(PowerTarget.Self, Powers.Thorns, 3)) { Traits = PlayTraits.Potion });
+        var forecast = TurnForecast.For(s, 0, Array.Empty<Play>())!;
+        Assert.Equal(new[] { (Powers.Thorns, 3) },
+            DuelReadout.NotYetShown(forecast.Mine, s.State[0], forecast.FromTurnStart, n => n == Powers.Thorns ? 3 : null));
+    }
+
+    [Fact]
+    public void A_relic_power_the_game_does_not_show_stays_coming()
+    {
+        var coming = new[] { (Powers.Thorns, 3) };
+        Assert.Equal(coming, DuelReadout.NotYetShown(coming, new Fighter(50), coming, _ => null));
     }
 
     [Fact]
