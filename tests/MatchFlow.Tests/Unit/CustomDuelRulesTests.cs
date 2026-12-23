@@ -172,4 +172,50 @@ public class CustomDuelRulesTests
         m.Host.Start(); m.Guest.Start(); m.Deliver();
         Assert.Equal(rules, m.Guest.Rules);
     }
+
+    /// <summary>A finished custom duel, then both rematch: the host is back first, the guest not yet.</summary>
+    private static (Lobby, RematchLink) HostBackFirst()
+    {
+        var m = new Lobby();
+        m.Host.Ready(); m.Guest.Ready(); m.Deliver();
+        m.Guest.FloorEntered(1, 5);
+        m.Host.PlayerDied(1, 3); // a quick way to a finished match
+        m.Deliver();
+        var (hostLink, guestLink) = (m.Host.TakeRematchLink()!, m.Guest.TakeRematchLink()!);
+        m.Host.Dispose(); m.Guest.Dispose();
+        m.Host = m.Session(hostLink.Transport, true, MatchMode.CustomDuel, null, hostLink.Start);
+        m.Host.Start();
+        return (m, guestLink);
+    }
+
+    private static void GuestBack(Lobby m, RematchLink link)
+    {
+        m.Guest = m.Session(link.Transport, false, MatchMode.Full, null, link.Start);
+        m.Guest.Start(); m.Deliver();
+    }
+
+    [Fact]
+    public void A_limit_lowered_before_the_guest_is_back_for_the_rematch_reaches_them()
+    {
+        var (m, guestLink) = HostBackFirst();
+        m.Host.SetRules(new CustomDuelRules(MaxRelics: 2));
+        GuestBack(m, guestLink);
+        Assert.Equal(2, m.Guest.Rules.MaxRelics);
+        Assert.False(m.Guest.ReadyWithdrawn);
+    }
+
+    [Fact]
+    public void A_limit_lowered_in_the_rematch_lobby_takes_the_guests_ready_back()
+    {
+        var (m, guestLink) = HostBackFirst();
+        GuestBack(m, guestLink);
+        m.Guest.Ready(); m.Deliver();
+        Assert.True(m.Host.OpponentReady);
+        m.Host.SetRules(new CustomDuelRules(MaxRelics: 2));
+        m.Deliver();
+        Assert.False(m.Host.OpponentReady);
+        Assert.False(m.Guest.LocalReady);
+        Assert.True(m.Guest.ReadyWithdrawn);
+        Assert.Equal((MatchPhase.Lobby, MatchPhase.Lobby), (m.Host.Phase, m.Guest.Phase));
+    }
 }
