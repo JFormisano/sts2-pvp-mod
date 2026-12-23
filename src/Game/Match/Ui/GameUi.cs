@@ -118,9 +118,9 @@ internal static class GameUi
     // ---------------------------------------------------------------- controls
 
     /// <summary>
-    /// A controller's A reaches a button as the game's select action, which a Godot button does not take for a press.
-    /// Like the game's own buttons, this one acts on release. Only for a controller: the keyboard's select key is Space,
-    /// which Godot already presses the button with.
+    /// A controller's A, and Space in the game's keyboard-only mode, reach a button as the game's select action. The game
+    /// leaves Godot's own ui_accept with no keys, so a Godot button takes neither for a press. Like the game's own buttons,
+    /// this one acts on release.
     /// </summary>
     private static void PressOnSelect(Button b)
     {
@@ -128,7 +128,7 @@ internal static class GameUi
         b.FocusExited += () => down = false;
         b.GuiInput += e =>
         {
-            if (b.Disabled || e is not InputEventAction || NControllerManager.Instance?.InputType != InputType.Controller) return;
+            if (b.Disabled || e is not InputEventAction || !UsingController) return;
             if (e.IsActionPressed(MegaInput.select)) down = true;
             else if (down && e.IsActionReleased(MegaInput.select))
             {
