@@ -11,7 +11,8 @@
 (* Left out: what cards do (a play list is a number, and what a turn led  *)
 (* to is picked freely, the same for both sides: the engines agree); the  *)
 (* state hashes and the exchange of the result; orbs; forged commitments; *)
-(* a lost link, a quit or a frozen game (proofs/match has those).         *)
+(* a lost link, a quit or a frozen game (proofs/match has those); a card  *)
+(* choice during the start of turn 1, when the timer already runs.        *)
 EXTENDS Link, FiniteSets
 
 CONSTANTS
@@ -26,6 +27,7 @@ CONSTANTS
   WaitWatched,   \* TRUE: protocol 5. FALSE: go on without waiting for "watched", as before it
   HideUntilBoth, \* TRUE: reveal only once the opponent has committed
   AutoEnd,       \* TRUE: the timer ends the turn
+  SitterEnds,    \* TRUE: a player who sits out an extra turn hands in nothing at once
   HoldTie        \* TRUE: a tiebreaker waits until a player who sat out has a turn of their own (the fix of bug 87)
 
 VARIABLES link, lag, \* lag: per sender, ticks its oldest message has been on its way
@@ -76,7 +78,7 @@ StartTurn(n, spent) ==
 Continue(n, s, spent) ==
   LET f == fate[n.ses.turn] IN
   IF f.end = "on" /\ f.start = "over" THEN [n EXCEPT !.ses.phase = "Over"]
-  ELSE IF f.end = "on" /\ f.start = "on" /\ s \notin f.takes THEN EndTurn(StartTurn(n, 0), s)
+  ELSE IF f.end = "on" /\ f.start = "on" /\ s \notin f.takes /\ SitterEnds THEN EndTurn(StartTurn(n, 0), s)
   ELSE StartTurn(n, spent)
 
 Now(s) == [ses |-> ses[s], link |-> link]
@@ -257,6 +259,10 @@ NobodyGivesUp == \A s \in Sides : ~gaveUp[s]
 (* Whoever plays this turn is in a turn of their own while it is open.    *)
 EveryoneCanPlay == \A s \in Sides :
   ses[s].phase = "Planning" /\ s \in Takes(ses[s].turn) => game[s].at \in {"starting", "play"}
+
+(* Whoever sits this turn out has handed in at once, so the other player  *)
+(* never waits for them.                                                  *)
+SitterDone == \A s \in Sides : ses[s].phase = "Planning" => s \in Takes(ses[s].turn)
 
 (* No stuck turn: the duel always gets to its end, on both sides.         *)
 Finishes == <>Done
