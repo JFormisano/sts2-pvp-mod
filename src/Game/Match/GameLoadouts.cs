@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Runs;
 using Sts2Pvp.GameAdapter;
@@ -54,6 +55,7 @@ internal static class GameLoadouts
             if (wanted.Upgraded) CardCmd.Upgrade(card, CardPreviewStyle.None);
             player.Deck.AddInternal(card);
         }
+        player.Deck.InvokeCardAddFinished(); // the top bar's deck count recounts on this, not on the adds above
         foreach (var id in build.Relics)
         {
             if (ModelDb.AllRelics.FirstOrDefault(r => r.Id.Entry == id) is not { } model) { Skip("relic", id); continue; }
@@ -62,12 +64,20 @@ internal static class GameLoadouts
             relic.FloorAddedToDeck = 1;
             player.AddRelicInternal(relic);
         }
+        ShowRelics();
         if (rules.MaxPotions > player.MaxPotionCount) player.AddToMaxPotionCount(rules.MaxPotions - player.MaxPotionCount);
         foreach (var id in build.Potions)
         {
             if (ModelDb.AllPotions.FirstOrDefault(p => p.Id.Entry == id) is not { } model) { Skip("potion", id); continue; }
             if (!player.AddPotionInternal(model.ToMutable()).success) Skip("potion (no slot)", id);
         }
+    }
+
+    /// <summary>The relic bar adds a relic invisible and waits for the pick-up animation, which these never get.</summary>
+    private static void ShowRelics()
+    {
+        foreach (var holder in NRun.Instance?.GlobalUi.RelicInventory.RelicNodes ?? [])
+            holder.Relic.Icon.Modulate = holder.Relic.Icon.Modulate with { A = 1f };
     }
 
     private static void Skip(string what, string id) => MatchFlow.Log($"loadout: left out {what} {id}");
