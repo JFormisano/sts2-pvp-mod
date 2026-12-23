@@ -59,6 +59,8 @@ Phases: `NotStarted, Lobby, InRun, WaitingAtBoss, DuelStarting, Dueling, DuelFin
   * the games turn out to disagree: no result.
   The run hooks do nothing while waiting.
 
+* Rematch: `CanRematch` is true after a win, loss or draw while the link is open (not after a quit or with no result). `TakeRematchLink()` gives the link for a new `NetMatchSession`; dispose the old one as usual.
+
 ## Limits
 
 * There is no server. If the link breaks while the last message one side needs (the opponent's plays, or the message that settles the death rule) is still in flight, that side has `ConnectionLost` and the other has the result. No protocol can remove this window; it lasts one message.
