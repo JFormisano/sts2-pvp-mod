@@ -49,3 +49,6 @@ Outside duels the same stone hangs in the same place with one line in the title 
 (also `Opponent: starting`, and `(died)` or `(beat the boss)` at the end). It is 72 high and as wide as its text plus 40 px
 each side. It has no clock. Like the duel sign it is hidden on the map, the deck and the pause menu, and the game's card
 screens are drawn over it. Only one of the two signs ever shows.
+
+With two rows of relics the opponent sign hangs low enough to cover a room's own things, so it is hidden at a rest site,
+in an event (not an Ancient's) and over the open shop. It stays up everywhere else, and the duel sign is unchanged.
