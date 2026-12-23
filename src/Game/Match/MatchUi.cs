@@ -309,6 +309,12 @@ internal static class MatchUi
         _ = HideNoticeAsync(); // Refresh only runs during a match
     }
 
+    /// <summary>Takes a notice down early once what it says is over; a different one that has replaced it stays.</summary>
+    public static void ClearNotice(string text)
+    {
+        if (_noticeBack != null && GodotObject.IsInstanceValid(_noticeBack) && _notice!.Text == text) _noticeBack.Visible = false;
+    }
+
     private static async Task HideNoticeAsync()
     {
         await Task.Delay(8100);
