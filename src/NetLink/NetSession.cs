@@ -49,8 +49,8 @@ public sealed class NetSession : IDisposable
         LocalCharacter = _o.Character;
         _awaitingRematch = _o.Rematch == RematchStart.AskFirst;
         _lastRecv = _lastPing = _clock.Now;
-        // A rematch link can close before this session exists. Start in the lobby anyway, so Pump reads the goodbye and reports it.
-        Phase = transport.IsConnected || _o.Rematch != RematchStart.None ? SessionPhase.Lobby : SessionPhase.Disconnected;
+        // The link can close before this session exists. Start in the lobby anyway, so Pump reads what is left of it and reports the end.
+        Phase = SessionPhase.Lobby;
         if (isHost) { Seed = _o.Seed; MatchId = Guid.NewGuid().ToString("N"); }
     }
 
@@ -263,6 +263,8 @@ public sealed class NetSession : IDisposable
     public void Pump()
     {
         if (_released || Phase is SessionPhase.Disconnected) return;
+        // Asked before reading: the link can close while we read, and what came just before the close must still be read, next time.
+        bool connected = _t.IsConnected;
         while (_t.TryReceive(out var frame))
         {
             _lastRecv = _clock.Now;
@@ -272,7 +274,7 @@ public sealed class NetSession : IDisposable
             if (Phase == SessionPhase.Disconnected) return;
         }
         var now = _clock.Now;
-        if (!_t.IsConnected) { Fail("connection closed"); return; }
+        if (!connected) { Fail("connection closed"); return; }
         if (now - _lastRecv > _o.LinkTimeout) { Fail("link timeout"); return; }
         if (now - _lastPing >= _o.PingInterval) { _lastPing = now; Send(new PingMsg(now.Ticks)); }
 
