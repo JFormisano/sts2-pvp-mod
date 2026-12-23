@@ -59,7 +59,7 @@ The mod is compiled against the game's own files, so building it needs Windows, 
 
 1. Copy `Directory.Build.props.example` to `Directory.Build.props` and set `Sts2Path` to your game folder.
 2. Run `dotnet build Sts2Pvp.csproj -c Release`. This also copies the mod into the game's `mods` folder.
-3. To make a zip for your friend, run `powershell -File tools\package\package-mod.ps1`. It writes the zip and `INSTALL.txt` to `dist\`.
+3. To make a zip for your friend, run `powershell -File tools\package\package-mod.ps1`. It builds the mod itself and writes the zip and `INSTALL.txt` to `dist\`.
 
 ## Tests
 
