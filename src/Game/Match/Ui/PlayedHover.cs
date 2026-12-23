@@ -77,16 +77,13 @@ internal sealed class PlayedHover
 
     private static CardModel? Card(PlayedLine line)
     {
-        var id = CardIdOf(line);
+        var id = line.Play.CardId;
         var card = id == null ? null : ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == id)?.ToMutable();
         if (card == null || !line.Upgraded || !card.IsUpgradable) return card;
         card.UpgradeInternal();
         card.FinalizeUpgradeInternal();
         return card;
     }
-
-    // Waits for DuelCore.Play.CardId, which arrives from the duel phases branch.
-    private static string? CardIdOf(PlayedLine line) => null;
 
     /// <summary>The keyword tips only: a tip that is itself a card has nowhere to go here.</summary>
     private void Tips(IEnumerable<IHoverTip> tips, Vector2 at)

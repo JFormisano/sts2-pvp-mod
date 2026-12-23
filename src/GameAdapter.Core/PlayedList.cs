@@ -32,7 +32,7 @@ public static class PlayedList
 
     // An upgraded copy is a different line: its name is green and its card reads differently.
     private static bool Same(Play a, Play b) =>
-        a.Label == b.Label && (a.Traits & (PlayTraits.Potion | PlayTraits.Upgraded)) == (b.Traits & (PlayTraits.Potion | PlayTraits.Upgraded));
+        a.Label == b.Label && a.CardId == b.CardId && (a.Traits & (PlayTraits.Potion | PlayTraits.Upgraded)) == (b.Traits & (PlayTraits.Potion | PlayTraits.Upgraded));
 
     public static bool Scrolls(int lines) => lines > Shown;
 

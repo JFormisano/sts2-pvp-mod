@@ -20,6 +20,10 @@ public class PlayedListTests
     public void An_upgraded_copy_gets_its_own_line() =>
         Assert.Equal("Strike x1, Strike+ x1", Shown(Card("Strike"), Card("Strike", PlayTraits.Upgraded)));
 
+    [Fact]
+    public void Two_characters_cards_with_one_name_are_two_lines() =>
+        Assert.Equal("Strike x1, Strike x1", Shown(Card("Strike") with { CardId = "STRIKE_IRONCLAD" }, Card("Strike") with { CardId = "STRIKE_SILENT" }));
+
     [Theory]
     [InlineData(1, 126, false)]
     [InlineData(6, 296, false)]
