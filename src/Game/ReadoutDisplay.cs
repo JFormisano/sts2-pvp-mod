@@ -39,13 +39,14 @@ internal static class ReadoutDisplay
             // The same board the health bars show: held at the start of the turn until it resolves.
             var self = HeldDisplay.Me ?? s.State[DuelBridge.Me];
             var opp = HeldDisplay.Opponent ?? s.State[1 - DuelBridge.Me];
-            bool over = s.Phase == AdapterPhase.Over;
+            bool over = s.Phase == AdapterPhase.Over && !HeldDisplay.Playing;
             Mine.Show(DuelBridge.Local!, self, opp, over, _forecast?.Mine);
             Theirs.Show(DuelBridge.Opponent!, opp, self, over, _forecast?.Theirs);
             Total.Show(_forecast?.Damage ?? 0);
             Mine.LogIcons(DuelBridge.Local!);
             Theirs.LogIcons(DuelBridge.Opponent!);
-            ShowPlayed(s.LastPlayedAgainst(DuelBridge.Me));
+            // Not before the playback has shown them.
+            if (!HeldDisplay.Playing) ShowPlayed(s.LastPlayedAgainst(DuelBridge.Me));
         }
         catch (Exception e) { ModEntry.Log.Error("[duel] readout: " + e.Message); }
     }
@@ -53,7 +54,7 @@ internal static class ReadoutDisplay
     /// <summary>Works the forecast out again after a play; it stays up while we wait for the opponent.</summary>
     private static void UpdateForecast(IAdapterSession s)
     {
-        if (HeldDisplay.Opponent == null) { _forecast = null; _forecastFor = null; }
+        if (HeldDisplay.Opponent == null || HeldDisplay.Playing) { _forecast = null; _forecastFor = null; }
         else if (s.Phase == AdapterPhase.Planning && s.ActivePlayer == DuelBridge.Me && s.Preview is { } preview)
         {
             var turnEnd = DuelBridge.TurnEndForecast();

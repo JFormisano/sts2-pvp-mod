@@ -25,7 +25,7 @@ namespace DuelCore.Tests.Features
         private static string[] featureTags = ((string[])(null));
         
         private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Poison", "  Poison ticks at the start of each turn as in the base game: HP loss that ignore" +
-                "s block,\n  then the stack drops by 1.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+                "s block,\r\n  then the stack drops by 1.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         

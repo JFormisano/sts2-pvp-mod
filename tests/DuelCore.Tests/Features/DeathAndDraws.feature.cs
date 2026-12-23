@@ -24,8 +24,8 @@ namespace DuelCore.Tests.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Death checks and draws", "  Deaths are checked once both attack chains have finished.\n  A player at 0 HP st" +
-                "ill finishes their own chain, so both players can die in one turn.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Death checks and draws", "  Deaths are checked once both attack chains have finished.\r\n  A player at 0 HP s" +
+                "till finishes their own chain, so both players can die in one turn.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         

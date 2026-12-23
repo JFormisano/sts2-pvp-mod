@@ -7,17 +7,30 @@ namespace Sts2Pvp.DuelCore
     public enum EventKind
     {
         TurnStart, BlockCleared, PoisonTick, GainBlock, PowerChanged, LoseHp, Heal, OstySummoned,
-        DamageBlocked, DamageToHp, DamageToOsty, DoomKill, SuddenDeathHpLoss, PowerExpired, Death, DuelEnded, KillReward
+        DamageBlocked, DamageToHp, DamageToOsty, DoomKill, SuddenDeathHpLoss, PowerExpired, Death, DuelEnded, KillReward,
+        /// <summary>Died without damage saying so: Sacrifice on Osty (Detail "Osty"), or The Gambit. Amount is the HP left, above 0 after Lizard Tail.</summary>
+        Felled
         }
 
     /// <summary>One thing that happened during resolution, in order. For animation and for tests.</summary>
-    public sealed record DuelEvent(EventKind Kind, int Player, int Amount = 0, string? Detail = null, Phase Phase = Phase.None);
+    public sealed record DuelEvent(EventKind Kind, int Player, int Amount = 0, string? Detail = null, Phase Phase = Phase.None)
+    {
+        /// <summary>The resolution step it happened in, for playing a turn back: block, self powers or attacks; None for the rest.</summary>
+        public Phase Stage { get; init; }
+        /// <summary>Whose play caused it, or -1 if none in particular.</summary>
+        public int By { get; init; } = -1;
+        /// <summary>That play's place in <see cref="TurnResult.Plays"/>.</summary>
+        public int PlayIndex { get; init; } = -1;
+    }
 
     public sealed class TurnResult
     {
         public IReadOnlyList<DuelEvent> Events { get; }
         public DuelOutcome Outcome { get; }
         public string StateHash { get; }
+        /// <summary>The state the turn was resolved from, and both players' plays; null for a turn start.</summary>
+        public DuelState? Start { get; init; }
+        public IReadOnlyList<Play>[]? Plays { get; init; }
         public TurnResult(IReadOnlyList<DuelEvent> events, DuelOutcome outcome, string hash) { Events = events; Outcome = outcome; StateHash = hash; }
     }
 
@@ -132,12 +145,15 @@ namespace Sts2Pvp.DuelCore
             if (State.Outcome != DuelOutcome.Ongoing) throw new InvalidOperationException("Duel is over.");
             if (State.Turn < 1) throw new InvalidOperationException("Call BeginTurn() first.");
             var ev = new List<DuelEvent>();
-            ResolveCore(State, Rules, new[] { plays0 ?? Array.Empty<Play>(), plays1 ?? Array.Empty<Play>() }, ev, stopOnDeath: true, endOfTurn: true);
+            var start = State.Clone();
+            var plays = new[] { plays0 ?? Array.Empty<Play>(), plays1 ?? Array.Empty<Play>() };
+            ResolveCore(State, Rules, plays, ev, stopOnDeath: true, endOfTurn: true);
             // Max HP from a kill is the killer's at once, as in the base game: it counts if a drawn duel goes to the tiebreaker.
             // Done here and not in ResolveCore, so a planning preview never raises it.
             foreach (var kill in ev.Where(x => x.Kind == EventKind.KillReward && x.Detail == KillReward.MaxHp.ToString()).ToList())
                 State[kill.Player].MaxHp += kill.Amount;
-            return Finish(ev);
+            var r = Finish(ev);
+            return new TurnResult(r.Events, r.Outcome, r.StateHash) { Start = start, Plays = plays };
         }
 
         /// <summary>
@@ -198,6 +214,7 @@ namespace Sts2Pvp.DuelCore
                 ResolveCore(s.Clone(), rules, plays, new List<DuelEvent>(), stopOnDeath: false, endOfTurn: false, dealtBy);
             int Measured(int p, int i, DamageRider rider) =>
                 plays[p][i].Effects.Any(e => e is Damage d && d.Then == rider) && dealtBy.TryGetValue((p, i), out var n) ? n : 0;
+            int from = ev.Count;
             // Step 0: self effects of turn-start triggers, so e.g. a relic's Dexterity counts for this turn's block.
             for (int p = 0; p < 2; p++)
                 foreach (var play in plays[p].Where(x => x.TurnStart))
@@ -211,6 +228,8 @@ namespace Sts2Pvp.DuelCore
                     ev.Add(new DuelEvent(EventKind.PowerChanged, 1 - p, ap.Amount, ap.Power, Phase.SelfPower));
                 }
 
+            Mark(ev, from, Phase.SelfPower);
+
             // Step 1: block, both players (independent, so order between players is irrelevant).
             // Dexterity and the powers that change block (Fasten, Parry, Unmovable) apply here, in play order, so they cover only
             // what comes after them, as in the base game.
@@ -223,6 +242,7 @@ namespace Sts2Pvp.DuelCore
                 {
                     var play = plays[p][i];
                     if (play.TurnEnd) continue;
+                    int mark = ev.Count;
                     bool card = !play.TurnStart && !play.Has(PlayTraits.Potion | PlayTraits.Trigger);
                     var blocks = play.Effects.OfType<GainBlock>().ToList();
                     // This card's block and Dexterity, in the order it lists them. A turn-start trigger's Dexterity is already in.
@@ -262,26 +282,38 @@ namespace Sts2Pvp.DuelCore
                         else ApplyPowerTo(f, p, ap.Power, ap.Amount, ev, Phase.Block);
                     if (card && play.Has(PlayTraits.Shiv) && f.Get(Powers.HelicalDart) > 0)
                         ApplySelf(s, p, new ApplyPower(PowerTarget.Self, Powers.TempDexterity, f.Get(Powers.HelicalDart)), ev);
+                    Mark(ev, mark, Phase.Block, p, i);
                 }
             }
 
             // Step 2: self powers, self HP loss/heal, Osty summon, in play order.
             for (int p = 0; p < 2; p++)
-                foreach (var play in plays[p].Where(x => !x.TurnStart))
+                for (int i = 0; i < plays[p].Count; i++)
+                {
+                    var play = plays[p][i];
+                    if (play.TurnStart) continue;
+                    int mark = ev.Count;
                     foreach (var e in Flatten(new[] { play }, Phase.SelfPower))
                         // Block powers were applied in step 1, and so was Dexterity from anything but an end-of-turn play.
                         if (!(e is ApplyPower ap && IsBlockPower(ap)) && !(IsDexterity(e) && !play.TurnEnd)) ApplySelf(s, p, e, ev);
+                    Mark(ev, mark, Phase.SelfPower, p, i);
+                }
 
             // Reptile Trinket: each potion used gives temporary Strength.
             for (int p = 0; p < 2; p++)
-                foreach (var _ in plays[p].Where(x => x.Has(PlayTraits.Potion)))
-                    if (s[p].Get(Powers.ReptileTrinket) > 0)
+                for (int i = 0; i < plays[p].Count; i++)
+                    if (plays[p][i].Has(PlayTraits.Potion) && s[p].Get(Powers.ReptileTrinket) > 0)
+                    {
+                        int mark = ev.Count;
                         ApplySelf(s, p, new ApplyPower(PowerTarget.Self, Powers.FlexPotion, s[p].Get(Powers.ReptileTrinket)), ev);
+                        Mark(ev, mark, Phase.SelfPower, p, i);
+                    }
 
             // Step 3: attack chains. Juggernaut goes first: all block is in by now, so the order between players doesn't matter. Offense (Strength, Weak) and Body Slam block are read once, now: debuffs the opponent applies
             // this turn only bite from next turn, and the two chains don't affect each other, so they can run one after the other.
             var offense = new Offense[2];
             for (int p = 0; p < 2; p++) offense[p] = new Offense { Str = s[p].Strength, Weak = s[p].Weak, Block = s[p].Block, Vulnerable = s[p].Vulnerable, Debilitate = s[p].Get(Powers.Debilitate), Shrink = s[p].Get(Powers.Shrink) };
+            from = ev.Count;
             // End-of-turn block still protects against this turn's attacks, as in the base game.
             for (int p = 0; p < 2; p++)
                 foreach (var e in Flatten(plays[p].Where(x => x.TurnEnd).ToList(), Phase.Block))
@@ -297,11 +329,14 @@ namespace Sts2Pvp.DuelCore
                 if (armor > 0) ApplyBlock(s[p], p, new GainBlock(armor, true), rules, ev);
                 if (s[p].Get(Powers.Plating) > 0) s[p].AddPower(Powers.Plating, -1);
             }
+            Mark(ev, from, Phase.Block);
+            from = ev.Count;
             for (int p = 0; p < 2; p++)
             {
                 int gains = ev.Count(x => x.Kind == EventKind.GainBlock && x.Player == p && x.Amount > 0 && x.Phase == Phase.Block);
                 for (int g = 0; g < gains && s[p].Get(Powers.Juggernaut) > 0; g++) HitFighter(s[1 - p], 1 - p, s[p].Get(Powers.Juggernaut), false, true, ev);
             }
+            Mark(ev, from, Phase.Chain);
             for (int p = 0; p < 2; p++)
             if (s[p].Get(Powers.RedSkull) > 0 && s[p].Hp * 2 <= s[p].MaxHp) offense[p].Str += 3;
             // Undying Sigil: whether each side is doomed is read before either chain, counting the Doom coming this turn.
@@ -319,7 +354,9 @@ namespace Sts2Pvp.DuelCore
             {
                 int applications = plays[p].Where(x => !x.TurnStart).SelectMany(x => x.Effects).OfType<ApplyPower>().Count(x => x.Power == Powers.Doom)
                     + Enumerable.Range(0, plays[p].Count).Count(i => Measured(p, i, DamageRider.Doom) > 0);
-                s[p].Block += applications * s[p].Get(Powers.Shroud);
+                int shroud = applications * s[p].Get(Powers.Shroud);
+                s[p].Block += shroud;
+                if (shroud > 0) ev.Add(new DuelEvent(EventKind.GainBlock, p, shroud, null, Phase.Block) { Stage = Phase.Block });
             }
             if (atAttacks != null) { atAttacks[0] = s[0].Block; atAttacks[1] = s[1].Block; return; }
             // What an attack sets off against the attacker (Thorns, Reflect, Sic Em) waits until both chains are done, for the same reason.
@@ -328,10 +365,13 @@ namespace Sts2Pvp.DuelCore
             var attacked = new bool[2];
             var shivved = new bool[2];
             var monologue = new int[2];
+            from = ev.Count;
             SettleOsty(s, ev);
+            Mark(ev, from, Phase.Chain);
             for (int p = 0; p < 2; p++)
             foreach (var (play, index) in plays[p].Select((x, i) => (x, i)).OrderBy(x => x.x.TurnEnd)) // stable: cards keep their order
             {
+                int mark = ev.Count;
                 // Strangle and Oblivion bite on every card played after the one that applied them.
                 var victim = s[1 - p];
                 if (!play.TurnStart && !play.TurnEnd && !play.Has(PlayTraits.Potion | PlayTraits.Trigger))
@@ -411,10 +451,13 @@ namespace Sts2Pvp.DuelCore
                 // Monologue: the cards after it each add Strength for the rest of this turn.
                 if (isCard && monologue[p] > 0) offense[p].Str += monologue[p];
                 monologue[p] += play.Effects.OfType<ApplyPower>().Where(x => x.Power == Powers.Monologue).Sum(x => x.Amount);
+                Mark(ev, mark, Phase.Chain, p, index);
             }
 
+            from = ev.Count;
             foreach (var backlash in later) backlash();
             SettleOsty(s, ev);
+            Mark(ev, from, Phase.Chain);
 
             // Step 4: death check.
             var outcome = CheckDeaths(s, ev);
@@ -468,6 +511,13 @@ namespace Sts2Pvp.DuelCore
             for (int p = 0; p < 2; p++)
                 if (s[p].IsDead && !deadAfterChains[p]) ev.Add(new DuelEvent(EventKind.Death, p));
             if (stopOnDeath) s.Outcome = final;
+        }
+
+        /// <summary>Notes the step, and the play, behind the events added since <paramref name="from"/>.</summary>
+        private static void Mark(List<DuelEvent> ev, int from, Phase stage, int by = -1, int play = -1)
+        {
+            for (int i = from; i < ev.Count; i++)
+                if (ev[i].Stage == Phase.None) ev[i] = ev[i] with { Stage = stage, By = by, PlayIndex = play };
         }
 
         /// <summary>Intangible: no single hit or HP loss takes more than 1.</summary>
@@ -584,7 +634,8 @@ namespace Sts2Pvp.DuelCore
                     f.OstyHp += mended;
                     ev.Add(new DuelEvent(EventKind.Heal, p, mended, "Osty", Phase.SelfPower)); break;
                 case KillOsty when f.OstyAlive:
-                    f.OstyHp = 0; break;
+                    f.OstyHp = 0;
+                    ev.Add(new DuelEvent(EventKind.Felled, p, 0, "Osty", Phase.SelfPower)); break;
                 case SummonOsty so:
                     f.OstyMaxHp = f.OstyAlive ? f.OstyMaxHp + so.Hp : so.Hp;
                     f.OstyHp = f.OstyAlive ? f.OstyHp!.Value + so.Hp : so.Hp;
@@ -641,7 +692,11 @@ namespace Sts2Pvp.DuelCore
                     {
                         int blocked = blockBefore - def.Block, hurt = hpBefore - def.Hp, dealt = hurt + ostyBefore - (def.OstyHp ?? 0);
                         if (blocked > 0 && def.Get(Powers.Reflect) > 0) later.Add(() => HitFighter(atk, attackerIdx, blocked, false, true, ev));
-                        if (hurt > 0 && def.Get(Powers.TheGambit) > 0) def.Kill();
+                        if (hurt > 0 && def.Get(Powers.TheGambit) > 0 && def.Hp > 0)
+                        {
+                            def.Kill();
+                            ev.Add(new DuelEvent(EventKind.Felled, defIdx, def.Hp, null, Phase.Chain));
+                        }
                         OnHpLost(s, defIdx, hurt, ownTurn: false, ev);
                         if (dealt > 0 && atk.Get(Powers.ReaperForm) > 0) ApplyPowerTo(def, defIdx, Powers.Doom, dealt * atk.Get(Powers.ReaperForm), ev, Phase.Chain);
                         if (dealt > 0 && atk.Get(Powers.MonarchsGaze) > 0)

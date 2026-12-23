@@ -25,7 +25,7 @@ namespace DuelCore.Tests.Features
         private static string[] featureTags = ((string[])(null));
         
         private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Turn preview", "  While planning, a player sees what their own plays send at the opponent and the" +
-                " block they will have.\n  Working it out changes nothing in the duel.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+                " block they will have.\r\n  Working it out changes nothing in the duel.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         
