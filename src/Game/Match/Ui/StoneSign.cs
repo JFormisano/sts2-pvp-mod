@@ -1,6 +1,7 @@
 using Godot;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens.Capstones;
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using Sts2Pvp.GameAdapter;
 
 namespace Sts2Pvp.Game;
@@ -49,19 +50,12 @@ internal abstract class StoneSign
     public void AddTo(NGlobalUi ui)
     {
         ui.AddChild(Root);
-        ui.MoveChild(Root, UnderEverything(ui));
-    }
-
-    /// <summary>The sign's place among the children of the run's UI: the first that draws it under all of these.</summary>
-    protected static int UnderEverything(NGlobalUi ui) =>
-        new Node[] { ui.TopBar, ui.RelicInventory, ui.Overlays, ui.CapstoneContainer, ui.MapScreen }
-            .Min(node => IndexIn(ui, node));
-
-    /// <summary>Where the child of the run's UI that holds <paramref name="node"/> is drawn.</summary>
-    protected static int IndexIn(NGlobalUi ui, Node node)
-    {
-        while (node.GetParent() != ui) node = node.GetParent();
-        return node.GetIndex();
+        Node[] above = { ui.TopBar, ui.RelicInventory, ui.Overlays, ui.CapstoneContainer, ui.MapScreen };
+        ui.MoveChild(Root, above.Min(node =>
+        {
+            while (node.GetParent() != ui) node = node.GetParent();
+            return node.GetIndex();
+        }));
     }
 
     /// <summary>Slide down just far enough to clear the relics that reach under the sign.</summary>
@@ -79,8 +73,8 @@ internal abstract class StoneSign
         Root.OffsetTop = top; Root.OffsetBottom = top + _size.Y;
     }
 
-    /// <summary>The deck and the pause menu are up: the sign is not left showing through them.</summary>
-    public static bool UnderCapstone => NCapstoneContainer.Instance?.InUse == true;
+    /// <summary>The map, the deck and the pause menu cover the room: a sign is not left showing through them.</summary>
+    public static bool Covered => NMapScreen.Instance?.IsOpen == true || NCapstoneContainer.Instance?.InUse == true;
 
     /// <summary>A line of the sign's gold banner lettering.</summary>
     protected static Label Banner(int size, bool centered)
