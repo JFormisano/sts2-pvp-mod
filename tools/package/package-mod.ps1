@@ -1,6 +1,6 @@
 <#
 Zips a built mod for a friend: Sts2Pvp\Sts2Pvp.dll and Sts2Pvp\Sts2Pvp.json, to unzip into the game's mods folder.
-Writes dist\Sts2Pvp-<build id>.zip and puts the install steps beside it. Nothing is built, installed or sent.
+Writes dist\Sts2Pvp-<build id>.zip and puts the install steps beside it as plain text (send both files). Nothing is built, installed or sent.
 Usage (after a Release build):  powershell -File tools\package\package-mod.ps1 [-Dll path\to\Sts2Pvp.dll]
 With no -Dll it takes the Release build (dotnet build Sts2Pvp.csproj -c Release) and nothing else. The build id it prints is the one the PVP Match screen shows.
 #>
@@ -27,10 +27,14 @@ try {
   Copy-Item (Join-Path $repo 'Sts2Pvp.json') (Join-Path $stage 'Sts2Pvp/Sts2Pvp.json')
   $zip = Join-Path $OutDir "Sts2Pvp-$id.zip"
   Compress-Archive -Path (Join-Path $stage 'Sts2Pvp') -DestinationPath $zip -Force
-  Copy-Item (Join-Path $repo 'docs/install.md') (Join-Path $OutDir 'INSTALL.txt') -Force
+  # Plain text for Notepad: drop the Markdown heading, bold and code marks.
+  $steps = Get-Content (Join-Path $repo 'docs/install.md') -Raw -Encoding UTF8
+  $steps = $steps -replace '(?m)^#+ ', '' -replace '\*\*', '' -replace '`', ''
+  Set-Content (Join-Path $OutDir 'INSTALL.txt') $steps -Encoding UTF8 -NoNewline
 } finally {
   Remove-Item -Recurse -Force $stage
 }
 Write-Output "Build $id"
 Write-Output "Zip:   $zip"
 Write-Output "Steps: $(Join-Path $OutDir 'INSTALL.txt')"
+Write-Output 'Send both files to your friend: the zip and INSTALL.txt.'
