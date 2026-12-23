@@ -15,9 +15,7 @@
 (* - How long things take. "In the end" has no time limit here.            *)
 (*                                                                         *)
 (* Looser than the code: Pump reads every frame that is there in one go;   *)
-(* here a player may act between two of them. A side may also see the link *)
-(* closed with frames still unread: they can arrive right after Pump's     *)
-(* last TryReceive.                                                        *)
+(* here a player may act between two of them.                              *)
 (*                                                                         *)
 (* To add Custom Duel's settings: a "settings" message like "pick", sent   *)
 (* by the host, and a Ready that carries the settings it was given for.    *)
@@ -263,10 +261,11 @@ Read(s) ==
                   THEN Become(l, s, [q EXCEPT !.awaiting = FALSE, !.helloSent = TRUE], Greeting(s, q))
                   ELSE Become(l, s, [q EXCEPT !.wants = TRUE], << >>)
 
-(* "connection closed", or "link timeout" after a cut.                     *)
+(* "connection closed", or "link timeout" after a cut. Pump looks at the    *)
+(* connection before it reads, so by then everything has been read.        *)
 SeeClosed(s) ==
-  /\ Pumps(s)
-  /\ ~LinkConnected(link, s) \/ (link.cut /\ ~LinkCanRead(link, s))
+  /\ Pumps(s) /\ ~LinkCanRead(link, s)
+  /\ ~LinkConnected(link, s) \/ link.cut
   /\ Fail(s, link)
   /\ UNCHANGED <<oldActed, refused>>
 
