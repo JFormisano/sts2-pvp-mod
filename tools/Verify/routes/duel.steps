@@ -1,0 +1,5 @@
+# Two copies from the main menu into turn 1 of a Custom Duel, the quickest way to a duel.
+go custom-duel-lobby
+go ready
+wait state duel.canPlay=true --within 120
+guest wait state duel.canPlay=true --within 120

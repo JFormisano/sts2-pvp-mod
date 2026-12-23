@@ -87,9 +87,9 @@ The tests don't need the game. They need the .NET 8 SDK and run one project at a
 dotnet test tests/DuelCore.Tests
 ```
 
-The projects are `CardCoverage.Tests`, `DuelCore.Tests`, `GameAdapter.Core.Tests`, `GameAdapter.Tests`, `MatchFlow.Tests`, `NetLink.Specs` and `NetLink.Tests`. A test run may reformat some `*.feature.cs` files; don't commit those changes.
+The projects are `CardCoverage.Tests`, `DuelCore.Tests`, `GameAdapter.Core.Tests`, `GameAdapter.Tests`, `MatchFlow.Tests`, `NetLink.Specs`, `NetLink.Tests` and `Verify.Tests`. A test run may reformat some `*.feature.cs` files; don't commit those changes.
 
-Scripted duels that run inside the game are described in [docs/autoplay.md](docs/autoplay.md).
+New features are tested in the real game with a CLI that clicks and looks as a player does: [how to use it](.claude/skills/verify/SKILL.md), and the [feature map](docs/features.md) it goes by. The older scripted duels are described in [docs/autoplay.md](docs/autoplay.md).
 
 ## Layout
 

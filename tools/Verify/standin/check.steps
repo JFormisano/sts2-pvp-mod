@@ -1,0 +1,37 @@
+# Everything the test connection can do, on the stand-in app. run.sh runs it.
+check text "nothing yet"
+check on "Host"
+check off "Ready"
+check no-text "Ghost"            # fully see-through
+click "Host"                     # sits in a moved layer
+check text "pressed Host"
+check state clicks=1
+click "Twin#2"
+check text "pressed Twin 2"
+hover "Hover me"
+check text "tip is up"
+hover @960,20
+check text "tip is gone"
+click "Random"
+type "SEED 42"
+check state "field=SEED 42"
+key Backspace
+check state "field=SEED 4"
+scroll "Wheel" 3
+scroll "Wheel" -1
+check state scroll=2
+film drag
+drag "Strike" "opponent"
+cut
+check state "last~dropped Strike at 1[34]\d\d,[78]\d\d"
+key F9
+check state key=F9
+pad up
+check state pad=up
+shot end
+guest click "Host"
+guest check state clicks=1
+check state clicks=1             # the other copy's click did not land here
+check same-turns
+check log "open" =1
+check no-log "ERROR"

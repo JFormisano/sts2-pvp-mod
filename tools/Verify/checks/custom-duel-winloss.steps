@@ -1,0 +1,36 @@
+# The CLI's version of the "winloss" scenario in tests/autoplay/run-custom-duel.ps1.
+# Start with: --copies 2 --env STS2PVP_AUTOMATCH=win --env STS2PVP_REMATCH=10 --env STS2PVP_AUTOPLAY_QUIT=0
+#   --guest-env STS2PVP_AUTOMATCH=lose --guest-env STS2PVP_REMATCH=10 --guest-env STS2PVP_AUTOPLAY_QUIT=0
+# The way in is clicked here; both copies then play the duels by themselves.
+go custom-duel-lobby
+check text "Custom Duel"
+guest check text "Custom Duel"
+shot lobby
+guest shot lobby
+film way-in
+go ready
+wait log "duel ready" --within 120
+wait state duel.turn=1 --within 60
+pause 3
+cut
+shot duel
+guest shot duel
+wait log "duel result: act 1 Verdict=Win final=True" --within 400
+wait text "Rematch" --within 60
+shot result
+wait log "test: pressed Rematch: True" --within 60
+wait state match.phase=Lobby --within 60
+guest wait state match.phase=Lobby --within 60
+wait on .NConfirmButton
+guest wait on .NConfirmButton
+go ready
+wait log "duel result: act 1" =2 --within 400
+guest wait log "duel result: act 1" =2 --within 60
+check log "duel result: act 1 Verdict=Win final=True" =2
+guest check log "duel result: act 1 Verdict=Loss final=True" =2
+check log "pressed Rematch: True" =1
+check no-log "floor entered"
+guest check no-log "floor entered"
+check no-log "\[match\] ERROR|automatch step failed|ERROR.*\[(match|duel)\]"
+guest check no-log "\[match\] ERROR|automatch step failed|ERROR.*\[(match|duel)\]"
+check same-turns

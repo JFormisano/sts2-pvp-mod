@@ -1,0 +1,20 @@
+; A small Godot app that stands in for the game, to test src/Game/Verify without it. See run.sh.
+config_version=5
+
+[application]
+config/name="StandIn"
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.5", "C#")
+
+[display]
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+
+[dotnet]
+project/assembly_name="StandIn"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
