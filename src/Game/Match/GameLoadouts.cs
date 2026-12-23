@@ -1,8 +1,11 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Potions;
+using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
+using MegaCrit.Sts2.Core.Models.PotionPools;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Runs;
 using Sts2Pvp.GameAdapter;
@@ -39,6 +42,12 @@ internal static class GameLoadouts
     }
 
     public static string CardName(string id) => Card(id)?.Title ?? id;
+    public static RelicModel? Relic(string id) => ModelDb.AllRelics.FirstOrDefault(r => r.Id.Entry == id);
+    public static PotionModel? Potion(string id) => ModelDb.AllPotions.FirstOrDefault(p => p.Id.Entry == id);
+
+    /// <summary>What to call a card, relic or potion in a loadout problem.</summary>
+    public static string Name(string id) =>
+        Card(id)?.Title ?? Relic(id)?.Title.GetFormattedText() ?? Potion(id)?.Title.GetFormattedText() ?? id;
 
     /// <summary>What the builder lists for a character: its own cards, then colorless, each by rarity and name.</summary>
     public static IReadOnlyList<CardModel> Cards(CharacterModel character, LoadoutPool pool)
@@ -63,8 +72,9 @@ internal static class GameLoadouts
             character.StartingDeck.Select(c => c.Id.Entry).ToList(),
             basics.Select(c => c.Id.Entry).ToHashSet(),
             character.StartingRelics.Select(r => r.Id.Entry).ToHashSet(),
-            ModelDb.AllRelics.Select(r => r.Id.Entry).ToHashSet(),
-            ModelDb.AllPotions.Select(p => p.Id.Entry).ToHashSet());
+            // Rarity None is the game's placeholders (Circlet, the deprecated ones); the mock pool is its own test data.
+            ModelDb.AllRelics.Where(r => r.Rarity != RelicRarity.None).Select(r => r.Id.Entry).ToHashSet(),
+            ModelDb.AllPotions.Where(p => p.Rarity != PotionRarity.None && p.Pool is not MockPotionPool).Select(p => p.Id.Entry).ToHashSet());
     }
 
     /// <summary>

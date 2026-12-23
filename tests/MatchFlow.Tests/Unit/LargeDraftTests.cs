@@ -20,4 +20,16 @@ public class LargeDraftTests
         Assert.Equal((300, 300), (draft.Cards.Count, draft.Upgrades));
         Assert.Empty(draft.Problems(rules));
     }
+
+    [Fact]
+    public void Fifty_relics_go_in_and_the_next_does_not()
+    {
+        var rules = LargeLoadoutTests.Widest;
+        var draft = new LoadoutDraft(LargeLoadoutTests.Pool);
+        var relics = LargeLoadoutTests.Pool.Relics.ToList();
+        foreach (var id in relics.Take(50)) Assert.True(draft.ToggleRelic(id, rules));
+        Assert.False(draft.ToggleRelic(relics[50], rules));
+        Assert.Equal(50, draft.Relics.Count);
+        Assert.Empty(draft.RelicProblems(rules));
+    }
 }

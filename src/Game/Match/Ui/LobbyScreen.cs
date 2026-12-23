@@ -203,8 +203,10 @@ internal sealed class LobbyScreen
         var problems = MatchFlow.LoadoutProblems(_duelRules);
         _fits = problems.Count == 0;
         int cards = draft?.Cards.Count ?? 0;
-        // Relics and potions join the loadout with their tabs.
-        var text = _fits ? $"[center]{cards} card{(cards == 1 ? "" : "s")}, 0 relics, 0 potions[/center]" : GameUi.ProblemMarkup(problems[0]);
+        static string Many(int n, string what) => $"{n} {what}{(n == 1 ? "" : "s")}";
+        var text = _fits
+            ? $"[center]{Many(cards, "card")}, {Many(draft?.Relics.Count ?? 0, "relic")}, {Many(draft?.Potions.Count ?? 0, "potion")}[/center]"
+            : GameUi.ProblemMarkup(problems[0]);
         if (_summary!.Text != text) _summary.Text = text;
         _build.Disabled = _ready; // what was readied is what goes into the duel
     }
