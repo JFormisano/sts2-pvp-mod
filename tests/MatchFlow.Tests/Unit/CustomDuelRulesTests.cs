@@ -22,16 +22,16 @@ public class CustomDuelRulesTests
     }
 
     [Theory]
-    [InlineData(RuleId.MaxDeck, 50)]
-    [InlineData(RuleId.MaxCopies, 10)]
-    [InlineData(RuleId.MaxUpgrades, 30)]
-    [InlineData(RuleId.MaxRelics, 20)]
-    [InlineData(RuleId.MaxPotions, 5)]
-    public void Plus_stops_at_the_top(RuleId id, int top)
+    [InlineData(RuleId.MaxDeck, "300")]
+    [InlineData(RuleId.MaxCopies, "Unlimited")]
+    [InlineData(RuleId.MaxUpgrades, "Unlimited")]
+    [InlineData(RuleId.MaxRelics, "50")]
+    [InlineData(RuleId.MaxPotions, "5")]
+    public void Plus_stops_at_the_top(RuleId id, string top)
     {
         var rules = new CustomDuelRules();
-        for (int i = 0; i < 100; i++) rules = rules.Step(id, 1);
-        Assert.Equal(top.ToString(), rules.Text(id));
+        for (int i = 0; i < 400; i++) rules = rules.Step(id, 1);
+        Assert.Equal(top, rules.Text(id));
     }
 
     [Fact]
@@ -39,8 +39,10 @@ public class CustomDuelRulesTests
     {
         var rules = new CustomDuelRules();
         Assert.Equal(rules, rules.Step(RuleId.StartingHealth, -1));
-        Assert.Equal(50, rules.Step(RuleId.StartingHealth, 1).StartingHealth);
-        Assert.Null(rules.Step(RuleId.StartingHealth, 1).Step(RuleId.StartingHealth, -1).StartingHealth);
+        Assert.Equal(80, rules.Step(RuleId.StartingHealth, 1).StartingHealth);
+        var one = new CustomDuelRules(StartingHealth: 1);
+        Assert.Null(one.Step(RuleId.StartingHealth, -1).StartingHealth);
+        Assert.Equal(1, new CustomDuelRules(StartingHealth: 80).Step(RuleId.StartingHealth, -1, 100).StartingHealth);
     }
 
     [Theory]
@@ -50,8 +52,93 @@ public class CustomDuelRulesTests
 
     [Fact]
     public void Rules_out_of_range_are_pulled_back_in() =>
-        Assert.Equal(new CustomDuelRules(MaxDeck: 50, MinDeck: 50, MaxPotions: 0),
+        Assert.Equal(new CustomDuelRules(MaxDeck: 300, MinDeck: 300, MaxPotions: 0),
             CustomDuelRules.Decode(new CustomDuelRules(MaxDeck: 900, MinDeck: 800, MaxPotions: -1).Encode()));
+
+    [Theory]
+    [InlineData(RuleId.MaxCopies, 10)]
+    [InlineData(RuleId.MaxUpgrades, 30)]
+    public void Unlimited_is_one_press_past_the_top_number(RuleId id, int top)
+    {
+        var atTop = new CustomDuelRules(MaxCopies: 10, MaxUpgrades: 30);
+        var unlimited = atTop.Step(id, 1);
+        Assert.Equal("Unlimited", unlimited.Text(id));
+        Assert.Equal(unlimited, unlimited.Step(id, 1));
+        Assert.Equal(top.ToString(), unlimited.Step(id, -1).Text(id));
+    }
+
+    [Fact]
+    public void Unlimited_reaches_the_guest()
+    {
+        var m = new Lobby();
+        var rules = new CustomDuelRules(MaxCopies: CustomDuelRules.Unlimited, MaxUpgrades: CustomDuelRules.Unlimited);
+        m.Host.SetRules(rules);
+        m.Deliver();
+        Assert.Equal(rules, m.Guest.Rules);
+        Assert.Equal(("Unlimited", "Unlimited"), (m.Guest.Rules.Text(RuleId.MaxCopies), m.Guest.Rules.Text(RuleId.MaxUpgrades)));
+    }
+
+    [Theory]
+    [InlineData(1, 1, 1, 0, 1)]
+    [InlineData(300, 300, 50, 5, 5000)]
+    public void The_ends_of_each_range_reach_the_guest(int most, int least, int relics, int potions, int health)
+    {
+        var rules = new CustomDuelRules(MaxDeck: most, MinDeck: least, MaxRelics: relics, MaxPotions: potions, StartingHealth: health);
+        var m = new Lobby(rules);
+        Assert.Equal(rules, m.Guest.Rules);
+    }
+
+    [Theory]
+    [InlineData(301, 51, 6, 5001, 300, 50, 5, 5000)]
+    [InlineData(0, -1, -1, 0, 1, 0, 0, 1)]
+    public void Past_an_end_is_pulled_back(int deck, int relics, int potions, int health, int toDeck, int toRelics, int toPotions, int toHealth) =>
+        Assert.Equal(new CustomDuelRules(MaxDeck: toDeck, MinDeck: Math.Min(10, toDeck), MaxRelics: toRelics, MaxPotions: toPotions, StartingHealth: toHealth),
+            CustomDuelRules.Decode(new CustomDuelRules(MaxDeck: deck, MaxRelics: relics, MaxPotions: potions, StartingHealth: health).Encode()));
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5000)]
+    public void A_duel_can_be_played_at_either_end_of_health(int health)
+    {
+        var m = new Lobby(new CustomDuelRules(StartingHealth: health));
+        m.Host.Ready(); m.Guest.Ready(); m.Deliver();
+        m.Host.BossDefeated(1, 1, new DuelLoadout(80), 80);
+        m.Guest.BossDefeated(1, 1, new DuelLoadout(70), 70);
+        m.Deliver();
+        m.Host.StartDuel(); m.Guest.StartDuel(); m.Deliver();
+        var guest = m.Guest.Duel!;
+        Assert.Equal((health, health), (guest.State[0].MaxHp, guest.State[1].MaxHp));
+        m.Host.Duel!.AddPlay(Drive.Hit(1));
+        m.Host.Duel.EndPlanning(); guest.EndPlanning();
+        m.Deliver();
+        Assert.Equal(health - 1, guest.State[1].Hp);
+        if (health == 1) Assert.Equal((MatchVerdict.Win, MatchVerdict.Loss), (m.Host.Result!.Verdict, m.Guest.Result!.Verdict));
+        else Assert.Equal((MatchPhase.Dueling, MatchPhase.Dueling), (m.Host.Phase, m.Guest.Phase));
+    }
+
+    [Theory]
+    [InlineData(RuleId.StartingHealth, "5000")]
+    [InlineData(RuleId.MaxDeck, "300")]
+    [InlineData(RuleId.MaxRelics, "50")]
+    public void A_held_button_crosses_its_range_quickly(RuleId id, string top)
+    {
+        var rules = new CustomDuelRules(StartingHealth: 1);
+        int repeats = 0;
+        while (rules.Step(id, 1) != rules) rules = rules.Step(id, 1, CustomDuelRules.HoldAmount(id, repeats++));
+        Assert.InRange(repeats, 1, 80); // at 0.08 s each, under 7 s
+        Assert.Equal(top, rules.Text(id));
+    }
+
+    [Theory]
+    [InlineData("1", 1)]
+    [InlineData(" 5000 ", 5000)]
+    [InlineData("999999", 5000)]
+    [InlineData("0", 1)]
+    [InlineData("", null)]
+    [InlineData("normal", null)]
+    [InlineData("12a", 70)]
+    public void Typed_health(string text, int? health) =>
+        Assert.Equal(health, new CustomDuelRules(StartingHealth: 70).WithTypedHealth(text).StartingHealth);
 
     // ---------------------------------------------------------------- over the link
 
