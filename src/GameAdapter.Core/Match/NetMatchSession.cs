@@ -44,6 +44,16 @@ public sealed class NetMatchSession : IMatchSession
     public MatchPhase Phase { get; private set; } = MatchPhase.NotStarted;
     public string? Seed => _net.Seed;
     public MatchMode Mode => _net.Mode;
+    private (string? Text, CustomDuelRules Rules) _decoded = (null, new());
+    public CustomDuelRules Rules
+    {
+        get
+        {
+            if (_decoded.Text != _net.Rules) _decoded = (_net.Rules, CustomDuelRules.Decode(_net.Rules));
+            return _decoded.Rules;
+        }
+    }
+    public bool ReadyWithdrawn => _net.ReadyWithdrawn;
     /// <summary>The act whose duel decides the match. A custom duel has only the one.</summary>
     private int FinalAct => Mode == MatchMode.CustomDuel ? 1 : 3;
     public bool CanReady => Phase == MatchPhase.Lobby && _net.HandshakeComplete;
@@ -83,6 +93,11 @@ public sealed class NetMatchSession : IMatchSession
     public void PickCharacter(string character)
     {
         if (Phase is MatchPhase.NotStarted or MatchPhase.Lobby) _net.SetCharacter(character);
+    }
+
+    public void SetRules(CustomDuelRules rules)
+    {
+        if (Phase is MatchPhase.NotStarted or MatchPhase.Lobby) _net.SetRules(rules.Encode());
     }
 
     public void Ready()
@@ -258,6 +273,9 @@ public sealed class NetMatchSession : IMatchSession
         if (theirs == null || theirs.MaxHp <= 0) { Abandon(MatchEndReason.Desync, "opponent sent no usable duel loadout"); return; }
 
         var mine = _loadout!;
+        // The host's starting health replaces each character's own, the same way on both sides.
+        if (Mode == MatchMode.CustomDuel && Rules.StartingHealth is { } health)
+            (mine, theirs) = (mine with { MaxHp = health }, theirs with { MaxHp = health });
         var (host, client) = _net.IsHost ? (mine, theirs) : (theirs, mine);
         bool final = act == FinalAct;
         Duel = new NetDuelSession(_net, act, host.ToFighter(), client.ToFighter(), _rules, tiebreakOnDraw: final);

@@ -93,6 +93,15 @@ internal sealed class MatchFlow
     public static bool Busy => Current != null || _connecting != null;
     /// <summary>The seed of the match being hosted, known before anyone has connected. Null when joining.</summary>
     public static string? HostSeed { get; private set; }
+    /// <summary>The custom duel limits this player hosts with. Kept for a rematch and the next time they host.</summary>
+    public static CustomDuelRules HostRules { get; private set; } = new();
+
+    /// <summary>Host: change a limit in the lobby, before or after the other player has arrived.</summary>
+    public static void ChangeRules(CustomDuelRules rules)
+    {
+        HostRules = rules;
+        Current?.Match.SetRules(rules);
+    }
 
     /// <summary>Change character in the lobby, before or after the other player has arrived.</summary>
     public static void Pick(CharacterModel character)
@@ -140,6 +149,7 @@ internal sealed class MatchFlow
                 ModVersion = LinkModVersion,
                 Seed = HostSeed ?? "",
                 Mode = mode,
+                Rules = host ? HostRules.Encode() : null, // may have changed while we waited
                 Rematch = rematch,
             });
             Current = new MatchFlow(new NetMatchSession(net), host, autoReady, typed);
