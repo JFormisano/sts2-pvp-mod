@@ -135,6 +135,7 @@ public static partial class Autoplay
             await Task.Delay(800); // draws and channels finish
             if (potion == null) record.Hand.Add((id, me.PlayerCombatState.Hand.Cards.Count - hand));
             if (sc.HeldDamage != null) { CheckHeldIcons(s, Record, id); Shot($"turn{s.Turn}-after-{id}", 0); }
+            if (sc.HeldDamage != null && id == "BASH") await CheckHeldAimAsync(s, me);
         }
         if (sc.HeldDamage != null) await CheckHeldPlannedAsync(s, Record);
         record.PlannedHp = DuelBridge.Opponent?.CurrentHp;

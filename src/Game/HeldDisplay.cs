@@ -1,6 +1,7 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
@@ -218,6 +219,16 @@ internal static class HeldPowerIconPatch
 }
 
 /// <summary>A held icon's number doesn't move, so it doesn't flash either.</summary>
+[HarmonyPatch(typeof(PowerModel), nameof(PowerModel.HoverTips), MethodType.Getter)]
+internal static class HeldPowerTipsPatch
+{
+    // A power the turn did not start with reads 0 while held: it has no tip yet, as it has no icon yet.
+    static void Postfix(PowerModel __instance, ref IEnumerable<IHoverTip> __result)
+    {
+        if (HeldDisplay.NotYetThere(__instance)) __result = Array.Empty<IHoverTip>();
+    }
+}
+
 [HarmonyPatch(typeof(NPower), "FlashPower")]
 internal static class HeldPowerFlashPatch
 {
