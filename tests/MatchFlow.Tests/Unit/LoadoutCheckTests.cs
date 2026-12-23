@@ -84,6 +84,17 @@ public class LoadoutCheckTests
     [InlineData("NOPE", "NOPE isn't a relic.")]
     public void Bad_relics(string relics, string problem) => Assert.Equal(new[] { problem }, Check(Build(relics: relics)));
 
+    [Theory]
+    [InlineData("ARCHAIC_TOOTH")]
+    [InlineData("DUSTY_TOME")]
+    [InlineData("SEA_GLASS")]
+    [InlineData("TOUCH_OF_OROBAS")]
+    public void Relics_that_need_setting_up_first_are_refused(string relic)
+    {
+        var pool = Pool with { Relics = new HashSet<string> { relic } };
+        Assert.Equal(new[] { $"{relic} can't be used yet." }, LoadoutCheck.Problems(Build(relics: relic), pool, Rules));
+    }
+
     [Fact]
     public void Potions_may_repeat_up_to_the_limit()
     {
