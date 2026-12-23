@@ -28,12 +28,14 @@ internal sealed class PlayedHover
     public void AddTo(NGlobalUi ui)
     {
         ui.AddChild(_root);
-        Node[] screens = { ui.Overlays, ui.CapstoneContainer, ui.MapScreen };
-        ui.MoveChild(_root, screens.Min(node =>
+        // The relics and the version text are drawn after the screens in this UI, so sitting under the screens would put
+        // the card under them too. Over a screen is no worry: the tablet drops its selection as soon as one covers it.
+        Node[] below = { ui.RelicInventory, ui.DebugInfo };
+        ui.MoveChild(_root, below.Max(node =>
         {
             while (node.GetParent() != ui) node = node.GetParent();
             return node.GetIndex();
-        }));
+        }) + 1);
     }
 
     public void Show(PlayedLine line, float tabletLeft, float lineTop)
