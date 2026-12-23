@@ -18,6 +18,8 @@ param(
   [string]$ClientRelic = '',
   [string]$HostDuelCards = '',    # STS2PVP_DUELCARDS: card id played first on turn 1 of the 1st|2nd|3rd duel, e.g. FEED|THE_HUNT|HAND_OF_GREED
   [string]$ClientDuelCards = '',
+  [string]$HostDuelMaxHp = '',   # STS2PVP_DUELMAXHP: max HP taken into the duel of act 1|2|3 only, e.g. ||1
+  [string]$ClientDuelMaxHp = '',
   [int]$HostRunHp = 0,            # STS2PVP_RUNHP: the copy stays hurt (this much HP) through the run, to look at a hurt run entering a duel
   [int]$ClientRunHp = 0,
   [string]$StopWhenLog = '',      # with -StopWhenCount: kill both copies once the host log has this pattern this many times
@@ -43,6 +45,7 @@ try {
   $env:STS2PVP_MATCH = 'host'; $env:STS2PVP_AUTOMATCH = $HostMode; $env:STS2PVP_LOGFILE = $hostLog
   if ($Shots) { $env:STS2PVP_SHOTS = (New-Item -ItemType Directory -Force (Join-Path $Shots 'host')).FullName }
   if ($HostDuelCards) { $env:STS2PVP_DUELCARDS = $HostDuelCards } else { Remove-Item Env:STS2PVP_DUELCARDS -ErrorAction SilentlyContinue }
+  if ($HostDuelMaxHp) { $env:STS2PVP_DUELMAXHP = $HostDuelMaxHp } else { Remove-Item Env:STS2PVP_DUELMAXHP -ErrorAction SilentlyContinue }
   if ($HostRunHp -gt 0) { $env:STS2PVP_RUNHP = $HostRunHp } else { Remove-Item Env:STS2PVP_RUNHP -ErrorAction SilentlyContinue }
   if ($HostMaxHp -gt 0) { $env:STS2PVP_MAXHP = $HostMaxHp } else { Remove-Item Env:STS2PVP_MAXHP -ErrorAction SilentlyContinue }
   if ($HostRelic) { $env:STS2PVP_RELIC = $HostRelic } else { Remove-Item Env:STS2PVP_RELIC -ErrorAction SilentlyContinue }
@@ -54,6 +57,7 @@ try {
   $env:STS2PVP_MATCH = 'join:127.0.0.1'; $env:STS2PVP_AUTOMATCH = $ClientMode; $env:STS2PVP_LOGFILE = $clientLog
   if ($Shots) { $env:STS2PVP_SHOTS = (New-Item -ItemType Directory -Force (Join-Path $Shots 'client')).FullName }
   if ($ClientDuelCards) { $env:STS2PVP_DUELCARDS = $ClientDuelCards } else { Remove-Item Env:STS2PVP_DUELCARDS -ErrorAction SilentlyContinue }
+  if ($ClientDuelMaxHp) { $env:STS2PVP_DUELMAXHP = $ClientDuelMaxHp } else { Remove-Item Env:STS2PVP_DUELMAXHP -ErrorAction SilentlyContinue }
   if ($ClientRunHp -gt 0) { $env:STS2PVP_RUNHP = $ClientRunHp } else { Remove-Item Env:STS2PVP_RUNHP -ErrorAction SilentlyContinue }
   if ($ClientMaxHp -gt 0) { $env:STS2PVP_MAXHP = $ClientMaxHp } else { Remove-Item Env:STS2PVP_MAXHP -ErrorAction SilentlyContinue }
   if ($ClientRelic) { $env:STS2PVP_RELIC = $ClientRelic } else { Remove-Item Env:STS2PVP_RELIC -ErrorAction SilentlyContinue }
@@ -79,7 +83,7 @@ try {
     if (-not $p.WaitForExit($left)) { $p.Kill(); Write-Output "Stopped copy $($p.Id): still running after $TimeoutMinutes minutes" }
   }
 } finally {
-  'STS2PVP_MATCH','STS2PVP_MODE','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_CHARACTER','STS2PVP_DECK','STS2PVP_RELIC','STS2PVP_DUELCARDS','STS2PVP_MAXHP','STS2PVP_RUNHP','STS2PVP_REMATCH' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
+  'STS2PVP_MATCH','STS2PVP_MODE','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_CHARACTER','STS2PVP_DECK','STS2PVP_RELIC','STS2PVP_DUELCARDS','STS2PVP_MAXHP','STS2PVP_RUNHP','STS2PVP_DUELMAXHP','STS2PVP_REMATCH' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
 }
 foreach ($f in $hostLog, $clientLog) {
   Write-Output "== $f"

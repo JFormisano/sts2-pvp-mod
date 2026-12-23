@@ -112,16 +112,40 @@ internal static class MatchAutoplay
     private static object? _duelRef;
     private static int _duelNo;
 
+    /// <summary>STS2PVP_DUELMAXHP=A|B|C: the max HP this copy takes into the duel of act 1, 2 and 3 (empty entry: the run's own), without playing the run at that HP.</summary>
+    public static int? DuelMaxHp(int act)
+    {
+        var list = (System.Environment.GetEnvironmentVariable("STS2PVP_DUELMAXHP") ?? "").Split('|');
+        return act >= 1 && act <= list.Length && int.TryParse(list[act - 1], out int hp) && hp > 0 ? hp : null;
+    }
+
     /// <summary>
-    /// STS2PVP_DUELCARDS=A|B|C: the card (by id) generated into this copy's hand and played first on turn 1 of the 1st, 2nd and 3rd duel
-    /// (empty entry: none). A kill with Feed, Hand of Greed or The Hunt in a match, against a small STS2PVP_MAXHP.
+    /// STS2PVP_DUELCARDS=A|B|C: what this copy plays first on turn 1 of the 1st, 2nd and 3rd duel (empty entry: none): card or potion ids,
+    /// comma separated, generated into the hand or belt. A kill with Feed, Hand of Greed or The Hunt in a match, against a small STS2PVP_MAXHP.
     /// </summary>
     private static async Task PlayDuelCardsAsync(Player me, NetDuelSession d)
     {
         if (!ReferenceEquals(_duelRef, d)) { _duelRef = d; _duelNo++; }
         var list = (System.Environment.GetEnvironmentVariable("STS2PVP_DUELCARDS") ?? "").Split('|');
         if (_duelNo > list.Length || string.IsNullOrWhiteSpace(list[_duelNo - 1])) return;
-        string id = list[_duelNo - 1].Trim();
+        foreach (var id in list[_duelNo - 1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            await PlayDuelItemAsync(me, d, id);
+    }
+
+    private static async Task PlayDuelItemAsync(Player me, NetDuelSession d, string id)
+    {
+        var potion = MegaCrit.Sts2.Core.Models.ModelDb.AllPotions.FirstOrDefault(p => p.Id.Entry == id);
+        if (potion != null)
+        {
+            await PotionCmd.TryToProcure(potion.ToMutable(), me);
+            var held = me.Potions.FirstOrDefault(p => p.Id.Entry == id);
+            int queued = d.PendingPlays(DuelBridge.Me).Count;
+            held?.EnqueueManualUse(held.TargetType == TargetType.AnyEnemy ? DuelBridge.Opponent : me.Creature);
+            for (double t = 0; t < 8 && held != null && d.PendingPlays(DuelBridge.Me).Count <= queued; t += 0.05) await Task.Delay(50);
+            MatchFlow.Log($"test: duel {_duelNo} turn 1: drank {id} (queued={d.PendingPlays(DuelBridge.Me).Count > queued})");
+            await Task.Delay(500);
+            return;
+        }
         var model = MegaCrit.Sts2.Core.Models.ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == id);
         if (model == null) { MatchFlow.Log("test: unknown duel card " + id); return; }
         await PlayerCmd.GainEnergy(10, me);
@@ -129,7 +153,7 @@ internal static class MatchAutoplay
         await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, me);
         await Task.Delay(1000);
         int before = d.PendingPlays(DuelBridge.Me).Count;
-        bool played = card.TryManualPlay(DuelBridge.Opponent);
+        bool played = card.TryManualPlay(card.TargetType == TargetType.AnyEnemy ? DuelBridge.Opponent : null);
         for (double t = 0; t < 8 && played && d.PendingPlays(DuelBridge.Me).Count <= before; t += 0.05) await Task.Delay(50);
         MatchFlow.Log($"test: duel {_duelNo} turn 1: played {id} first (played={played})");
         await Task.Delay(500);
