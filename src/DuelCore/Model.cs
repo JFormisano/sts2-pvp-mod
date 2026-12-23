@@ -260,6 +260,8 @@ namespace Sts2Pvp.DuelCore
             _hp = Math.Max(1, MaxHp / 2);
         }
         public int MaxHp { get; set; }
+        /// <summary>Damage aimed at this fighter before block, and HP the other side made them lose, since the copy was made. For the planning preview; not part of the state.</summary>
+        internal int Incoming { get; set; }
         public int Block { get; set; }
         /// <summary>Osty's HP, or null if the fighter has no Osty (or it was never summoned).</summary>
         public int? OstyHp { get; set; }

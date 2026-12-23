@@ -121,8 +121,9 @@ public static partial class Autoplay
 
     internal static void NoteTimer() { _timerFired = true; Log("planning timer fired"); }
 
-    internal static void OnResolved(DuelState state)
+    internal static void OnResolved(DuelState state, TurnResult result)
     {
+        CheckHeldBlock(state, result);
         _lastTurn = state.Turn;
         if (Record != null) Record.Turn(state.Turn).After = state.Clone();
         Shot($"turn{state.Turn}-resolved", 1.5);
@@ -175,6 +176,7 @@ public static partial class Autoplay
         var s = DuelBridge.Session;
         if (s == null || !DuelBridge.Active) { return; }
         NoteOpponentOrbIds(s);
+        WatchHeldBars(s);
         if (s.Phase == AdapterPhase.Planning && s.Turn == DuelBridge.ReadyTurn && s.Turn != _actedTurn && !_acting)
         {
             _actedTurn = s.Turn; _acting = true; _idle = 0;

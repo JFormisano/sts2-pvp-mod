@@ -9,8 +9,8 @@ using Sts2Pvp.GameAdapter;
 namespace Sts2Pvp.Game;
 
 /// <summary>
-/// Two plain read-outs for someone playing by hand: an icon row under each fighter for the duel powers the game itself does not show,
-/// and a list of what the opponent played last turn. The icons are pictures only. Giving the creature the real power would let the
+/// The duel's read-outs: an icon row under each fighter for the duel powers the game itself does not show, the faded icons and the
+/// damage total of your plays this turn (<see cref="TurnForecast"/>), and a list of what the opponent played last turn. The icons are pictures only. Giving the creature the real power would let the
 /// game act on it a second time (ParryPower adds Sovereign Blade's block again, DemonFormPower gives Strength again).
 /// </summary>
 internal static class ReadoutDisplay
@@ -18,24 +18,58 @@ internal static class ReadoutDisplay
     private static readonly PowerRow Mine = new(), Theirs = new();
     private static Label? _played;
     private static IReadOnlyList<Play>? _shownPlays;
+    private static readonly DamageTotal Total = new();
+    private static TurnForecast? _forecast;
+    private static object? _forecastFor;
+    private static object? _drawnFor;
 
-    public static void Reset() { Mine.Reset(); Theirs.Reset(); _played = null; _shownPlays = null; }
+    /// <summary>What is spelled out beside the fighters right now, or null.</summary>
+    internal static TurnForecast? Forecast => _forecast;
+
+    public static void Reset()
+    {
+        Mine.Reset(); Theirs.Reset(); Total.Reset(); _played = null; _shownPlays = null; _forecast = null; _forecastFor = null; _drawnFor = null;
+    }
 
     public static void Update(IAdapterSession s)
     {
         try
         {
-            // The same board StateSync shows: during planning, with your own queued plays applied.
-            var preview = s.Preview;
-            var (self, opp) = preview != null ? (preview.Self, preview.Opponent) : (s.State[DuelBridge.Me], s.State[1 - DuelBridge.Me]);
+            UpdateForecast(s);
+            // The same board the health bars show: held at the start of the turn until it resolves.
+            var self = HeldDisplay.Me ?? s.State[DuelBridge.Me];
+            var opp = HeldDisplay.Opponent ?? s.State[1 - DuelBridge.Me];
             bool over = s.Phase == AdapterPhase.Over;
-            Mine.Show(DuelBridge.Local!, self, opp, over);
-            Theirs.Show(DuelBridge.Opponent!, opp, self, over);
+            Mine.Show(DuelBridge.Local!, self, opp, over, _forecast?.Mine);
+            Theirs.Show(DuelBridge.Opponent!, opp, self, over, _forecast?.Theirs);
+            Total.Show(_forecast?.Damage ?? 0);
             Mine.LogIcons(DuelBridge.Local!);
             Theirs.LogIcons(DuelBridge.Opponent!);
             ShowPlayed(s.LastPlayedAgainst(DuelBridge.Me));
         }
         catch (Exception e) { ModEntry.Log.Error("[duel] readout: " + e.Message); }
+    }
+
+    /// <summary>Works the forecast out again after a play; it stays up while we wait for the opponent.</summary>
+    private static void UpdateForecast(IAdapterSession s)
+    {
+        if (HeldDisplay.Opponent == null) { _forecast = null; _forecastFor = null; }
+        else if (s.Phase == AdapterPhase.Planning && s.ActivePlayer == DuelBridge.Me && s.Preview is { } preview)
+        {
+            var turnEnd = DuelBridge.TurnEndForecast();
+            var key = (preview, preview.Plays.Count, string.Join(";", turnEnd.Select(p => string.Join(",", p.Effects))));
+            if (!key.Equals(_forecastFor) || HeldDisplay.MyBlock == null)
+            {
+                _forecastFor = key;
+                _forecast = TurnForecast.For(s, DuelBridge.Me, turnEnd);
+                HeldDisplay.MyBlock = _forecast?.Block;
+                if (_forecast != null) DuelBridge.Log($"preview: damage {_forecast.Damage}, block {_forecast.Block}");
+            }
+        }
+        var drawn = (_forecastFor, DuelBridge.Local!.Powers.Count, DuelBridge.Opponent!.Powers.Count, OpponentLook.Osty);
+        if (drawn.Equals(_drawnFor)) return;
+        _drawnFor = drawn;
+        HeldDisplay.Redraw();
     }
 
     private static void ShowPlayed(IReadOnlyList<Play>? plays)
@@ -83,7 +117,8 @@ internal static class ReadoutDisplay
         public void LogIcons(Creature creature)
         {
             if (NCombatRoom.Instance?.GetCreatureNode(creature) is not { } node) return;
-            var game = Drawn(node).Select(i => $"{i.Model.Id.Entry} {i.Model.Amount}{(creature.Powers.Contains(i.Model) ? "" : " (left over, not on the creature)")}");
+            // As drawn, not the preview underneath.
+            var game = HeldDisplay.AsDrawn(() => Drawn(node).Where(i => i.Visible).Select(i => $"{i.Model.Id.Entry} {i.Model.Amount}{(creature.Powers.Contains(i.Model) ? "" : " (left over, not on the creature)")}").ToList());
             var text = $"game [{string.Join(", ", game)}], duel [{_shown}]";
             if (text == _icons) return;
             _icons = text;
@@ -93,13 +128,15 @@ internal static class ReadoutDisplay
         private static IEnumerable<NPower> Drawn(Node parent) =>
             parent.GetChildren().SelectMany(c => c is NPower power ? (power.IsQueuedForDeletion() ? Enumerable.Empty<NPower>() : new[] { power }) : Drawn(c));
 
-        public void Show(Creature creature, Fighter f, Fighter foe, bool over)
+        public void Show(Creature creature, Fighter f, Fighter foe, bool over, IReadOnlyList<(string Power, int Amount)>? pending)
         {
             if (over) SettleGameIcons(creature, f);
             // Powers the creature really has (StateSync's, or one the game applied itself) already have an icon.
-            var real = creature.Powers.GroupBy(p => Key(p.Id.Entry)).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+            // Compare with what the game's icons read, not the preview underneath them.
+            var real = HeldDisplay.AsDrawn(() => creature.Powers.GroupBy(p => Key(p.Id.Entry)).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount)));
             var powers = DuelReadout.NeedingIcon(f, name => real.TryGetValue(Key(name), out var amount) ? amount : null, foe);
-            var text = string.Join(",", powers.Select(p => $"{p.Power} {p.Amount}"));
+            var coming = pending ?? Array.Empty<(string Power, int Amount)>();
+            var text = string.Join(",", powers.Select(p => $"{p.Power} {p.Amount}").Concat(coming.Select(p => $"{p.Power} {p.Amount:+0;-0}")));
             bool alive = _row != null && GodotObject.IsInstanceValid(_row);
             if (text == _shown && (text.Length == 0 || alive)) return;
             var node = NCombatRoom.Instance?.GetCreatureNode(creature);
@@ -110,7 +147,13 @@ internal static class ReadoutDisplay
                 node.AddChild(_row);
             }
             foreach (var child in _row!.GetChildren()) { _row.RemoveChild(child); child.QueueFree(); }
-            foreach (var (power, amount) in powers) _row.AddChild(Chip(power, amount));
+            foreach (var (power, amount) in powers) _row.AddChild(Chip(power, amount.ToString()));
+            foreach (var (power, amount) in coming)
+            {
+                var chip = Chip(power, amount.ToString("+0;-0"));
+                chip.Modulate = new Color(1, 1, 1, 0.55f); // faded until the turn resolves
+                _row.AddChild(chip);
+            }
             _shown = text;
             DuelBridge.Log($"duel powers on {(creature == DuelBridge.Local ? "me" : "opponent")}: {(text.Length == 0 ? "none" : text)}");
         }
@@ -125,7 +168,7 @@ internal static class ReadoutDisplay
             }
         }
 
-        private static Control Chip(string power, int amount)
+        private static Control Chip(string power, string amount)
         {
             var (icon, title) = Look(power);
             // Nothing here may take the mouse: the row sits by the fighter and would block targeting. So no hover text either.
@@ -136,7 +179,7 @@ internal static class ReadoutDisplay
                     Texture = icon, CustomMinimumSize = new Vector2(36, 36), MouseFilter = Control.MouseFilterEnum.Ignore,
                     ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 });
-            var label = new Label { Text = icon == null ? $"{title} {amount}" : amount.ToString(), MouseFilter = Control.MouseFilterEnum.Ignore };
+            var label = new Label { Text = icon == null ? $"{title} {amount}" : amount, MouseFilter = Control.MouseFilterEnum.Ignore };
             label.AddThemeFontSizeOverride("font_size", 20);
             chip.AddChild(label);
             return chip;

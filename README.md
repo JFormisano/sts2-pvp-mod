@@ -39,6 +39,7 @@ With mods on, the game uses a separate save profile. Your normal progress comes 
 **Turns**
 
 - Both players plan at the same time, with a 120-second timer. Your plays stay hidden until you have both ended the turn.
+- While you plan, the opponent's health bar stays still. You see the damage your plays send, the block you will have and the powers your plays add.
 - Changes to your own hand, deck or energy happen right away. Anything that touches the board happens when the turn resolves.
 - Block and powers on yourself resolve first, then both players' attacks side by side, then deaths, then end-of-turn effects such as Doom. A duel can be a draw.
 - From turn 15, sudden death doubles card damage and adds a growing unblockable HP loss every third turn.
@@ -49,9 +50,8 @@ Cards, relics and potions follow the base game wherever simultaneous turns allow
 
 Not built yet, in this order:
 
-1. A preview of damage and block while you plan your turn.
-2. Turn phases and animations for how a turn resolves.
-3. A list of the cards your opponent played last turn.
+1. Turn phases and animations for how a turn resolves.
+2. A list of the cards your opponent played last turn.
 
 ## Building from source
 

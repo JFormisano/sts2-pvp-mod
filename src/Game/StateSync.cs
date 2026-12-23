@@ -45,14 +45,26 @@ internal static class StateSync
     {
         var (self, opp) = (state[DuelBridge.Me], state[1 - DuelBridge.Me]);
         // Before a tiebreaker both can be at 0 HP while the fight goes on.
-        return DuelBridge.Session is NetDuelSession { TiebreakerPending: true } ? ApplyAsync(NotDead(self), NotDead(opp)) : ApplyAsync(self, opp);
+        return ShowTruthAsync(DuelBridge.Session is NetDuelSession { TiebreakerPending: true } ? ApplyAsync(NotDead(self), NotDead(opp)) : ApplyAsync(self, opp));
     }
 
-    /// <summary>During planning: show the result of your own queued plays (the preview opponent) on both creatures.</summary>
+    /// <summary>The bars and icons stay held until the creatures have the truth, so the preview never flashes by.</summary>
+    private static async Task ShowTruthAsync(Task apply)
+    {
+        await apply;
+        HeldDisplay.Release();
+        HeldDisplay.DropEmptied();
+    }
+
+    /// <summary>
+    /// During planning: put the result of your own queued plays (the preview opponent) on both creatures, for cards to read.
+    /// <see cref="HeldDisplay"/> keeps the screen at the start-of-turn numbers.
+    /// </summary>
     public static Task ApplyPreviewAsync()
     {
         var p = DuelBridge.Session?.Preview;
         if (p == null) return Task.CompletedTask;
+        if (DuelBridge.Session!.ActivePlayer == DuelBridge.Me) HeldDisplay.Hold(DuelBridge.Session.State);
         // A preview can be lethal; showing 0 HP would kill the creature for real before the turn resolves.
         var opponent = NotDead(p.Opponent);
         // Their block this turn is unknown, so a preview can't say Osty dies: he stays a target until the turn resolves.
@@ -111,7 +123,10 @@ internal static class StateSync
     {
         int have = c.GetPowerAmount<T>();
         int want = f.Get(name);
-        if (have != want)
+        if (have == want) return;
+        // Taking it off would take its icon, and play the removal, before the turn has resolved.
+        if (want == 0 && c.GetPower<T>() is { } power && HeldDisplay.Keeps(c, name)) power.SetAmount(0, silent: true);
+        else
             await PowerCmd.Apply<T>(new ThrowingPlayerChoiceContext(), c, want - have, c, null, silent: true);
     }
 }

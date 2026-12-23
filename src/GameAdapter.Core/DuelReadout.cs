@@ -30,6 +30,24 @@ public static class DuelReadout
         _ => false,
     };
 
+    /// <summary>Counters a relic keeps for itself: nothing a player gains or suffers, so never shown as on its way.</summary>
+    private static readonly HashSet<string> Counters = new(StringComparer.Ordinal)
+    {
+        Powers.PenNib, Powers.PaelsLegion, Powers.Vambrace, Powers.UnsettlingLamp, Powers.ExtraTurnDue,
+    };
+
+    /// <summary>
+    /// The powers, buffs and debuffs this turn's plays add to a fighter, with the amount added. Only Strength and Dexterity are
+    /// listed when they go down; any other power going down is one being used up.
+    /// </summary>
+    public static IReadOnlyList<(string Power, int Amount)> Pending(Fighter start, Fighter after) =>
+        start.Powers.Keys.Union(after.Powers.Keys)
+            .Where(p => !NotShown.Contains(p) && !Counters.Contains(p))
+            .Select(p => (Power: p, Amount: after.Get(p) - start.Get(p)))
+            .Where(x => x.Amount > 0 || (x.Amount < 0 && x.Power is Powers.Strength or Powers.Dexterity))
+            .OrderBy(x => x.Power, StringComparer.Ordinal)
+            .ToList();
+
     private static readonly HashSet<string> DuelPowerNames = new(
         typeof(Powers).GetFields().Where(x => x.IsLiteral).Select(x => (string)x.GetRawConstantValue()!), StringComparer.OrdinalIgnoreCase);
 

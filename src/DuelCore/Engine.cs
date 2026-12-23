@@ -187,8 +187,9 @@ namespace Sts2Pvp.DuelCore
         /// stopOnDeath: step 4 ends the duel immediately if someone is dead. endOfTurn: run step 5.
         /// </summary>
         internal static void ResolveCore(DuelState s, DuelRules rules, IReadOnlyList<Play>[] plays, List<DuelEvent> ev, bool stopOnDeath, bool endOfTurn,
-            Dictionary<(int Player, int Play), int>? measure = null)
+            Dictionary<(int Player, int Play), int>? measure = null, int[]? atAttacks = null)
         {
+            // atAttacks: stop just before the attack chains and report each side's block there (the planning preview's block number).
             if (s.IsExtraTurn) plays = new[] { s.Takes(0) ? plays[0] : Array.Empty<Play>(), s.Takes(1) ? plays[1] : Array.Empty<Play>() };
             // Some cards turn the damage they deal into block or Doom, and block (and Undying Sigil) must know the number before
             // the chains run. A dry run on a copy of the board measures it; "measure" is set only inside that dry run.
@@ -290,7 +291,7 @@ namespace Sts2Pvp.DuelCore
             // Metallicize and Plating: block at the end of your turn, after Orichalcum has looked, before the attacks land.
             for (int p = 0; p < 2; p++)
             {
-                if (!endOfTurn) break;
+                if (!endOfTurn && atAttacks == null) break;
                 if (!s.Takes(p)) continue;
                 int armor = s[p].Get(Powers.Metallicize) + s[p].Get(Powers.Plating);
                 if (armor > 0) ApplyBlock(s[p], p, new GainBlock(armor, true), rules, ev);
@@ -320,6 +321,7 @@ namespace Sts2Pvp.DuelCore
                     + Enumerable.Range(0, plays[p].Count).Count(i => Measured(p, i, DamageRider.Doom) > 0);
                 s[p].Block += applications * s[p].Get(Powers.Shroud);
             }
+            if (atAttacks != null) { atAttacks[0] = s[0].Block; atAttacks[1] = s[1].Block; return; }
             // What an attack sets off against the attacker (Thorns, Reflect, Sic Em) waits until both chains are done, for the same reason.
             var later = new List<Action>();
             var endBlock = new[] { s[0].Block, s[1].Block };
@@ -478,6 +480,7 @@ namespace Sts2Pvp.DuelCore
             var f = s[p];
             int lost = CapHpLoss(f, amount);
             f.Hp = Math.Max(0, f.Hp - lost);
+            if (!ownTurn) f.Incoming += lost;
             ev.Add(new DuelEvent(EventKind.LoseHp, p, lost));
             OnHpLost(s, p, lost, ownTurn, ev);
         }
@@ -659,6 +662,7 @@ namespace Sts2Pvp.DuelCore
                             OnHpLost(s, attackerIdx, before - atk.Hp, ownTurn: true, ev);
                         });
                 }
+                if (d.Target == DamageTarget.OpponentOsty) def.Incoming += dmg;
                 if (d.Target == DamageTarget.OpponentOsty && def.OstyAlive && !d.Unblockable && def.Block > 0)
                 {
                     // An attack aimed at Osty still meets the owner's block first.
@@ -678,6 +682,7 @@ namespace Sts2Pvp.DuelCore
         {
             if (dmg <= 0) return 0;
             dmg = CapHpLoss(def, dmg);
+            def.Incoming += dmg;
             int overkill = 0;
             if (!unblockable && def.Block > 0)
             {
