@@ -67,6 +67,9 @@ public interface IMatchSession : IDisposable
     MatchPhase Phase { get; }
     /// <summary>Seed both runs use. Set on the host from the start, on the client after the handshake.</summary>
     string? Seed { get; }
+    /// <summary>What the host is hosting. On the client, valid after the handshake. A custom duel is played by calling
+    /// <see cref="BossDefeated"/> for act 1 as soon as the run is loaded: its duel is the whole match.</summary>
+    MatchMode Mode { get; }
     bool CanReady { get; }
     OpponentProgress Opponent { get; }
     /// <summary>The other player's name and character id as their game sent them; null before the handshake.</summary>

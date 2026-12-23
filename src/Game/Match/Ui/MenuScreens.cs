@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
+using Sts2Pvp.NetLink;
 
 namespace Sts2Pvp.Game;
 
@@ -15,11 +16,12 @@ namespace Sts2Pvp.Game;
 /// </summary>
 internal static class MenuScreens
 {
-    public enum Page { Pvp, Host, Join }
+    public enum Page { Pvp, HostMode, Host, Join }
 
     private static readonly Dictionary<Page, NMultiplayerSubmenu> Pages = new();
     public const string OursMeta = "pvp", FocusMeta = "pvpFocus";
     private static string _address = "127.0.0.1", _seed = "";
+    private static MatchMode _mode = MatchMode.Full; // picked on the way to the Host page
 
     public static void AddMenuLine(NMainMenu menu)
     {
@@ -47,6 +49,12 @@ internal static class MenuScreens
         if (stack.Peek() != screen) stack.Push(screen);
     }
 
+    public static void ShowHost(MatchMode mode)
+    {
+        _mode = mode;
+        Show(Page.Host);
+    }
+
     private static NMultiplayerSubmenu Build(NSubmenuStack stack, Page page)
     {
         var screen = GameUi.Scene("screens/multiplayer_submenu").Instantiate<NMultiplayerSubmenu>();
@@ -57,10 +65,11 @@ internal static class MenuScreens
         screen.GetNode<Control>("ButtonContainer/HostButton").Visible = true;
         screen.GetNode<Control>("ButtonContainer/LoadButton").Visible = false;
         screen.GetNode<Control>("ButtonContainer/AbandonButton").Visible = false;
-        if (page == Page.Pvp)
+        if (page is Page.Pvp or Page.HostMode)
         {
             screen.SetMeta(FocusMeta, screen.GetNode("ButtonContainer/HostButton"));
-            FillPvp(screen);
+            if (page == Page.Pvp) FillPvp(screen);
+            else FillHostMode(screen);
         }
         else
         {
@@ -68,7 +77,7 @@ internal static class MenuScreens
             var content = GameUi.Full();
             screen.AddChild(content);
             screen.MoveChild(content, screen.GetNode("BackButton").GetIndex());
-            var first = page == Page.Host ? FillHost(content) : FillJoin(content);
+            var first = page == Page.Host ? FillHost(screen, content) : FillJoin(content);
             screen.SetMeta(FocusMeta, first);
             screen.VisibilityChanged += () => FocusForController(screen, first);
         }
@@ -82,8 +91,8 @@ internal static class MenuScreens
 
     private static void FillPvp(NMultiplayerSubmenu screen)
     {
-        var host = Banner(screen, "ButtonContainer/HostButton", Page.Host);
-        var join = Banner(screen, "ButtonContainer/JoinButton", Page.Join);
+        var host = Banner(screen, "ButtonContainer/HostButton", () => Show(Page.HostMode));
+        var join = Banner(screen, "ButtonContainer/JoinButton", () => Show(Page.Join));
         var text = GameUi.Full();
         screen.AddChild(text);
         screen.MoveChild(text, 0);
@@ -101,11 +110,29 @@ internal static class MenuScreens
         };
     }
 
+    /// <summary>Host asks what to host: the same two banners.</summary>
+    private static void FillHostMode(NMultiplayerSubmenu screen)
+    {
+        var full = Banner(screen, "ButtonContainer/HostButton", () => ShowHost(MatchMode.Full));
+        var custom = Banner(screen, "ButtonContainer/JoinButton", () => ShowHost(MatchMode.CustomDuel));
+        var text = GameUi.Full();
+        screen.AddChild(text);
+        screen.MoveChild(text, 0);
+        GameUi.OnScreen(text, GameUi.Text("What do you want to host?"), 360, 44, 1200, 34);
+        screen.VisibilityChanged += () =>
+        {
+            FocusForController(screen, (Control)full);
+            if (!screen.Visible) return;
+            Words(full, "Full match", "Climb all three acts. Duel after every act boss.");
+            Words(custom, "Custom Duel", "Build a deck, pick relics and potions, then fight one duel.");
+        };
+    }
+
     /// <summary>One of the Multiplayer screen's banners, sent to our page instead of the game's.</summary>
-    private static Node Banner(NMultiplayerSubmenu screen, string path, Page opens)
+    private static Node Banner(NMultiplayerSubmenu screen, string path, Action opens)
     {
         var banner = screen.GetNode<NSubmenuButton>(path);
-        banner.Connect(NClickableControl.SignalName.Released, Callable.From<NButton>(_ => GameUi.Press(() => Show(opens))));
+        banner.Connect(NClickableControl.SignalName.Released, Callable.From<NButton>(_ => GameUi.Press(opens)));
         return banner;
     }
 
@@ -117,22 +144,24 @@ internal static class MenuScreens
 
     // ---------------------------------------------------------------- the two panels
 
-    private static Control FillHost(Control content)
+    private static Control FillHost(NMultiplayerSubmenu screen, Control content)
     {
         GameUi.OnScreen(content, GameUi.Stone(), 440, 140, 1040, 800);
-        GameUi.OnScreen(content, GameUi.Text("Host a match", GameUi.TitleSize, bold: true, color: GameUi.Gold), 560, 182, 800, 46);
+        var title = GameUi.Text("", GameUi.TitleSize, bold: true, color: GameUi.Gold);
+        GameUi.OnScreen(content, title, 560, 182, 800, 46);
+        screen.VisibilityChanged += () => title.Text = _mode == MatchMode.CustomDuel ? "Host a Custom Duel" : "Host a match";
         Button? invite = null;
         if (SteamInvites.Available)
         {
             GameUi.OnScreen(content, GameUi.Text("Play with a Steam friend", GameUi.ButtonSize, bold: true), 560, 262, 800, 40);
             GameUi.OnScreen(content, GameUi.Text("Steam opens its invite window. You wait in the lobby."), 560, 308, 800, 34);
-            invite = GameUi.TealButton("Invite a Steam friend", () => MatchUi.HostSteam(_seed));
+            invite = GameUi.TealButton("Invite a Steam friend", () => MatchUi.HostSteam(_seed, _mode));
             GameUi.OnScreen(content, invite, 740, 375, 440, 80);
             GameUi.OnScreen(content, Divider(), 520, 515, 880, 3);
         }
         GameUi.OnScreen(content, GameUi.Text("Host by IP", GameUi.ButtonSize, bold: true, centered: false), 540, 556, 560, 40);
         GameUi.OnScreen(content, GameUi.Text("For the same network, or two copies on one PC.", GameUi.SmallSize, centered: false), 540, 598, 560, 30);
-        var host = GameUi.TealButton("Host by IP", () => MatchUi.Connect(null, _seed, false));
+        var host = GameUi.TealButton("Host by IP", () => MatchUi.Connect(null, _seed, false, _mode));
         GameUi.OnScreen(content, host, 1140, 564, 240, 60);
         GameUi.OnScreen(content, Divider(), 520, 690, 880, 3);
         GameUi.OnScreen(content, GameUi.Text("Seed (optional)", GameUi.ButtonSize, bold: true, centered: false), 540, 747, 400, 40);

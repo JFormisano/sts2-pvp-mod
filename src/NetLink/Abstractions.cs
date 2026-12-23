@@ -46,9 +46,18 @@ public sealed record OpponentProgress(int Act, int Floor, bool ActFinished, bool
     public string? Loadout { get; init; }
 }
 
+/// <summary>What the host is hosting. The guest learns it at the handshake.</summary>
+public enum MatchMode
+{
+    /// <summary>Climb all three acts, with a duel after every act boss.</summary>
+    Full,
+    /// <summary>No climb: one duel decides the match.</summary>
+    CustomDuel,
+}
+
 public sealed class SessionOptions
 {
-    public const int ProtocolVersion = 5;
+    public const int ProtocolVersion = 6;
 
     public string PlayerName { get; init; } = "Player";
     /// <summary>Id of the character this player has picked on connecting; <see cref="NetSession.SetCharacter"/> changes it in the lobby. Opaque to NetLink.</summary>
@@ -57,6 +66,8 @@ public sealed class SessionOptions
     public string ModVersion { get; init; } = "0.0.0";
     /// <summary>Host only: seed both players use. Ignored on the client.</summary>
     public string Seed { get; init; } = "";
+    /// <summary>Host only: ignored on the client.</summary>
+    public MatchMode Mode { get; init; } = MatchMode.Full;
     public TimeSpan TurnTime { get; init; } = TimeSpan.FromSeconds(120);
     /// <summary>Extra time past the turn timer before the opponent is reported unresponsive.</summary>
     public TimeSpan TurnGrace { get; init; } = TimeSpan.FromSeconds(15);
