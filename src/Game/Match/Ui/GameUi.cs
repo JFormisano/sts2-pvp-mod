@@ -257,8 +257,13 @@ internal static class GameUi
         dimmed.OffsetTop = ribbon.OffsetBottom - 110;
         dimmed.OffsetRight = dimmed.OffsetLeft + ribbon.OffsetRight - ribbon.OffsetLeft;
         dimmed.OffsetBottom = dimmed.OffsetTop + ribbon.OffsetBottom - ribbon.OffsetTop;
-        var key = ribbon.GetNodeOrNull("%HotkeyIcon");
-        foreach (var child in ribbon.GetChildren().Where(c => c.Name != "Outline" && c != key).ToList())
+        // The real button hides its key hint while disabled; the picture has none to hide, so drop it.
+        foreach (var hint in ribbon.FindChildren("*", "", true, false).OfType<NHotkeyIcon>().ToList())
+        {
+            hint.GetParent().RemoveChild(hint);
+            hint.Free();
+        }
+        foreach (var child in ribbon.GetChildren().Where(c => c.Name != "Outline").ToList())
         {
             var parts = child.FindChildren("*", "", true, false).Prepend(child).ToList();
             ribbon.RemoveChild(child);
