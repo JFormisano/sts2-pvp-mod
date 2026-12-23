@@ -37,7 +37,9 @@ Events: `PhaseChanged, HandshakeCompleted, Rejected(reason), MatchStarted, Oppon
 5. **Turn exchange (hidden until both end).** `EndTurn(plays)` sends only a SHA-256 commitment (`act|turn|nonce|playsJson`); phase `DuelWaitingForOpponent`. Only once both commitments are in does each side send its plays + nonce (reveal), so nobody can see plays early or change them. Each side verifies the other's reveal against its commitment. Then `TurnRevealed(TurnReveal{Act, Turn, LocalPlays, OpponentPlays})`, phase `DuelResolving`. Play order within each list is preserved.
 6. **Desync check.** After resolving, adapter calls `ReportTurnHash(hash)`. Equal -> `TurnHashAgreed`; unequal -> `DesyncDetected` and phase `Desynced` (further messages ignored). Then `StartTurn(turn + 1)`, or at duel end `ReportDuelResult("win:A"/"draw"/...)`; results are compared too (`DuelResultAgreed` -> phase `DuelOver`) and `EndDuel()` returns to `Running`.
 7. **Timer.** If `TurnTime` passes in `DuelPlanning`: `TurnTimerExpired(turn)` fires, then NetLink auto-ends the turn with `PendingPlays` (keep them current via `SetPlays`). If we ended and the opponent has not committed by `TurnTime + TurnGrace`: `OpponentUnresponsive(turn)` (adapter decides, e.g. forfeit).
-8. **Disconnect.** Closed socket, `Bye`, malformed frame or `LinkTimeout` of silence -> `Disconnected(reason)`, phase `Disconnected`. No auto-reconnect in v1.
+8. **Disconnect.** Closed socket, `Bye`, malformed frame or `LinkTimeout` of silence -> `Disconnected(reason)`, phase `Disconnected`. No auto-reconnect in v1. A link that closed before the session was made is reported by the first `Pump()`.
+
+**Watched.** After a turn resolves, each side sends `watched` once it has seen (or skipped) the turn play out (`SendWatched`, `OpponentWatched`). The adapter starts the next turn and its timer only once both have.
 
 **Watched.** After a turn resolves, each side sends `watched` once it has seen (or skipped) the turn play out (`SendWatched`, `OpponentWatched`). The adapter starts the next turn and its timer only once both have.
 
