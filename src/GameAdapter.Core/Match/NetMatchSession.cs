@@ -55,6 +55,10 @@ public sealed class NetMatchSession : IMatchSession
     public NetDuelSession? Duel { get; private set; }
     public DuelReport? LastDuel { get; private set; }
     public MatchResult? Result { get; private set; }
+    /// <summary>A match that was won, lost or drawn with both players still there can be played again.</summary>
+    public bool CanRematch => Result is { Verdict: not MatchVerdict.Abandoned, Reason: not MatchEndReason.Forfeit } && _net.CanRematch;
+
+    public RematchLink? TakeRematchLink() => CanRematch ? _net.ReleaseForRematch() : null;
 
     public event Action<MatchPhase>? PhaseChanged;
     public event Action<string>? MatchStarted;

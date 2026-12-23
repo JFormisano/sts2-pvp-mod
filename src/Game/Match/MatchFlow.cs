@@ -61,12 +61,14 @@ internal sealed class MatchFlow
     /// <summary>The character the match started with.</summary>
     private CharacterModel Character => PortraitRow.ById(Match.LocalCharacter);
     private readonly bool _autoReady, _isHost;
+    /// <summary>The seed the host typed, or null for a random one: a rematch follows the same choice.</summary>
+    private readonly string? _typedSeed;
     private bool _runStarted, _closed, _passThrough, _rewardPending, _holding, _bossBeaten;
     private int _act = 1, _floor = 1;
 
-    private MatchFlow(IMatchSession match, bool isHost, bool autoReady)
+    private MatchFlow(IMatchSession match, bool isHost, bool autoReady, string? typedSeed)
     {
-        _isHost = isHost;
+        _isHost = isHost; _typedSeed = typedSeed;
         Match = match; _autoReady = autoReady;
         match.PhaseChanged += p => Log($"phase {p}");
         match.MatchStarted += seed => { Log($"seed {seed}"); _ = StartRunAsync(seed); };
@@ -115,10 +117,11 @@ internal sealed class MatchFlow
     }
 
     private static async Task ConnectAsync(bool host, string what, Func<CancellationToken, Task<ITransport>> open,
-        string? seed, bool autoReady, string name)
+        string? seed, bool autoReady, string name, RematchStart rematch = RematchStart.None)
     {
         if (Busy) return;
-        HostSeed = host ? SeedHelper.CanonicalizeSeed(string.IsNullOrWhiteSpace(seed) ? SeedHelper.GetRandomSeed() : seed) : null;
+        var typed = string.IsNullOrWhiteSpace(seed) ? null : seed;
+        HostSeed = host ? SeedHelper.CanonicalizeSeed(typed ?? SeedHelper.GetRandomSeed()) : null;
         FrameHook.Install();
         var cts = _connecting = new CancellationTokenSource();
         try
@@ -134,8 +137,9 @@ internal sealed class MatchFlow
                 GameVersion = LinkGameVersion,
                 ModVersion = LinkModVersion,
                 Seed = HostSeed ?? "",
+                Rematch = rematch,
             });
-            Current = new MatchFlow(new NetMatchSession(net), host, autoReady);
+            Current = new MatchFlow(new NetMatchSession(net), host, autoReady, typed);
             if (transport is SteamTransport steam) Current.FriendName = SteamInvites.FriendName(steam.Peer);
             Log($"connected as {(host ? "host" : "client")}, playing {character}");
             Current.Match.Start();
@@ -451,7 +455,7 @@ internal sealed class MatchFlow
     {
         if (r.Reason is MatchEndReason.FinalDuel or MatchEndReason.Tiebreaker) await Task.Delay(1500); // let the last turn be seen
         if (_closed) return;
-        if (_runStarted) MatchUi.ShowMatchResult(r, () => _ = LeaveAsync());
+        if (_runStarted) MatchUi.ShowMatchResult(this, r, () => _ = LeaveAsync(), () => _ = RematchAsync());
         else { var friend = FriendName; Close(); MatchUi.ShowNotStarted(r.Detail, friend); }
     }
 
@@ -459,6 +463,26 @@ internal sealed class MatchFlow
     {
         await NGame.Instance!.ReturnToMainMenuAfterRun(); // cleans up the run, which closes the match
         if (Current == this) Close();                     // unless the run never got that far
+    }
+
+    /// <summary>Leave the finished run and open a new lobby over the same link.</summary>
+    private async Task RematchAsync()
+    {
+        if (Match.TakeRematchLink() is not { } link) return;
+        Log($"rematch: {link.Start}");
+        var friend = FriendName;
+        try { await LeaveAsync(); }
+        catch (Exception e)
+        {
+            ModEntry.Log.Error("[match] leaving for the rematch failed: " + e);
+            link.Transport.Close();
+            return;
+        }
+        if (Busy) { link.Transport.Close(); return; }
+        MatchUi.ShowRematchLobby(friend);
+        _ = ConnectAsync(_isHost, "rematch over the same link", _ => Task.FromResult(link.Transport), _typedSeed, _autoReady,
+            SteamInvites.Available ? SteamInvites.MyName : "", link.Start);
+        MatchUi.ShowLobbySeed(HostSeed);
     }
 
     private void Try(string what, Action a)

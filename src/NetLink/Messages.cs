@@ -25,6 +25,7 @@ public sealed record PlayItem(string Id, int HandIndex = -1, int TargetIndex = -
 [JsonDerivedType(typeof(PingMsg), "ping")]
 [JsonDerivedType(typeof(ByeMsg), "bye")]
 [JsonDerivedType(typeof(DecidedMsg), "decided")]
+[JsonDerivedType(typeof(RematchMsg), "rematch")]
 public abstract record Msg;
 
 public sealed record HelloMsg(int ProtocolVersion, string GameVersion, string ModVersion, string PlayerName, string Character = "") : Msg;
@@ -50,6 +51,8 @@ public sealed record PingMsg(long Ticks) : Msg;
 public sealed record ByeMsg(string Reason) : Msg;
 /// <summary>The sender has worked out who won the match.</summary>
 public sealed record DecidedMsg : Msg;
+/// <summary>The sender has gone back to the lobby for another match over the same link. Nothing it sends after this is about the last one.</summary>
+public sealed record RematchMsg : Msg;
 
 internal static class Codec
 {
