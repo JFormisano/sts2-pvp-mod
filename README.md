@@ -16,6 +16,8 @@ Early and still being tested.
 
 Follow [docs/install.md](docs/install.md). It covers installing, checking that your builds match, inviting a Steam friend and uninstalling.
 
+You can also join by the host's IP address. The host must allow TCP port 33772, and over the internet that needs port forwarding or a VPN. This route has not been tried between two PCs.
+
 With mods on, the game uses a separate save profile. Your normal progress comes back when you remove the mod.
 
 ## How a match works
