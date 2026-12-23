@@ -57,7 +57,7 @@ public enum MatchMode
 
 public sealed class SessionOptions
 {
-    public const int ProtocolVersion = 6;
+    public const int ProtocolVersion = 7;
 
     public string PlayerName { get; init; } = "Player";
     /// <summary>Id of the character this player has picked on connecting; <see cref="NetSession.SetCharacter"/> changes it in the lobby. Opaque to NetLink.</summary>
