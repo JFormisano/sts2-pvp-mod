@@ -53,7 +53,7 @@ public sealed class NetDuelSession : IAdapterSession
     private void OnDisconnected(string r) => Faulted?.Invoke("Disconnected: " + r);
     private void OnUnresponsive(int t) => Faulted?.Invoke($"Opponent unresponsive on turn {t}");
 
-    /// <summary>True during and after the tiebreaker turn. The game puts the whole deck in hand while this is set.</summary>
+    /// <summary>True during and after the tiebreaker turn. The game deals <see cref="TiebreakerHand"/> while this is set.</summary>
     public bool IsTiebreaker => _tiebreak != null;
     public DuelRules Rules => _duel.Rules;
     public TimeSpan TurnTime => _net.TurnTime;

@@ -15,13 +15,13 @@ using Sts2Pvp.GameAdapter;
 
 namespace Sts2Pvp.Game;
 
-/// <summary>Act 3 tiebreaker turn: the whole deck in hand, normal energy, nothing left over from the drawn duel.</summary>
+/// <summary>The tiebreaker turn: the deck in hand (<see cref="TiebreakerHand"/>), normal energy, nothing left over from the drawn duel.</summary>
 internal static class Tiebreaker
 {
     public static bool Active => DuelBridge.Session is NetDuelSession { IsTiebreaker: true };
     private static readonly StringName NoShortcut = "sts2pvp_no_shortcut";
 
-    public static async Task DealWholeDeckAsync(Player player)
+    public static async Task DealDeckAsync(Player player)
     {
         var combat = CombatManager.Instance.DebugOnlyGetState()!;
         var pcs = player.PlayerCombatState!;
@@ -39,10 +39,16 @@ internal static class Tiebreaker
             copy.DeckVersion = card;
             cards.Add(copy);
         }
-        await CardPileCmd.Add(cards, PileType.Hand);
+        var shuffle = player.RunState.Rng.Shuffle;
+        var (hand, draw) = TiebreakerHand.Deal(cards, MatchFlow.Current?.Match.Mode, n => shuffle.NextInt(n));
+        await CardPileCmd.Add(hand, PileType.Hand);
+        if (draw.Count > 0) await CardPileCmd.Add(draw, PileType.Draw); // the cards that draw still have something to draw
+        // The pile's counter only moves as each card lands, and new cards fly nowhere: without this it reads 0.
+        foreach (var _ in draw) pcs.DrawPile.InvokeCardAddFinished();
         pcs.ResetEnergy();
-        DuelBridge.Log($"tiebreaker: {pcs.Hand.Cards.Count} of {cards.Count} deck cards in hand, energy {pcs.Energy}");
-        MatchUi.Notice("Tiebreaker! One turn, your whole deck in hand, both at full HP. More HP after it wins the match.");
+        DuelBridge.Log($"tiebreaker: {pcs.Hand.Cards.Count} of {cards.Count} deck cards in hand, {pcs.DrawPile.Cards.Count} in the draw pile, energy {pcs.Energy}");
+        var dealt = draw.Count == 0 ? "your whole deck in hand" : $"{hand.Count} random cards from your deck in hand";
+        MatchUi.Notice($"Tiebreaker! One turn, {dealt}, both at full HP. More HP after it wins the match.");
     }
 
     /// <summary>DuelCore starts the tiebreaker with the Osty each player brought, so one that died in the duel stands up again (as in OstyCmd.Summon).</summary>

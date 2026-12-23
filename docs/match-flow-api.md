@@ -1,6 +1,6 @@
 # Match flow API (M5, game-free part)
 
-Source: `src/GameAdapter.Core/Match/` (`IMatchSession`, `NetMatchSession`, types). No game dependency. The game side is `src/Game/Match/` (`MatchFlow` drives the session, `MatchPatches` reports the run, `MatchUi` draws the screens, `Tiebreaker` deals the whole deck). How to launch a match: `docs/m5-verification.md`.
+Source: `src/GameAdapter.Core/Match/` (`IMatchSession`, `NetMatchSession`, types). No game dependency. The game side is `src/Game/Match/` (`MatchFlow` drives the session, `MatchPatches` reports the run, `MatchUi` draws the screens, `Tiebreaker` deals the tiebreaker hand). How to launch a match: `docs/m5-verification.md`.
 
 ```csharp
 var net = new NetSession(transport, isHost, new SessionOptions { Seed = seed /* host */, ... });
@@ -48,7 +48,7 @@ Phases: `NotStarted, Lobby, InRun, WaitingAtBoss, DuelStarting, Dueling, DuelFin
 
 * **Duel HP.** Each duel starts at each player's max HP after the boss's rewards, so report the boss once they are taken. Both loadouts are exchanged with the "act finished" message. Duel damage is never written to the run.
 * **Act 1 and 2.** Winner gets `RewardEarned`. A draw gives nothing.
-* **Act 3.** The winner wins the match. On a draw the duel does not end: `Duel.TiebreakerPending` is true, the turn result is shown, and the next `Duel.Continue()` starts one more turn with both at max HP (`Duel.IsTiebreaker`: the game puts the whole deck in hand, with normal energy). More HP wins; equal HP draws the match.
+* **Act 3.** The winner wins the match. On a draw the duel does not end: `Duel.TiebreakerPending` is true, the turn result is shown, and the next `Duel.Continue()` starts one more turn with both at max HP (`Duel.IsTiebreaker`: the game puts the whole deck in hand, with normal energy; a `CustomDuel` deck above 30 cards gives a random 30 and keeps the rest as the draw pile). More HP wins; equal HP draws the match.
   While the tiebreaker is pending, `Duel.Outcome` is `Ongoing` although `LastResult.Outcome` is `Draw`.
 * **Death in the run.** Both dead: further act, then floor, wins; same floor draws. One dead: the survivor wins on reaching a later floor, or on beating the boss on the death floor. Until then the dead player is `Spectating`.
   A survivor who is behind a dead opponent skips the duel for any act the opponent did not get past; no reward.
