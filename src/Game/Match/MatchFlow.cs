@@ -258,7 +258,7 @@ internal sealed class MatchFlow
         if (!_bossBeaten) return;
         _bossBeaten = false;
         var me = RunManager.Instance.DebugOnlyGetState()!.Players[0].Creature;
-        var loadout = new DuelLoadout(me.MaxHp, DuelSetup.StartingOsty(me.Player!));
+        var loadout = new DuelLoadout(MatchAutoplay.DuelMaxHp(_act) ?? me.MaxHp, DuelSetup.StartingOsty(me.Player!));
         Log($"boss defeated: act {_act} floor {_floor} max HP {loadout.MaxHp} run HP {me.CurrentHp} Osty {loadout.OstyHp?.ToString() ?? "none"}");
         Match.BossDefeated(_act, _floor, loadout, me.CurrentHp);
     }
