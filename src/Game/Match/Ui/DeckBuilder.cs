@@ -18,9 +18,9 @@ namespace Sts2Pvp.Game;
 /// </summary>
 internal sealed class DeckBuilder
 {
-    private const float GridLeft = 330, GridTop = 108, GridWidth = 1146, GridHeight = 956;
+    private const float GridLeft = 322, GridTop = 108, GridWidth = 1154, GridHeight = 956;
     private const int Columns = 5;
-    private const float CellWidth = 206, CellHeight = 340, ColumnPitch = 227, RowPitch = 348, GridInsetX = 4, GridInsetY = 8;
+    private const float CellWidth = 206, CellHeight = 340, ColumnPitch = 227, RowPitch = 348, GridInsetX = 12, GridInsetY = 8;
     private const float CardTop = 14, PanelLeft = 1492;
     private static readonly float CardScale = CellWidth / NCard.defaultSize.X;
 
@@ -54,7 +54,7 @@ internal sealed class DeckBuilder
     private readonly HashSet<CardType> _typeFilter = new();
     private readonly HashSet<CardRarity> _rarityFilter = new();
     private readonly HashSet<string> _costFilter = new();
-    private readonly List<Button> _filters = new(), _rightmostFilters = new();
+    private readonly List<Button> _filters = new();
 
     private readonly Label _against, _againstName, _tabCount, _count, _upgradeCount;
     private readonly ColorRect _fill, _mark;
@@ -462,8 +462,6 @@ internal sealed class DeckBuilder
             AddToggle(b, _costFilter, cost);
             GameUi.OnScreen(Root, b, 34 + i * 54, 656, 46, 46);
         }
-        // The ones with no filter to their right: from these, right is the grid.
-        foreach (int i in new[] { 0, 1, 2, 3, 4, 6, 8, _filters.Count - 1 }) _rightmostFilters.Add(_filters[i]);
     }
 
     private void Heading(string text, float y) =>
@@ -523,9 +521,7 @@ internal sealed class DeckBuilder
             from.FocusNeighborTop = from.GetPathTo(i >= Columns ? _shown[i - Columns].Button : from);
             from.FocusNeighborBottom = from.GetPathTo(i / Columns < lastRow ? _shown[Math.Min(i + Columns, _shown.Count - 1)].Button : from);
         }
-        var toGrid = _shown.Count > 0 ? _shown[0].Button : null;
-        foreach (var filter in _rightmostFilters)
-            filter.FocusNeighborRight = filter.GetPathTo(toGrid ?? toDeck);
+        LinkFilters(_shown.Count > 0 ? _shown[0].Button : toDeck);
         var toGridBack = _shown.Count > 0 ? _shown[Math.Min(Columns, _shown.Count) - 1].Button : _filters[0];
         for (int i = 0; i < _rows.Count; i++)
         {
@@ -541,6 +537,29 @@ internal sealed class DeckBuilder
         }
         _reset.FocusNeighborTop = _reset.GetPathTo(_rows.Count > 0 ? _rows[^1].Upgrade : _reset);
         _reset.FocusNeighborLeft = _reset.GetPathTo(toGridBack);
+    }
+
+    /// <summary>The filters as they sit on screen, one array to a line. Right of a line's last filter is the grid.</summary>
+    private void LinkFilters(Control grid)
+    {
+        int[][] lines = { new[] { 0 }, new[] { 1 }, new[] { 2 }, new[] { 3 }, new[] { 4 },
+                          new[] { 5, 6 }, new[] { 7, 8 }, new[] { 9, 10, 11, 12, 13 } };
+        for (int line = 0; line < lines.Length; line++)
+            for (int i = 0; i < lines[line].Length; i++)
+            {
+                var from = _filters[lines[line][i]];
+                Button Near(int other)
+                {
+                    if (other < 0 || other >= lines.Length) return from;
+                    // The five costs are narrower than the columns above them.
+                    int at = lines[line].Length > 2 ? (i < 2 ? 0 : 1) : i;
+                    return _filters[lines[other][Math.Min(at, lines[other].Length - 1)]];
+                }
+                from.FocusNeighborTop = from.GetPathTo(Near(line - 1));
+                from.FocusNeighborBottom = from.GetPathTo(Near(line + 1));
+                from.FocusNeighborLeft = from.GetPathTo(i > 0 ? _filters[lines[line][i - 1]] : from);
+                from.FocusNeighborRight = from.GetPathTo(i + 1 < lines[line].Length ? _filters[lines[line][i + 1]] : grid);
+            }
     }
 
     // ---------------------------------------------------------------- pieces
