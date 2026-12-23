@@ -6,7 +6,8 @@ namespace Sts2Pvp.Game;
 /// <summary>
 /// TEST-ONLY. Off unless STS2PVP_REMATCHCHECK=1 on top of <see cref="MatchAutoplay"/>. Three custom duels in a row
 /// (tests/autoplay/run-rematch.ps1): each copy builds a loadout in the first lobby, and every rematch lobby writes down
-/// and pictures what it was left with. The second lobby also edits it.
+/// and pictures what it was left with. The second lobby also edits it, and the host
+/// lowers a limit under each side's loadout.
 /// </summary>
 internal static class RematchCheck
 {
@@ -32,7 +33,7 @@ internal static class RematchCheck
         else
         {
             steps.AddRange(Look(lobby, "kept"));
-            if (_match == 2) steps.AddRange(host ? EditHost(lobby) : EditGuest(lobby));
+            if (_match == 2) steps.AddRange(host ? ShortenDeck(lobby, m).Concat(EditHost(lobby)) : EditGuest(lobby).Concat(SeeShortened(lobby, m)));
         }
         steps.Add(() => _release = true);
         if (_step < steps.Count) steps[_step++]();
@@ -107,6 +108,33 @@ internal static class RematchCheck
         () => Report(lobby, "edited", "edited"),
         lobby.CloseBuilder,
     };
+
+    /// <summary>With the guest ready, the host's deck limit goes under the guest's 15 cards (the host has 11) and back.</summary>
+    private static IEnumerable<Action> ShortenDeck(LobbyScreen lobby, IMatchSession m) => new Action[]
+    {
+        Until(() => m.OpponentReady),
+        () => { for (int i = 0; i < 8; i++) BuilderCheck.Press(lobby.Rules?.Button(RuleId.MaxDeck, -1), "MaxDeck -1"); },
+        () => { }, () => { }, () => { }, () => { }, // long enough for the guest to see it
+        () => { for (int i = 0; i < 8; i++) BuilderCheck.Press(lobby.Rules?.Button(RuleId.MaxDeck, 1), "MaxDeck +1"); },
+        Until(() => m.OpponentReady),
+    };
+
+    private static IEnumerable<Action> SeeShortened(LobbyScreen lobby, IMatchSession m) => new Action[]
+    {
+        () => _release = true,
+        Until(() => m.Rules.MaxDeck == 12),
+        () => _release = false, // the next step reports the lobby as the change left it
+        () =>
+        {
+            MatchFlow.Log($"rematchcheck: match {_match}: ready taken back: {!m.LocalReady}");
+            Report(lobby, "over the limit", "over-limit");
+        },
+        Until(() => m.Rules.MaxDeck == 20),
+        () => Report(lobby, "limit back", null),
+    };
+
+    /// <summary>A step that is run again until this holds.</summary>
+    private static Action Until(Func<bool> done) => () => { if (!done()) _step--; };
 
     private static void Press(LobbyScreen lobby, string card) => BuilderCheck.Press(lobby.Builder?.CardButton(card), card);
 

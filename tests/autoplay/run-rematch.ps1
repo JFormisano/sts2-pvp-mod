@@ -46,6 +46,10 @@ Test-Line host 'match 2, lowered, relics: .*relics 3/2' 1
 Test-Line host "match 2, raised: summary '11 cards, 3 relics, 2 potions', ready on" 1
 Test-Line host "match 2, other character: summary '12 cards, 0 relics, 0 potions'" 1
 Test-Line host "match 2, back to first: summary '11 cards, 3 relics, 2 potions'" 1
+# The host lowers the deck limit under the ready guest's loadout: Ready is taken back and stays off until it fits.
+Test-Line client 'match 2: ready taken back: True' 1
+Test-Line client "match 2, over the limit: summary 'Remove 3 cards. The host's limit is 12.', ready off, .*ribbon dimmed, status red" 1
+Test-Line client "match 2, limit back: summary '15 cards, 0 relics, 0 potions', ready on" 1
 # Guest: built, kept, edited, and the edit kept.
 Test-Line client 'match 1, built, cards, rows in order: Strike, Defend, Neutralize\\+, Survivor, Backflip$' 1
 Test-Line client "match 1, built, lobby: summary '14 cards, 0 relics, 0 potions'" 1
