@@ -164,7 +164,7 @@ internal static class BuilderCheck
         () => { Report(lobby, "guest back", "builder-guest-lobby"); _release = true; },
     };
 
-    private static void Tab(LobbyScreen lobby, int index) => Press(lobby.Builder?.TabButton(index), $"tab {index}");
+    internal static void Tab(LobbyScreen lobby, int index) => Press(lobby.Builder?.TabButton(index), $"tab {index}");
 
     /// <summary>Presses the "From" filter: the last is your character's own, the one before it every character.</summary>
     private static void Flip(LobbyScreen lobby, string what, bool own)
@@ -183,7 +183,7 @@ internal static class BuilderCheck
         search.EmitSignal(LineEdit.SignalName.TextChanged, text);
     }
 
-    private static void Pick(string id)
+    internal static void Pick(string id)
     {
         var character = PortraitRow.ById(id);
         var button = MatchUi.Lobby?.Root.FindChildren("*", "", true, false)
@@ -211,14 +211,14 @@ internal static class BuilderCheck
         if (lobby.Builder is { } b) MatchFlow.Log($"buildercheck: warnings, {when}: {b.Warnings}");
     }
 
-    private static void Press(Button? button, string what)
+    internal static void Press(Button? button, string what)
     {
         if (button == null) MatchFlow.Log($"buildercheck: FAIL no button for {what}");
         else if (!button.Disabled) button.EmitSignal(BaseButton.SignalName.Pressed);
         else MatchFlow.Log($"buildercheck: {what} is disabled");
     }
 
-    private static void Report(LobbyScreen lobby, string when, string? shot)
+    internal static void Report(LobbyScreen lobby, string when, string? shot)
     {
         var b = lobby.Builder;
         MatchFlow.Log(b != null

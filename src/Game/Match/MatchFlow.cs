@@ -142,6 +142,7 @@ internal sealed class MatchFlow
         string? seed, bool autoReady, string name, MatchMode mode, RematchStart rematch = RematchStart.None)
     {
         if (Busy) return;
+        if (rematch == RematchStart.None) GameLoadouts.ForgetDrafts(); // a rematch keeps what each player built
         var typed = string.IsNullOrWhiteSpace(seed) ? null : seed;
         HostSeed = host ? SeedHelper.CanonicalizeSeed(typed ?? SeedHelper.GetRandomSeed()) : null;
         FrameHook.Install();
@@ -205,7 +206,8 @@ internal sealed class MatchFlow
         Try("link", Match.Tick);
         if (LobbyCheck.Enabled) Try("lobby check", () => LobbyCheck.Frame(this, delta, _isHost));
         if (BuilderCheck.Enabled) Try("builder check", () => BuilderCheck.Frame(this, delta, _isHost));
-        if (_autoReady && !(LobbyCheck.Enabled && LobbyCheck.HoldReady) && !(BuilderCheck.Enabled && BuilderCheck.HoldReady) && !Match.LocalReady && Match.CanReady && (_lobbyFor += delta) > ReadyDelay) Try("ready", Ready);
+        if (RematchCheck.Enabled) Try("rematch check", () => RematchCheck.Frame(this, delta, _isHost));
+        if (_autoReady && !(RematchCheck.Enabled && RematchCheck.HoldReady) && !(LobbyCheck.Enabled && LobbyCheck.HoldReady) && !(BuilderCheck.Enabled && BuilderCheck.HoldReady) && !Match.LocalReady && Match.CanReady && (_lobbyFor += delta) > ReadyDelay) Try("ready", Ready);
         try
         {
             MatchUi.Refresh(this);
