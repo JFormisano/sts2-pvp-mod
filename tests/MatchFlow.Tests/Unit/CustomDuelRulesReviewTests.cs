@@ -127,4 +127,32 @@ public class CustomDuelRulesReviewTests
         }
         Assert.Equal(_host.Duel!.State.ComputeHash(), _guest.Duel!.State.ComputeHash());
     }
+
+    /// <summary>Any mix of presses and held repeats leaves rules that are in range: they cross the link unchanged.</summary>
+    [Fact]
+    public void Any_presses_and_holds_keep_the_rules_in_range()
+    {
+        var random = new Random(1);
+        var rules = new CustomDuelRules();
+        var ids = Enum.GetValues<RuleId>();
+        for (int i = 0; i < 20000; i++)
+        {
+            // Long runs of one button, so both ends of every range are reached.
+            var (id, direction) = (ids[random.Next(ids.Length)], random.Next(2) * 2 - 1);
+            for (int repeat = 0, held = random.Next(1, 80); repeat < held; repeat++)
+            {
+                rules = rules.Step(id, direction, CustomDuelRules.HoldAmount(id, repeat));
+                Assert.Equal(rules, CustomDuelRules.Decode(rules.Encode()));
+                Assert.InRange(rules.MinDeck, 1, rules.MaxDeck);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(int.MaxValue, int.MaxValue)] // Unlimited
+    [InlineData(int.MaxValue - 1, 10)]       // not Unlimited, so an ordinary number past the top
+    [InlineData(11, 10)]
+    [InlineData(int.MinValue, 1)]
+    public void Only_the_exact_Unlimited_value_is_unlimited(int sent, int copies) =>
+        Assert.Equal(copies, CustomDuelRules.Decode(new CustomDuelRules(MaxCopies: sent).Encode()).MaxCopies);
 }
