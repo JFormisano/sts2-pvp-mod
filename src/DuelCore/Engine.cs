@@ -7,7 +7,9 @@ namespace Sts2Pvp.DuelCore
     public enum EventKind
     {
         TurnStart, BlockCleared, PoisonTick, GainBlock, PowerChanged, LoseHp, Heal, OstySummoned,
-        DamageBlocked, DamageToHp, DamageToOsty, DoomKill, SuddenDeathHpLoss, PowerExpired, Death, DuelEnded, KillReward
+        DamageBlocked, DamageToHp, DamageToOsty, DoomKill, SuddenDeathHpLoss, PowerExpired, Death, DuelEnded, KillReward,
+        /// <summary>Died without damage saying so: Sacrifice on Osty (Detail "Osty"), or The Gambit. Amount is the HP left, above 0 after Lizard Tail.</summary>
+        Felled
         }
 
     /// <summary>One thing that happened during resolution, in order. For animation and for tests.</summary>
@@ -632,7 +634,8 @@ namespace Sts2Pvp.DuelCore
                     f.OstyHp += mended;
                     ev.Add(new DuelEvent(EventKind.Heal, p, mended, "Osty", Phase.SelfPower)); break;
                 case KillOsty when f.OstyAlive:
-                    f.OstyHp = 0; break;
+                    f.OstyHp = 0;
+                    ev.Add(new DuelEvent(EventKind.Felled, p, 0, "Osty", Phase.SelfPower)); break;
                 case SummonOsty so:
                     f.OstyMaxHp = f.OstyAlive ? f.OstyMaxHp + so.Hp : so.Hp;
                     f.OstyHp = f.OstyAlive ? f.OstyHp!.Value + so.Hp : so.Hp;
@@ -689,7 +692,11 @@ namespace Sts2Pvp.DuelCore
                     {
                         int blocked = blockBefore - def.Block, hurt = hpBefore - def.Hp, dealt = hurt + ostyBefore - (def.OstyHp ?? 0);
                         if (blocked > 0 && def.Get(Powers.Reflect) > 0) later.Add(() => HitFighter(atk, attackerIdx, blocked, false, true, ev));
-                        if (hurt > 0 && def.Get(Powers.TheGambit) > 0) def.Kill();
+                        if (hurt > 0 && def.Get(Powers.TheGambit) > 0 && def.Hp > 0)
+                        {
+                            def.Kill();
+                            ev.Add(new DuelEvent(EventKind.Felled, defIdx, def.Hp, null, Phase.Chain));
+                        }
                         OnHpLost(s, defIdx, hurt, ownTurn: false, ev);
                         if (dealt > 0 && atk.Get(Powers.ReaperForm) > 0) ApplyPowerTo(def, defIdx, Powers.Doom, dealt * atk.Get(Powers.ReaperForm), ev, Phase.Chain);
                         if (dealt > 0 && atk.Get(Powers.MonarchsGaze) > 0)

@@ -93,6 +93,18 @@ public sealed record DuelPlayback(DuelState Start, IReadOnlyList<PlaybackPhase> 
         return new DuelPlayback(start.Clone(), phases, doomed, dead);
     }
 
+    /// <summary>A death that no cap holds back, unlike a hit.</summary>
+    private static void Fell(Fighter f, int hpLeft)
+    {
+        if (hpLeft > 0) f.Set(Powers.LizardTail, 0); // it has been used
+        int cap = f.Get(Powers.BeatingRemnant), tail = f.Get(Powers.LizardTail);
+        f.Set(Powers.BeatingRemnant, 0);
+        f.Set(Powers.LizardTail, 0);
+        f.Hp = hpLeft;
+        f.Set(Powers.BeatingRemnant, cap);
+        f.Set(Powers.LizardTail, tail);
+    }
+
     private static bool Lands(EventKind k) => k is EventKind.DamageBlocked or EventKind.DamageToHp or EventKind.DamageToOsty or EventKind.LoseHp;
 
     /// <summary>A beat for each time damage lands, so block takes its share before HP does. Other changes ride along.</summary>
@@ -117,6 +129,8 @@ public sealed record DuelPlayback(DuelState Start, IReadOnlyList<PlaybackPhase> 
             case EventKind.DamageBlocked: f.Block = Math.Max(0, f.Block - e.Amount); break;
             // The setter caps (Beating Remnant) and revives (Lizard Tail) as it did when the turn resolved.
             case EventKind.DamageToHp or EventKind.LoseHp: f.Hp = Math.Max(0, f.Hp - e.Amount); break;
+            case EventKind.Felled when e.Detail == "Osty": f.OstyHp = 0; break;
+            case EventKind.Felled: Fell(f, e.Amount); break;
             case EventKind.Heal when e.Detail == "Osty": f.OstyHp += e.Amount; break;
             case EventKind.Heal: f.Hp = Math.Min(f.MaxHp, f.Hp + e.Amount); break;
             case EventKind.DamageToOsty when f.OstyHp is { } osty: f.OstyHp = Math.Max(0, osty - e.Amount); break;

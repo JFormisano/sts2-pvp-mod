@@ -223,4 +223,27 @@ public class DuelPlaybackTests
         Assert.False(hs.OpponentWatched);
         Assert.NotNull(fault);
     }
+
+    [Fact]
+    public void Sacrifice_drops_Osty_in_its_own_step()
+    {
+        var (p, end, _) = Play(new[] { Cards.Strike() }, new[] { new Play("Sacrifice", new KillOsty()) }, ostyHp: 7);
+        Assert.Equal(0, Stage(p, Phase.SelfPower).Beats[^1].After[1].OstyHp);
+        EndsOnTheTruth(p, end);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 25)]
+    public void The_Gambit_drops_the_bar_on_the_hit_that_kills(bool lizardTail, int hp)
+    {
+        var (p, end, _) = Play(new[] { Cards.Strike() }, Array.Empty<Play>(), them: f =>
+        {
+            f.Set(Powers.TheGambit, 1);
+            f.Set(Powers.BeatingRemnant, 1); // caps hits, not this
+            if (lizardTail) f.Set(Powers.LizardTail, 1);
+        });
+        Assert.Equal(hp, Stage(p, Phase.Chain).Beats[^1].After[1].Hp);
+        EndsOnTheTruth(p, end);
+    }
 }

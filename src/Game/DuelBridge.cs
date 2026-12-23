@@ -313,6 +313,7 @@ public static class DuelBridge
     private static void AbortDuel()
     {
         Log("duel aborted: the match is over");
+        HeldDisplay.Release(); // a playback cut short must not keep the result screen waiting
         CombatManager.Instance.LoseCombat();
     }
 
