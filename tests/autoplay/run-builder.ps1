@@ -30,12 +30,17 @@ Test-Line host "lobby: summary '10 cards, 0 relics, 0 potions', ready on" 1
 Test-Line host 'starter: deck 10/20, upgraded 0/5, rows 3, ' 1
 # Three Anger (not four), no sixth Strike, two upgrades, one Defend fewer.
 Test-Line host 'edited: deck 12/20, upgraded 2/5, ' 1
-Test-Line host 'controller can reach (\d+) of \1 builder buttons' 1
 Test-Line host "back: summary '12 cards, 0 relics, 0 potions', ready on" 1
 Test-Line host "lowered: summary 'Remove 1 card. The host's limit is 11.', ready off, status 'Your loadout doesn't fit the rules yet.'" 1
 Test-Line host 'lowered, builder: deck 12/11' 1
 Test-Line host "raised: summary '12 cards, 0 relics, 0 potions', ready on" 1
 Test-Line host 'other character: deck 12/20, upgraded 0/5' 1
+Test-Line host 'down from build goes to SILENT, picked SILENT' 1
+Test-Line host 'down from build goes to DEFECT, picked DEFECT' 1
+Test-Line host 'many warnings: deck 28/30' 1
+Test-Line host 'warnings, top: 9 boxes, list shows 720 of' 1
+Test-Line host 'warnings, last row: 9 boxes, list shows 720 of \d+, scrolled [1-9]' 1
+Test-Line host 'controller can reach (\d+) of \1 builder buttons' 2
 Test-Line host "back to first: summary '12 cards, 0 relics, 0 potions'" 1
 Test-Line client 'guest edited: deck 14/20, upgraded 1/5' 1
 Test-Line host 'duel loadout: max HP .*deck 12, ' 1
@@ -51,6 +56,7 @@ Look at ($dir):
   host\*builder-scrolled.png    cards drawn right to the bottom, none spilling over the tab or out of the grid
   host\*builder-search.png, *builder-cost.png   the filtered grid
   host\*builder-toomany*.png    the red line and box, the dimmed check ribbon
+  host\*builder-warnings*.png   nine readable boxes; scrolled, the rows under them, with Reset to starter clear
   client\*builder-guest*.png    Silent's cards, and nothing about the host but the character
 Log checks failed: $script:failed
 "@

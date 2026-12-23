@@ -71,11 +71,20 @@ internal sealed class PortraitRow : ICharacterSelectButtonDelegate
         if (unlocked) FocusForController();
     }
 
+    private Control? _above;
+
     /// <summary>Up from a portrait goes to <paramref name="above"/>, and down from it comes back to your pick.</summary>
     public void LinkAbove(Control above)
     {
         foreach (var (button, _) in _buttons) button.FocusNeighborTop = button.GetPathTo(above);
-        above.FocusNeighborBottom = above.GetPathTo(Mine);
+        _above = above;
+        LinkDown();
+    }
+
+    /// <summary>A controller picks a portrait just by reaching it, so down must follow the pick.</summary>
+    private void LinkDown()
+    {
+        if (_above != null) _above.FocusNeighborBottom = _above.GetPathTo(Mine);
     }
 
     public void FocusForController()
@@ -86,6 +95,7 @@ internal sealed class PortraitRow : ICharacterSelectButtonDelegate
     private void Refresh()
     {
         var mine = Mine;
+        LinkDown();
         foreach (var (button, frame) in _buttons)
         {
             bool isMine = button == mine, theirs = button.Character.Id == _opponent?.Id;

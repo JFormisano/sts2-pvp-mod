@@ -67,10 +67,32 @@ internal static class BuilderCheck
         lobby.CloseBuilder,
         () => { for (int i = 0; i < 9; i++) Press(lobby.Rules?.Button(RuleId.MaxDeck, 1), "MaxDeck +1"); },
         () => Report(lobby, "raised", null),
-        () => Pick("SILENT"),
+        () => { Pick("SILENT"); ReportDown(lobby); },
         lobby.OpenBuilder,
         () => Report(lobby, "other character", "builder-silent"),
         lobby.CloseBuilder,
+        // Many warning boxes at once, on a third character so the deck taken into the duel is left alone.
+        () => Pick("DEFECT"),
+        () => { ReportDown(lobby); for (int i = 0; i < 10; i++) Press(lobby.Rules?.Button(RuleId.MaxDeck, 1), "MaxDeck +1"); },
+        lobby.OpenBuilder,
+        () =>
+        {
+            if (lobby.Builder is not { } b || GameLoadouts.Draft("DEFECT") is not { } draft) return;
+            foreach (var id in b.ShownCards.Where(id => !draft.Pool.StarterDeck.Contains(id)).Take(9).ToList())
+                for (int i = 0; i < 2; i++) Press(b.CardButton(id), id);
+        },
+        lobby.CloseBuilder,
+        () => { for (int i = 0; i < 2; i++) Press(lobby.Rules?.Button(RuleId.MaxCopies, -1), "MaxCopies -1"); },
+        lobby.OpenBuilder,
+        () => { Report(lobby, "many warnings", "builder-warnings"); ReportFocus(lobby); ReportWarnings(lobby, "top"); },
+        () => lobby.Builder?.FocusLastRow(),
+        () => { ReportWarnings(lobby, "last row"); MatchAutoplay.Shot("builder-warnings-rows"); },
+        lobby.CloseBuilder,
+        () =>
+        {
+            for (int i = 0; i < 2; i++) Press(lobby.Rules?.Button(RuleId.MaxCopies, 1), "MaxCopies +1");
+            for (int i = 0; i < 10; i++) Press(lobby.Rules?.Button(RuleId.MaxDeck, -1), "MaxDeck -1");
+        },
         () => Pick("IRONCLAD"),
         () => { Report(lobby, "back to first", null); _release = true; },
     };
@@ -96,6 +118,17 @@ internal static class BuilderCheck
             .OfType<MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect.NCharacterSelectButton>().FirstOrDefault(b => b.Character.Id == character.Id);
         if (button == null) MatchFlow.Log($"buildercheck: FAIL no portrait for {id}");
         else button.Select();
+    }
+
+    private static void ReportDown(LobbyScreen lobby)
+    {
+        var to = lobby.BuildButton?.FindValidFocusNeighbor(Side.Bottom) as MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect.NCharacterSelectButton;
+        MatchFlow.Log($"buildercheck: down from build goes to {to?.Character.Id.Entry}, picked {PortraitRow.Picked.Id.Entry}");
+    }
+
+    private static void ReportWarnings(LobbyScreen lobby, string when)
+    {
+        if (lobby.Builder is { } b) MatchFlow.Log($"buildercheck: warnings, {when}: {b.Warnings}");
     }
 
     private static void Press(Button? button, string what)

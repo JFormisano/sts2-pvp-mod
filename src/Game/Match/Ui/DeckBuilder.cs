@@ -60,7 +60,7 @@ internal sealed class DeckBuilder
     private readonly ColorRect _fill, _mark;
     private readonly VBoxContainer _warnings = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly VBoxContainer _rowList = new();
-    private readonly ScrollContainer _rowScroll;
+    private readonly ScrollContainer _deckScroll;
     private readonly Label _atLeast;
     private readonly List<DeckRow> _rows = new();
     private readonly Button _reset;
@@ -120,15 +120,12 @@ internal sealed class DeckBuilder
         list.AddThemeConstantOverride("separation", 8);
         _warnings.AddThemeConstantOverride("separation", 8);
         _rowList.AddThemeConstantOverride("separation", 0);
-        _rowScroll = new ScrollContainer
-        {
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-        };
-        _rowScroll.AddChild(_rowList);
         list.AddChild(_warnings);
-        list.AddChild(_rowScroll);
-        GameUi.OnScreen(Root, list, PanelLeft + 26, 220, 354, 720);
+        list.AddChild(_rowList);
+        // The warnings scroll with the rows, so that any number of them leaves the rows usable.
+        _deckScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
+        _deckScroll.AddChild(list);
+        GameUi.OnScreen(Root, _deckScroll, PanelLeft + 26, 220, 354, 720);
 
         _reset = GameUi.TealButton("Reset to starter", () => { _draft.Reset(); Refresh(); });
         _reset.AddThemeFontSizeOverride("font_size", GameUi.BodySize);
@@ -332,9 +329,15 @@ internal sealed class DeckBuilder
             style.ContentMarginLeft = style.ContentMarginRight = 14;
             style.ContentMarginTop = style.ContentMarginBottom = 8;
             box.AddThemeStyleboxOverride("panel", style);
-            var text = GameUi.Problem(GameUi.SmallSize, 320);
+            var text = GameUi.Problem(GameUi.SmallSize, 310);
             text.Text = GameUi.ProblemMarkup(problem);
             box.AddChild(text);
+            // A controller reaches each box from the rows, which scrolls it into view.
+            box.FocusMode = Control.FocusModeEnum.All;
+            var lit = (StyleBoxFlat)style.Duplicate();
+            lit.BorderColor = GameUi.Cream;
+            box.FocusEntered += () => box.AddThemeStyleboxOverride("panel", lit);
+            box.FocusExited += () => box.AddThemeStyleboxOverride("panel", style);
             _warnings.AddChild(box);
         }
     }
@@ -501,6 +504,16 @@ internal sealed class DeckBuilder
     {
         if (_filters.Count == 0) return;
         var toDeck = _rows.Count > 0 ? _rows[0].Upgrade : _reset;
+        var boxes = _warnings.GetChildren().OfType<Control>().ToList();
+        var firstRow = _rows.Count > 0 ? (Control)_rows[0].Upgrade : _reset;
+        for (int i = 0; i < boxes.Count; i++)
+        {
+            var box = boxes[i];
+            box.FocusNeighborLeft = box.GetPathTo(_shown.Count > 0 ? _shown[Math.Min(Columns, _shown.Count) - 1].Button : _filters[0]);
+            box.FocusNeighborRight = box.GetPathTo(box);
+            box.FocusNeighborTop = box.GetPathTo(i > 0 ? boxes[i - 1] : box);
+            box.FocusNeighborBottom = box.GetPathTo(i + 1 < boxes.Count ? boxes[i + 1] : firstRow);
+        }
         for (int i = 0; i < _shown.Count; i++)
         {
             var from = _shown[i].Button;
@@ -521,8 +534,8 @@ internal sealed class DeckBuilder
             up.FocusNeighborRight = up.GetPathTo(remove);
             remove.FocusNeighborLeft = remove.GetPathTo(up);
             remove.FocusNeighborRight = remove.GetPathTo(remove);
-            up.FocusNeighborTop = up.GetPathTo(i > 0 ? _rows[i - 1].Upgrade : up);
-            remove.FocusNeighborTop = remove.GetPathTo(i > 0 ? _rows[i - 1].Remove : remove);
+            up.FocusNeighborTop = up.GetPathTo(i > 0 ? _rows[i - 1].Upgrade : boxes.Count > 0 ? boxes[^1] : up);
+            remove.FocusNeighborTop = remove.GetPathTo(i > 0 ? _rows[i - 1].Remove : boxes.Count > 0 ? boxes[^1] : remove);
             up.FocusNeighborBottom = up.GetPathTo(i + 1 < _rows.Count ? _rows[i + 1].Upgrade : _reset);
             remove.FocusNeighborBottom = remove.GetPathTo(i + 1 < _rows.Count ? _rows[i + 1].Remove : _reset);
         }
@@ -581,5 +594,8 @@ internal sealed class DeckBuilder
     public string Counts => $"deck {_draft.Cards.Count}/{_rules.MaxDeck}, upgraded {_draft.Upgrades}/{_rules.MaxUpgrades}, rows {_rows.Count}";
     public void ScrollTo(int y) => _scroll.ScrollVertical = y;
     public IEnumerable<Control> Buttons =>
-        _shown.Select(c => (Control)c.Button).Concat(_filters).Concat(_rows.SelectMany(r => new[] { r.Upgrade, r.Remove })).Append(_reset);
+        _shown.Select(c => (Control)c.Button).Concat(_filters).Concat(_warnings.GetChildren().OfType<Control>())
+            .Concat(_rows.SelectMany(r => new[] { r.Upgrade, r.Remove })).Append(_reset);
+    public string Warnings => $"{_warnings.GetChildCount()} boxes, list shows {(int)_deckScroll.Size.Y} of {(int)_deckScroll.GetChild<Control>(0).Size.Y}, scrolled {_deckScroll.ScrollVertical}";
+    public void FocusLastRow() => (_rows.Count > 0 ? _rows[^1].Remove : _reset).GrabFocus();
 }
