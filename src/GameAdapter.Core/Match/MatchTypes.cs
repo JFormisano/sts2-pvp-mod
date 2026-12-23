@@ -82,6 +82,9 @@ public interface IMatchSession : IDisposable
     NetDuelSession? Duel { get; }
     DuelReport? LastDuel { get; }
     MatchResult? Result { get; }
+    bool CanRematch { get; }
+    /// <summary>Take the link out of this finished match for the next one, or null if there can be none.</summary>
+    RematchLink? TakeRematchLink();
 
     void Start();
     /// <summary>Change character in the lobby. Does nothing while ready.</summary>

@@ -24,6 +24,7 @@ internal static class MatchUi
     private static Popup? _popup;
     private static LobbyScreen? _lobby;
     private static Func<string>? _liveText;
+    private static Action? _watch;
     private static double _noticeUntil;
     private static Attempt? _attempt;
 
@@ -164,6 +165,12 @@ internal static class MatchUi
         _layer!.MoveChild(_noticeBack!, -1); // notices stay on top
     }
 
+    /// <summary>Back in the lobby after a match, over the same link. The lobby fills in once the opponent is there too.</summary>
+    public static void ShowRematchLobby(string? friend) =>
+        ShowLobby(new(friend ?? "Opponent", "Not back yet"), $"Waiting for {friend ?? "your opponent"} to rematch.");
+
+    public static void ShowLobbySeed(string? seed) => _lobby?.ShowSeed(seed);
+
     private static void ShowJoining(string who)
     {
         CloseModal();
@@ -241,7 +248,7 @@ internal static class MatchUi
         _popup = new Popup(Layer(), title, text + "\nYour HP is back to what it was before the duel.", green: new("Continue", onContinue));
     }
 
-    public static void ShowMatchResult(MatchResult r, Action toMenu)
+    public static void ShowMatchResult(MatchFlow f, MatchResult r, Action toMenu, Action rematch)
     {
         var title = r.Verdict switch
         {
@@ -260,8 +267,17 @@ internal static class MatchUi
             _ => "The match did not start.",
         };
         HideSigns();
+        var menu = new Popup.Choice("Main menu", () => { CloseModal(); toMenu(); });
         CloseModal();
-        _popup = new Popup(Layer(), title, why, red: new("Main menu", () => { CloseModal(); toMenu(); }));
+        if (!f.Match.CanRematch) { _popup = new Popup(Layer(), title, why, red: menu); return; }
+        _popup = new Popup(Layer(), title, why + "\n\nA rematch takes you both back to the lobby.",
+            red: menu, green: new("Rematch", () => { CloseModal(); rematch(); }));
+        _watch = () =>
+        {
+            if (f.Match.CanRematch) return;
+            CloseModal();
+            _popup = new Popup(Layer(), title, $"{why}\n\n{f.FriendName ?? "Your opponent"} left.", red: menu);
+        };
     }
 
     /// <summary>A message at the top of the screen for a few seconds.</summary>
@@ -286,6 +302,7 @@ internal static class MatchUi
         Layer();
         if (!MatchFlow.RunActive) RefreshLobby(f);
         if (_popup != null && _liveText != null) _popup.SetBody(_liveText());
+        _watch?.Invoke();
         if (_noticeBack!.Visible && Time.GetTicksMsec() > _noticeUntil) _noticeBack.Visible = false;
         bool shown = MatchFlow.RunActive && _popup == null && f.Match.Phase != MatchPhase.Over;
         var duel = f.Match.Phase == MatchPhase.Dueling ? f.Match.Duel : null;
@@ -307,7 +324,8 @@ internal static class MatchUi
     /// <summary>Makes the sign the first time it is wanted in a run, and shows or hides it.</summary>
     private static T? Hang<T>(T? sign, NGlobalUi? ui, bool wanted) where T : StoneSign, new()
     {
-        if (sign != null && !GodotObject.IsInstanceValid(sign.Root)) sign = null; // the run it hung in is gone
+        // A run that is over, or that a rematch replaced, takes its sign with it.
+        if (sign != null && (!GodotObject.IsInstanceValid(sign.Root) || ui != null && sign.Root.GetParent() != ui)) sign = null;
         if (sign == null && wanted && ui != null)
         {
             sign = new T();
@@ -352,7 +370,7 @@ internal static class MatchUi
     {
         _popup?.Close();
         if (_lobby != null && GodotObject.IsInstanceValid(_lobby.Root)) _lobby.Root.QueueFree();
-        _popup = null; _lobby = null; _liveText = null;
+        _popup = null; _lobby = null; _liveText = null; _watch = null;
         if (GameUi.UsingController) Callable.From(ActiveScreenContext.Instance.FocusOnDefaultControl).CallDeferred();
     }
 
@@ -382,6 +400,14 @@ internal static class MatchUi
     public static bool PressPrimary()
     {
         if (_popup?.Primary is not { } button) return false;
+        button.EmitSignal(NClickableControl.SignalName.Released, button);
+        return true;
+    }
+
+    /// <summary>For the test driver: press the open popup's red button.</summary>
+    public static bool PressRed()
+    {
+        if (_popup?.Red is not { } button) return false;
         button.EmitSignal(NClickableControl.SignalName.Released, button);
         return true;
     }
