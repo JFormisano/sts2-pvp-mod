@@ -54,6 +54,7 @@ Test-Line host 'buildercheck: potions: .*items listed 64$' 1
 Test-Line host 'relics picked: .*relics 3/5, potions 0/2' 1
 Test-Line host 'relics picked, rows in order: Vajra, Pear, Anchor$' 1
 Test-Line host 'relics own: .*items listed [1-9]\d?$' 1
+Test-Line host 'down from the tabs lands on the page for 3 of 3' 1
 # Potions repeat, stop at the limit, and are removed one at a time.
 Test-Line host 'potions picked, rows in order: Fire Potion, Fire Potion$' 1
 Test-Line host 'potion swapped, rows in order: Fire Potion, Block Potion$' 1

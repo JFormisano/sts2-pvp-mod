@@ -182,6 +182,12 @@ internal sealed class DeckBuilder
         }
     }
 
+    /// <summary>Down from any tab, selected or not, goes into the page on screen.</summary>
+    public void LinkTabsDown(Control to)
+    {
+        foreach (var tab in _tabs) tab.Button.FocusNeighborBottom = tab.Button.GetPathTo(to);
+    }
+
     // ---------------------------------------------------------------- hover tips
 
     public void Tip(Control owner, IEnumerable<IHoverTip> tips, bool toTheRight)

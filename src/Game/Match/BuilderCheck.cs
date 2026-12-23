@@ -102,7 +102,7 @@ internal static class BuilderCheck
     {
         lobby.OpenBuilder,
         () => Tab(lobby, 1),
-        () => { Report(lobby, "relics", "builder-relics"); ReportFocus(lobby); },
+        () => { Report(lobby, "relics", "builder-relics"); ReportFocus(lobby); ReportTabsDown(lobby); },
         () =>
         {
             // Anchor is picked, dropped and picked again, so it ends up last.
@@ -196,6 +196,14 @@ internal static class BuilderCheck
     {
         var to = lobby.BuildButton?.FindValidFocusNeighbor(Side.Bottom) as MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect.NCharacterSelectButton;
         MatchFlow.Log($"buildercheck: down from build goes to {to?.Character.Id.Entry}, picked {PortraitRow.Picked.Id.Entry}");
+    }
+
+    /// <summary>Down from every tab, selected or not, must land in the page on screen.</summary>
+    private static void ReportTabsDown(LobbyScreen lobby)
+    {
+        if (lobby.Builder is not { } b) return;
+        int landing = Enumerable.Range(0, 3).Count(i => b.TabButton(i).FindValidFocusNeighbor(Side.Bottom) == b.FirstControl);
+        MatchFlow.Log($"buildercheck: down from the tabs lands on the page for {landing} of 3");
     }
 
     private static void ReportWarnings(LobbyScreen lobby, string when)

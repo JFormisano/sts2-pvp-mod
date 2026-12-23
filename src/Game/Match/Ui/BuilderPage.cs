@@ -227,7 +227,7 @@ internal abstract class BuilderPage
         var toGridBack = lines.Count > 0 ? (Control)lines[0][^1] : _filters[0];
         var boxes = _warnings.GetChildren().OfType<Control>().ToList();
         var aboveRows = boxes.Count > 0 ? boxes[^1] : (Control)_tab;
-        _tab.FocusNeighborBottom = _tab.GetPathTo(FirstControl);
+        Builder.LinkTabsDown(FirstControl);
 
         for (int i = 0; i < boxes.Count; i++)
             Link(boxes[i], toGridBack, i > 0 ? boxes[i - 1] : _tab, boxes[i], i + 1 < boxes.Count ? boxes[i + 1] : toList);
@@ -285,10 +285,11 @@ internal abstract class BuilderPage
         from.FocusNeighborBottom = from.GetPathTo(bottom);
     }
 
-    /// <summary>Following focus alone would cut off what hangs outside the button, such as a card's pill.</summary>
+    /// <summary>Following focus alone would cut off what hangs outside the button, such as a card's pill. Only for a
+    /// controller: a mouse click also focuses, and must not move what was clicked.</summary>
     protected void KeepInView(Control button, Control whole) => button.FocusEntered += () => Callable.From(() =>
     {
-        if (!GodotObject.IsInstanceValid(whole) || !whole.IsInsideTree()) return;
+        if (!GameUi.UsingController || !GodotObject.IsInstanceValid(whole) || !whole.IsInsideTree()) return;
         if (GridLines.Count > 0 && GridLines[0].Contains(button)) Scroll.ScrollVertical = 0;
         else Scroll.EnsureControlVisible(whole);
     }).CallDeferred();
