@@ -15,15 +15,17 @@ public static class PlayCodec
         if (play.TurnStart) es.Insert(0, new E("turnstart"));
         if (play.TurnEnd) es.Insert(0, new E("turnend"));
         if (play.Traits != PlayTraits.None) es.Insert(0, new E("traits", (int)play.Traits));
+        if (play.CardId != null) es.Insert(0, new E("card", S: play.CardId));
         return new PlayItem(play.Label, handIndex, targetIndex, false, JsonSerializer.Serialize(es));
     }
 
     public static Play FromItem(PlayItem item)
     {
         var es = JsonSerializer.Deserialize<List<E>>(item.Extra ?? "[]") ?? new();
-        return new Play(item.Id, es.Where(e => e.K is not ("turnstart" or "turnend" or "traits")).Select(Decode).ToList())
+        return new Play(item.Id, es.Where(e => e.K is not ("turnstart" or "turnend" or "traits" or "card")).Select(Decode).ToList())
         { TurnStart = es.Any(e => e.K == "turnstart"), TurnEnd = es.Any(e => e.K == "turnend"),
-          Traits = (PlayTraits)(es.FirstOrDefault(e => e.K == "traits")?.A ?? 0) };
+          Traits = (PlayTraits)(es.FirstOrDefault(e => e.K == "traits")?.A ?? 0),
+          CardId = es.FirstOrDefault(e => e.K == "card")?.S };
     }
 
     private static E Encode(Effect e) => e switch

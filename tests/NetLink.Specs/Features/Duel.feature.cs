@@ -26,8 +26,8 @@ namespace NetLink.Specs.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Simultaneous hidden duel turns", "  Both players plan at the same time. Nobody sees the other\'s plays until both ha" +
-                "ve ended turn.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Simultaneous hidden duel turns", ("  Both players plan at the same time. Nobody sees the other\'s plays until both ha" +
+                "ve ended turn."), global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         

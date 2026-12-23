@@ -258,7 +258,7 @@ internal sealed class MatchFlow
         if (!_bossBeaten) return;
         _bossBeaten = false;
         var me = RunManager.Instance.DebugOnlyGetState()!.Players[0].Creature;
-        var loadout = new DuelLoadout(me.MaxHp, DuelSetup.StartingOsty(me.Player!));
+        var loadout = new DuelLoadout(MatchAutoplay.DuelMaxHp(_act) ?? me.MaxHp, DuelSetup.StartingOsty(me.Player!));
         Log($"boss defeated: act {_act} floor {_floor} max HP {loadout.MaxHp} run HP {me.CurrentHp} Osty {loadout.OstyHp?.ToString() ?? "none"}");
         Match.BossDefeated(_act, _floor, loadout, me.CurrentHp);
     }
@@ -454,6 +454,8 @@ internal sealed class MatchFlow
     private async Task ShowResultAsync(MatchResult r)
     {
         if (r.Reason is MatchEndReason.FinalDuel or MatchEndReason.Tiebreaker) await Task.Delay(1500); // let the last turn be seen
+        for (var until = Godot.Time.GetTicksMsec() + 40_000; HeldDisplay.Playing && !_closed && Godot.Time.GetTicksMsec() < until;)
+            await Task.Delay(50);
         if (_closed) return;
         if (_runStarted) MatchUi.ShowMatchResult(this, r, () => _ = LeaveAsync(), () => _ = RematchAsync());
         else { var friend = FriendName; Close(); MatchUi.ShowNotStarted(r.Detail, friend); }

@@ -26,8 +26,8 @@ namespace MatchFlow.Tests.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Picking characters in the lobby", "  Alice hosts and Bob joins. Each sees the other\'s pick, Ready locks a pick, and " +
-                "both games start with the same two.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Picking characters in the lobby", ("  Alice hosts and Bob joins. Each sees the other\'s pick, Ready locks a pick, and " +
+                "both games start with the same two."), global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         

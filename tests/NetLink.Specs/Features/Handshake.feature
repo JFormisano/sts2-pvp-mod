@@ -25,3 +25,9 @@ Feature: Connecting two players
       | hostGame | hostMod | clientGame | clientMod | reason       |
       | 1.0      | 0.1     | 1.1        | 0.1       | game versions |
       | 1.0      | 0.1     | 1.0        | 0.2       | mod builds   |
+
+  Scenario: A build from before the "watched" message is refused
+    Given a host waiting on game "1.0" mod "0.1"
+    When a guest on protocol 4 with the same versions says hello
+    Then the guest is told the mod builds don't match
+    And the host has disconnected

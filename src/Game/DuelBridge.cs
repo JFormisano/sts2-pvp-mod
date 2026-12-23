@@ -70,6 +70,7 @@ public static class DuelBridge
     internal static readonly List<(KillReward Kind, int Amount)> KillRewards = new();
 
     private static int _endIssuedTurn;
+    private static bool _wholeDeckDealt;
     /// <summary>The game turn whose planning timer ran out or is about to; card choices in it are answered for the player.</summary>
     private static int _lateGameTurn;
     /// <summary>The game turn in which a card choice took the local player's end turn back.</summary>
@@ -87,7 +88,7 @@ public static class DuelBridge
     internal static void ResetForNewDuel()
     {
         Open.Clear(); Started.Clear(); Pending.Clear(); KillRewards.Clear();
-        _endIssuedTurn = 0; _lateGameTurn = 0; _takenBackTurn = 0; TurnStartChoices.Reset(); ReadyTurn = 0; LostHpLastTurn = false; OrbsToPublish = false;
+        _wholeDeckDealt = false; _endIssuedTurn = 0; _lateGameTurn = 0; _takenBackTurn = 0; TurnStartChoices.Reset(); ReadyTurn = 0; LostHpLastTurn = false; OrbsToPublish = false;
         _losses = new HpLossTracker();
         OrbDisplay.Reset();
         OpponentLook.Reset();
@@ -215,6 +216,7 @@ public static class DuelBridge
             while (s.Phase == AdapterPhase.TurnResolved && s.State.ExtraNext(1 - Me) && !s.State.ExtraNext(Me))
             {
                 if (!await ContinueAsync(s)) return;
+                if (s is NetDuelSession { TiebreakerWaiting: true }) break; // it opens at our next turn start
                 LostHpLastTurn |= s.LastTurnStart is { } start && DuelSignals.LostHp(start, Me);
                 if (s.Phase != AdapterPhase.Over) await CombatFacts.LostHpAsync(Local!, _losses.TurnStart(s.LastTurnStart, Me));
                 PublishMyOrbs(s); // the drinker still sees what we hold at the start of this (their) extra turn
@@ -258,12 +260,34 @@ public static class DuelBridge
         LostHpLastTurn |= DuelSignals.LostHp(s.LastResult!, Me);
         KillRewards.AddRange(DuelSignals.KillRewards(s.LastResult!, Me)); // before the fight ends, which is when the match reads it
         if (Autoplay.Enabled) Autoplay.OnResolved(s.State, s.LastResult!);
+        await PlaybackView.PlayAsync(s);
+        if (Aborted) { AbortDuel(); return false; }
+        if (Session != s) return false;
         // The combat must already be ending when a fighter is shown at 0 HP.
         if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
         await StateSync.ApplyTruthAsync(s.State);
         ReadoutDisplay.Update(s); // the frame hook stops once the duel is over, so the last turn is shown from here
         // Told during the enemy's turn, as their hits are in the base game.
         if (s.Phase != AdapterPhase.Over) await CombatFacts.LostHpAsync(Local!, _losses.Resolved(s.LastResult!, Me));
+        return await BothWatchedAsync(s);
+    }
+
+    /// <summary>
+    /// The next turn and its timer start once both players have watched or skipped this one. A lost link ends the match, and an
+    /// opponent who never says so is not waited for longer than a playback can run.
+    /// </summary>
+    private static async Task<bool> BothWatchedAsync(IAdapterSession s)
+    {
+        s.ReportWatched();
+        if (s.Phase == AdapterPhase.Over || s.OpponentWatched) return true;
+        MatchUi.Notice("Waiting for your opponent to finish watching...");
+        for (var until = Godot.Time.GetTicksMsec() + 45_000; !s.OpponentWatched && Godot.Time.GetTicksMsec() < until;)
+        {
+            if (Aborted) { AbortDuel(); return false; }
+            if (Session != s) return false;
+            await Task.Delay(50);
+        }
+        if (!s.OpponentWatched) Log("opponent still watching: going on");
         return true;
     }
 
@@ -291,6 +315,7 @@ public static class DuelBridge
     private static void AbortDuel()
     {
         Log("duel aborted: the match is over");
+        HeldDisplay.Release(); // a playback cut short must not keep the result screen waiting
         CombatManager.Instance.LoseCombat();
     }
 
@@ -306,7 +331,6 @@ public static class DuelBridge
         if (Connecting != null) await Connecting;
         if (!Active) return;
         var s = Session!;
-        bool wasTiebreaker = Tiebreaker.Active;
         if (s.Phase == AdapterPhase.TurnResolved)
         {
             if (!await ContinueAsync(s)) return;
@@ -319,7 +343,12 @@ public static class DuelBridge
             if (Session != s) return;
             await Task.Delay(50);
         }
-        if (Tiebreaker.Active && !wasTiebreaker) await Tiebreaker.DealWholeDeckAsync(Local!.Player!);
+        // Not "did it start just now": a tiebreaker that waited out the opponent's extra turn was already on when this turn began.
+        if (Tiebreaker.Active && !_wholeDeckDealt)
+        {
+            _wholeDeckDealt = true;
+            await Tiebreaker.DealWholeDeckAsync(Local!.Player!);
+        }
         if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
         await StateSync.ApplyTruthAsync(s.State);
         if (s.Phase == AdapterPhase.Over) ReadoutDisplay.Update(s); // a turn-start death
@@ -455,7 +484,7 @@ public sealed class BotOpponent
     {
         if (s.Phase == AdapterPhase.Handoff) s.ConfirmHandoff();
         if (s.Phase != AdapterPhase.Planning) return;
-        s.AddPlay(Cards.Strike()); s.AddPlay(Cards.Defend());
+        s.AddPlay(Cards.Strike() with { CardId = "STRIKE_DEFECT" }); s.AddPlay(Cards.Defend() with { CardId = "DEFEND_DEFECT" });
         if (Autoplay.Scenario is { } scenario && scenario.BotSummonsOnTurn == s.Turn) s.AddPlay(new Play("Bodyguard", new SummonOsty(5)));
         s.EndPlanning();
     }

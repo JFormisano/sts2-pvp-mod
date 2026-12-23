@@ -33,6 +33,7 @@ public sealed class NetSession : IDisposable
     private readonly Dictionary<(int, int), TurnRevealMsg> _oppReveal = new();
     private readonly Dictionary<(int, int), string> _oppHash = new(), _myHash = new();
     private readonly Dictionary<(int, int), string[]> _oppOrbs = new();
+    private readonly HashSet<(int, int)> _oppWatched = new();
     private string? _myResult, _oppResult;
     private bool _opponentResultsCompared;
     private TimeSpan _turnStart, _lastRecv, _lastPing;
@@ -48,8 +49,8 @@ public sealed class NetSession : IDisposable
         LocalCharacter = _o.Character;
         _awaitingRematch = _o.Rematch == RematchStart.AskFirst;
         _lastRecv = _lastPing = _clock.Now;
-        // A rematch link can close before this session exists. Start in the lobby anyway, so Pump reads the goodbye and reports it.
-        Phase = transport.IsConnected || _o.Rematch != RematchStart.None ? SessionPhase.Lobby : SessionPhase.Disconnected;
+        // The link can close before this session exists. Start in the lobby anyway, so Pump reads what is left of it and reports the end.
+        Phase = SessionPhase.Lobby;
         if (isHost) { Seed = _o.Seed; MatchId = Guid.NewGuid().ToString("N"); }
     }
 
@@ -82,6 +83,10 @@ public sealed class NetSession : IDisposable
 
     /// <summary>Tell the opponent which orbs we hold at the start of this turn. Call once per turn.</summary>
     public void SendOrbs(int turn, IEnumerable<string> orbs) => Send(new OrbsMsg(_act, turn, orbs.ToArray()));
+    /// <summary>Tell the opponent that we are done watching this turn play out.</summary>
+    public void SendWatched(int turn) => Send(new WatchedMsg(_act, turn));
+    /// <summary>The opponent is done watching this turn play out.</summary>
+    public bool OpponentWatched(int turn) => _oppWatched.Contains((_act, turn));
     public string? DisconnectReason { get; private set; }
 
     /// <summary>The whole turn timer.</summary>
@@ -258,6 +263,8 @@ public sealed class NetSession : IDisposable
     public void Pump()
     {
         if (_released || Phase is SessionPhase.Disconnected) return;
+        // Asked before reading: the link can close while we read, and what came just before the close must still be read, next time.
+        bool connected = _t.IsConnected;
         while (_t.TryReceive(out var frame))
         {
             _lastRecv = _clock.Now;
@@ -267,7 +274,7 @@ public sealed class NetSession : IDisposable
             if (Phase == SessionPhase.Disconnected) return;
         }
         var now = _clock.Now;
-        if (!_t.IsConnected) { Fail("connection closed"); return; }
+        if (!connected) { Fail("connection closed"); return; }
         if (now - _lastRecv > _o.LinkTimeout) { Fail("link timeout"); return; }
         if (now - _lastPing >= _o.PingInterval) { _lastPing = now; Send(new PingMsg(now.Ticks)); }
 
@@ -325,6 +332,7 @@ public sealed class NetSession : IDisposable
             case TurnCommitMsg c: _oppCommit[(c.Act, c.Turn)] = c.Commitment; AdvanceTurn(); break;
             case TurnRevealMsg r: _oppReveal[(r.Act, r.Turn)] = r; AdvanceTurn(); break;
             case OrbsMsg ob: _oppOrbs[(ob.Act, ob.Turn)] = ob.Orbs; OpponentOrbsReceived?.Invoke(ob.Turn); break;
+            case WatchedMsg w: _oppWatched.Add((w.Act, w.Turn)); break;
             case TurnHashMsg th: _oppHash[(th.Act, th.Turn)] = th.StateHash; CheckTurnHash(th.Act, th.Turn); break;
             case DuelResultMsg dr: _oppResult = dr.Result; CheckResult(); break;
             case DecidedMsg: OpponentDecided?.Invoke(); break;
@@ -421,7 +429,7 @@ public sealed class NetSession : IDisposable
     {
         _turn = 0; _localDuelHash = _remoteDuelHash = null;
         _plays = new(); _committed = _revealed = false; _myJson = _myNonce = _myCommit = null;
-        _oppCommit.Clear(); _oppReveal.Clear(); _oppHash.Clear(); _myHash.Clear();
+        _oppCommit.Clear(); _oppReveal.Clear(); _oppHash.Clear(); _myHash.Clear(); _oppWatched.Clear();
         _myResult = _oppResult = null; _opponentResultsCompared = false;
     }
 

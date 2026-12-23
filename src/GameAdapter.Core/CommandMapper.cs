@@ -202,6 +202,6 @@ public sealed class CommandMapper : ICommandMapper
             if (i >= 0) effects[i] = effects[i] with { Formula = formula };
             if (Normalize(card.Id).Equals("SACRIFICE", StringComparison.OrdinalIgnoreCase)) effects.Add(new KillOsty());
         }
-        return new MappedPlay(new Play(card.Label, effects) { TurnEnd = card.TurnEnd, TurnStart = card.TurnStart, Traits = card.Traits | TraitsOfId(card.Id) }, warnings);
+        return new MappedPlay(new Play(card.Label, effects) { TurnEnd = card.TurnEnd, TurnStart = card.TurnStart, Traits = card.Traits | TraitsOfId(card.Id), CardId = card.Id }, warnings);
     }
 }

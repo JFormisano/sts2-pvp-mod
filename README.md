@@ -42,6 +42,7 @@ With mods on, the game uses a separate save profile. Your normal progress comes 
 - While you plan, the opponent's health bar stays still. You see the damage your plays send, the block you will have and the powers your plays add.
 - Changes to your own hand, deck or energy happen right away. Anything that touches the board happens when the turn resolves.
 - Block and powers on yourself resolve first, then both players' attacks side by side, then deaths, then end-of-turn effects such as Doom. A duel can be a draw.
+- The resolved turn then plays out: block, powers, and the attacks one card at a time, with your opponent's cards shown. You can skip it, and the next turn starts once both of you are done.
 - From turn 15, sudden death doubles card damage and adds a growing unblockable HP loss every third turn.
 
 Cards, relics and potions follow the base game wherever simultaneous turns allow. [docs/card-coverage.md](docs/card-coverage.md) describes what each one does in a duel. Much of that is covered by tests but has not yet been seen in the real game.
@@ -50,8 +51,7 @@ Cards, relics and potions follow the base game wherever simultaneous turns allow
 
 Not built yet, in this order:
 
-1. Turn phases and animations for how a turn resolves.
-2. A list of the cards your opponent played last turn.
+1. A list of the cards your opponent played last turn.
 
 ## Building from source
 
