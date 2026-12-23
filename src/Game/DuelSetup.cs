@@ -46,7 +46,7 @@ internal static class DuelSetup
         NCombatRoom.Instance!.AddCreature(opp);
         var opponentNode = NCombatRoom.Instance.GetCreatureNode(opp)!;
         OpponentLook.FaceLeft(opponentNode.Visuals);
-        OpponentLook.StandLevel(opponentNode, NCombatRoom.Instance.GetCreatureNode(me)!);
+        OpponentLook.StandOpposite(opponentNode, NCombatRoom.Instance.GetCreatureNode(me)!);
         foreach (var e in oldEnemies)
         {
             var node = NCombatRoom.Instance.GetCreatureNode(e);
