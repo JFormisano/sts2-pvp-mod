@@ -67,7 +67,8 @@ run() {
             name=$(basename "$cfg" .cfg); module=${name%%.*}; log="$work/$name.log"
             case "$name" in *.fails) want=fail ;; *) want=pass ;; esac
             code=0
-            java -XX:+UseParallelGC -DTLA-Library="$PWD/proofs/common" -cp "$JAR" tlc2.TLC \
+            mkdir "$work/$name.tmp" # TLC unpacks its own modules there; two runs sharing one can fail to parse
+            java -XX:+UseParallelGC -Djava.io.tmpdir="$work/$name.tmp" -DTLA-Library="$PWD/proofs/common" -cp "$JAR" tlc2.TLC \
                 -workers auto -metadir "$work/$name" -config "$PWD/$cfg" "$PWD/$folder/$module.tla" >"$log" 2>&1 || code=$?
             # TLC exits with 0 when all is well, 10 to 14 when it found a counterexample, and anything else when the model itself is broken.
             states=$(grep -oE '[0-9,]+ distinct states found' "$log" | tail -1 || true)
