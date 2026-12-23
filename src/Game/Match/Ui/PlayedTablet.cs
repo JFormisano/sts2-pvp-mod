@@ -120,8 +120,9 @@ internal sealed class PlayedTablet : StoneSign
             if (shown) Follow(_ui);
             // The version text in the corner would show through the tablet's usual place.
             if (shown && Drop <= 0) HideVersion(); else RestoreVersion();
-            // While a card is being aimed the tablet takes neither the mouse nor the controller, so it can't get in the way.
-            bool blocked = NTargetManager.Instance.IsInSelection || NPlayerHand.Instance?.InCardPlay == true;
+            // While a card is being aimed, or a turn is being played out (the controller is on Skip then), the tablet takes
+            // neither the mouse nor the controller, so it can't get in the way.
+            bool blocked = HeldDisplay.Playing || NTargetManager.Instance.IsInSelection || NPlayerHand.Instance?.InCardPlay == true;
             if (blocked != _blocked) { _blocked = blocked; if (blocked) Select(null); }
             foreach (var row in _rows)
             {
