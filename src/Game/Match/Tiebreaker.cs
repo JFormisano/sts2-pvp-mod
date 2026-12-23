@@ -23,6 +23,7 @@ internal static class Tiebreaker
 
     public static async Task DealDeckAsync(Player player)
     {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         var combat = CombatManager.Instance.DebugOnlyGetState()!;
         var pcs = player.PlayerCombatState!;
         DuelBridge.Local!.RemoveAllPowersInternalExcept();
@@ -44,7 +45,7 @@ internal static class Tiebreaker
         await CardPileCmd.Add(hand, PileType.Hand);
         if (draw.Count > 0) await CardPileCmd.Add(draw, PileType.Draw); // the cards that draw still have something to draw
         pcs.ResetEnergy();
-        DuelBridge.Log($"tiebreaker: {pcs.Hand.Cards.Count} of {cards.Count} deck cards in hand, {pcs.DrawPile.Cards.Count} in the draw pile, energy {pcs.Energy}");
+        DuelBridge.Log($"tiebreaker: {pcs.Hand.Cards.Count} of {cards.Count} deck cards in hand, {pcs.DrawPile.Cards.Count} in the draw pile, energy {pcs.Energy}, dealt in {clock.ElapsedMilliseconds} ms");
         var dealt = draw.Count == 0 ? "your whole deck in hand" : $"{hand.Count} random cards from your deck in hand";
         MatchUi.Notice($"Tiebreaker! One turn, {dealt}, both at full HP. More HP after it wins the match.");
     }

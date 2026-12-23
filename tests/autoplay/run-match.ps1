@@ -14,6 +14,7 @@ param(
   [int]$TimeoutMinutes = 40,
   [int]$HostDeck = 0,     # STS2PVP_DECK for the host's copy: fills its deck to this many cards (a bigger tiebreaker hand)
   [int]$ClientDeck = 0,
+  [string]$HostRules = '',   # STS2PVP_RULES: the Custom Duel limits the host starts with, as CustomDuelRules.Encode writes them
   [string]$HostRelic = '',   # STS2PVP_RELIC for the host's copy, e.g. VAJRA
   [string]$ClientRelic = '',
   [string]$HostLoadout = '',    # STS2PVP_LOADOUT for one copy only (with -CustomDuel); both empty: whatever is already set
@@ -61,6 +62,7 @@ try {
   if ($RematchCheck) { $env:STS2PVP_REMATCHCHECK = '1' }
   if ($Rematches -gt 0) { $env:STS2PVP_REMATCHES = $Rematches }
   if ($LobbyHealth) { $env:STS2PVP_LOBBYHEALTH = $LobbyHealth }
+  if ($HostRules) { $env:STS2PVP_RULES = $HostRules }
   $env:STS2PVP_MATCH = 'host'; $env:STS2PVP_AUTOMATCH = $HostMode; $env:STS2PVP_LOGFILE = $hostLog
   if ($Shots) { $env:STS2PVP_SHOTS = (New-Item -ItemType Directory -Force (Join-Path $Shots 'host')).FullName }
   if ($HostDuelCards) { $env:STS2PVP_DUELCARDS = $HostDuelCards } else { Remove-Item Env:STS2PVP_DUELCARDS -ErrorAction SilentlyContinue }
@@ -114,7 +116,7 @@ try {
     if (-not $p.WaitForExit($left)) { $p.Kill(); Write-Output "Stopped copy $($p.Id): still running after $TimeoutMinutes minutes" }
   }
 } finally {
-  'STS2PVP_MATCH','STS2PVP_MODE','STS2PVP_READYDELAY','STS2PVP_BURST','STS2PVP_LOBBYCHECK','STS2PVP_BUILDERCHECK','STS2PVP_REMATCHCHECK','STS2PVP_REMATCHES','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_CHARACTER','STS2PVP_DECK','STS2PVP_RELIC','STS2PVP_DUELCARDS','STS2PVP_MAXHP','STS2PVP_RUNHP','STS2PVP_DUELMAXHP','STS2PVP_REMATCH','STS2PVP_LOBBYHEALTH' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
+  'STS2PVP_MATCH','STS2PVP_MODE','STS2PVP_READYDELAY','STS2PVP_BURST','STS2PVP_LOBBYCHECK','STS2PVP_BUILDERCHECK','STS2PVP_REMATCHCHECK','STS2PVP_REMATCHES','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_CHARACTER','STS2PVP_DECK','STS2PVP_RELIC','STS2PVP_DUELCARDS','STS2PVP_MAXHP','STS2PVP_RUNHP','STS2PVP_DUELMAXHP','STS2PVP_REMATCH','STS2PVP_LOBBYHEALTH','STS2PVP_RULES' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
   if ($ownLoadouts) { Remove-Item Env:STS2PVP_LOADOUT -ErrorAction SilentlyContinue }
 }
 foreach ($f in $hostLog, $clientLog) {

@@ -51,6 +51,18 @@ Invoke-Scenario 'draw' "host\*tiebreaker*.png (whole deck dealt)" `
     Test-Line client 'match over: Verdict=Loss Reason=Tiebreaker'
   }
 
+# A big deck's tiebreaker: the host's 300 cards deal 30 and leave 270 to draw, and Battle Trance then draws 3 of them.
+# The client's 25 cards all go into the hand. Three Strikes and the rest Battle Trance, so any 30 hold one.
+Invoke-Scenario 'bigtie' "host\*tiebreaker*.png (30 cards in a readable fan, draw pile 270 then 267, the notice says 30 random cards); client\*tiebreaker*.png (all 25 in hand, empty draw pile)" `
+  @{ CustomDuel = $true; HostMode = 'draw'; ClientMode = 'draw'; HostRules = '{"MaxDeck":300,"MaxCopies":2147483647}'
+     HostLoadout = 'cards=STRIKE_IRONCLAD*3,BATTLE_TRANCE*99,BATTLE_TRANCE*99,BATTLE_TRANCE*99'; ClientLoadout = 'cards=STRIKE_IRONCLAD*3,BATTLE_TRANCE*22' } `
+  {
+    Test-Line host 'tiebreaker: 30 of 300 deck cards in hand, 270 in the draw pile' 1
+    Test-Line host 'tiebreaker after plays: .* 267 in the draw pile' 1
+    Test-Line client 'tiebreaker: 25 of 25 deck cards in hand, 0 in the draw pile' 1
+    foreach ($side in 'host', 'client') { Test-Line $side 'match over: .*Reason=Tiebreaker' 1; Test-Line $side '\[match\] ERROR|automatch step failed' 0 }
+  }
+
 # Check 5: closing the window mid-duel is a loss; a game that just dies gives no result.
 Invoke-Scenario 'quit' "host\*.png (Victory, your opponent quit, no Rematch)" `
   @{ CustomDuel = $true; HostMode = 'lose'; ClientMode = 'lose'; QuitClientAt = 2 } `

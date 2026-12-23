@@ -95,7 +95,8 @@ internal sealed class MatchFlow
     /// <summary>The seed of the match being hosted, known before anyone has connected. Null when joining.</summary>
     public static string? HostSeed { get; private set; }
     /// <summary>The custom duel limits this player hosts with. Kept for a rematch and the next time they host.</summary>
-    public static CustomDuelRules HostRules { get; private set; } = new();
+    public static CustomDuelRules HostRules { get; private set; } =
+        CustomDuelRules.Decode(System.Environment.GetEnvironmentVariable("STS2PVP_RULES")); // TEST-ONLY; unset gives the starting rules
 
     /// <summary>Host: change a limit in the lobby, before or after the other player has arrived.</summary>
     public static void ChangeRules(CustomDuelRules rules)

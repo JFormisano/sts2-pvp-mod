@@ -19,6 +19,7 @@ Not run in the game yet: an exception at a duel turn start (bug 21), a lost link
 | `STS2PVP_BOSS_SKIP` | `1` turns on F9 and F10 (test only) |
 | `STS2PVP_AUTOMATCH` | `win`, `lose`, `draw` or `die`: plays the whole match hands-free (test only) |
 | `STS2PVP_DECK` | with `STS2PVP_AUTOMATCH`: fill the deck up to this many cards (at most 60), for big tiebreaker hands |
+| `STS2PVP_RULES` | the Custom Duel limits the host starts with, as JSON (`{"MaxDeck":300}`); what it leaves out keeps the starting value |
 | `STS2PVP_SHOTS` | with `STS2PVP_AUTOMATCH`: an existing folder for screenshots of each phase and reward screen |
 
 **Reaching a boss quickly** (`STS2PVP_BOSS_SKIP=1`, window focused). F9 outside a fight travels to the act boss. F9 in the fight puts every enemy on 1 HP: finish it with any attack. F10 in the fight puts you on 1 HP, for the death checks. The kill or death itself is played out, so it goes through the real hooks.

@@ -294,6 +294,11 @@ internal static class MatchAutoplay
                 await Task.Delay(200);
             }
         }
+        if (Tiebreaker.Active)
+        {
+            MatchFlow.Log($"test: tiebreaker after plays: {pcs.Hand.Cards.Count} in hand, {pcs.DrawPile.Cards.Count} in the draw pile");
+            Shot("tiebreaker-after-plays");
+        }
         if (CanPlay(me) && pcs.TurnNumber == turn)
             RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(me, turn));
         await Task.Delay(1000); // the phase changes a moment after the action runs
