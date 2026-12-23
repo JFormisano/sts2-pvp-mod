@@ -1,4 +1,8 @@
 using Godot;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.Events;
+using Sts2Pvp.GameAdapter;
 
 namespace Sts2Pvp.Game;
 
@@ -12,6 +16,15 @@ internal sealed class OpponentSign : StoneSign
     private const float Height = 72, Padding = 40;
 
     private readonly Label _text = Banner(FontSize, centered: true);
+
+    /// <summary>
+    /// Pushed down by relics, it would be over what this room offers. Ancients and fights keep that space free.
+    /// </summary>
+    public bool InTheWay => DuelSignPlace.CoversChoices(Root.OffsetBottom) && NRun.Instance is { } run
+        && !CombatManager.Instance.IsInProgress
+        && (run.RestSiteRoom != null
+            || run.EventRoom is { } room && room.Layout is not NAncientEventLayout
+            || run.MerchantRoom?.Inventory.IsOpen == true);
 
     public OpponentSign() : base(DrawnWidth, Height) => GameUi.Place(Root, _text, 0, 2, DrawnWidth, 58);
 
