@@ -23,12 +23,12 @@ public sealed class RealPair : IMatchPair
     private readonly ITransport _hostLink, _clientLink;
 
     /// <summary>Pass both transports to run over something other than the in-memory link.</summary>
-    public RealPair(string seed, ITransport? host = null, ITransport? client = null, DuelRules? clientRules = null)
+    public RealPair(string seed, ITransport? host = null, ITransport? client = null, DuelRules? clientRules = null, MatchMode mode = MatchMode.Full)
     {
         _socket = host is TcpTransport;
         if (host == null || client == null) (host, client) = LoopbackTransport.CreatePair();
         (_hostLink, _clientLink) = (host, client);
-        SessionOptions Options(string s) => new() { GameVersion = "1", ModVersion = "1", Seed = s, Clock = _clock };
+        SessionOptions Options(string s) => new() { GameVersion = "1", ModVersion = "1", Seed = s, Clock = _clock, Mode = mode };
         _peers = new[]
         {
             new RealPeer(new NetMatchSession(new NetSession(host, true, Options(seed))), Seat.Host),

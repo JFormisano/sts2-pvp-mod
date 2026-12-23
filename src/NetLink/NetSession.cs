@@ -51,7 +51,7 @@ public sealed class NetSession : IDisposable
         _lastRecv = _lastPing = _clock.Now;
         // The link can close before this session exists. Start in the lobby anyway, so Pump reads what is left of it and reports the end.
         Phase = SessionPhase.Lobby;
-        if (isHost) { Seed = _o.Seed; MatchId = Guid.NewGuid().ToString("N"); }
+        if (isHost) { Seed = _o.Seed; Mode = _o.Mode; MatchId = Guid.NewGuid().ToString("N"); }
     }
 
     // ---- state ----
@@ -59,6 +59,8 @@ public sealed class NetSession : IDisposable
     public SessionPhase Phase { get; private set; }
     public string? Seed { get; private set; }
     public string? MatchId { get; private set; }
+    /// <summary>The host's choice; on the client, valid once the handshake is done.</summary>
+    public MatchMode Mode { get; private set; }
     public string? OpponentName { get; private set; }
     public string? OpponentCharacter { get; private set; }
     /// <summary>This player's character. Final once <see cref="MatchStarted"/> is raised.</summary>
@@ -303,7 +305,7 @@ public sealed class NetSession : IDisposable
             case PingMsg: break;
             case ByeMsg b: Fail("opponent left: " + b.Reason); break;
             case HelloMsg h when IsHost: OnHello(h); break;
-            case WelcomeMsg w when !IsHost: Seed = w.Seed; MatchId = w.MatchId; OpponentName = w.HostName; OpponentCharacter = w.Character; CompleteHandshake(); break;
+            case WelcomeMsg w when !IsHost: Seed = w.Seed; MatchId = w.MatchId; OpponentName = w.HostName; OpponentCharacter = w.Character; Mode = w.Mode; CompleteHandshake(); break;
             case RejectMsg r when !IsHost: Rejected?.Invoke(r.Reason); Fail("rejected: " + r.Reason); break;
             case PickMsg p when _handshakeDone && Phase == SessionPhase.Lobby: OpponentCharacter = p.Character; break;
             case ReadyMsg r when Phase == SessionPhase.Lobby: OpponentReady = r.Ready; TryStartMatch(); break;
@@ -353,7 +355,7 @@ public sealed class NetSession : IDisposable
         if (why != null) { Send(new RejectMsg(why)); Fail(why); return; }
         OpponentName = h.PlayerName;
         OpponentCharacter = h.Character;
-        Send(new WelcomeMsg(_o.PlayerName, Seed ?? "", MatchId ?? "", LocalCharacter));
+        Send(new WelcomeMsg(_o.PlayerName, Seed ?? "", MatchId ?? "", LocalCharacter, Mode));
         CompleteHandshake();
     }
 
