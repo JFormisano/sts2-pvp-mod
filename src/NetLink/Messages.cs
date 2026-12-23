@@ -26,6 +26,7 @@ public sealed record PlayItem(string Id, int HandIndex = -1, int TargetIndex = -
 [JsonDerivedType(typeof(ByeMsg), "bye")]
 [JsonDerivedType(typeof(DecidedMsg), "decided")]
 [JsonDerivedType(typeof(RematchMsg), "rematch")]
+[JsonDerivedType(typeof(WatchedMsg), "watched")]
 public abstract record Msg;
 
 public sealed record HelloMsg(int ProtocolVersion, string GameVersion, string ModVersion, string PlayerName, string Character = "") : Msg;
@@ -47,6 +48,8 @@ public sealed record TurnHashMsg(int Act, int Turn, string StateHash) : Msg;
 public sealed record DuelResultMsg(int Act, string Result) : Msg;
 /// <summary>The orbs (by id, in queue order) a player holds at the START of a turn. Sent once at turn start; later changes are not sent, so the opponent sees them only after the turn resolves (next turn start).</summary>
 public sealed record OrbsMsg(int Act, int Turn, string[] Orbs) : Msg;
+/// <summary>The sender has watched (or skipped) a turn play out and is ready for the next one.</summary>
+public sealed record WatchedMsg(int Act, int Turn) : Msg;
 public sealed record PingMsg(long Ticks) : Msg;
 public sealed record ByeMsg(string Reason) : Msg;
 /// <summary>The sender has worked out who won the match.</summary>

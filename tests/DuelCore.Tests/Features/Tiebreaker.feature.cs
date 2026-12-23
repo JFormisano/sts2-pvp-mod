@@ -25,8 +25,8 @@ namespace DuelCore.Tests.Features
         private static string[] featureTags = ((string[])(null));
         
         private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("en-US"), "Features", "Act 3 tiebreaker", "  If the Act 3 duel ends in a draw, both players go back to max HP and play a sin" +
-                "gle turn with\n  their whole deck in hand. More HP after it resolves wins the mat" +
-                "ch. A tie is a match draw.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+                "gle turn with\r\n  their whole deck in hand. More HP after it resolves wins the ma" +
+                "tch. A tie is a match draw.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         
