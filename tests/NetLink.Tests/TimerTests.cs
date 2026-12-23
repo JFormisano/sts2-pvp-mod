@@ -229,11 +229,17 @@ public class DisconnectTests
     }
 
     [Fact]
-    public void Constructing_over_an_already_closed_link_starts_disconnected()
+    public void Constructing_over_an_already_closed_link_reports_it_on_the_first_pump()
     {
         var (a, b) = Sts2Pvp.NetLink.Transport.LoopbackTransport.CreatePair();
         a.Close();
         var s = new NetSession(b, false, new SessionOptions());
+        string? reason = null;
+        s.Disconnected += r => reason = r;
+
+        s.Pump();
+
         Assert.Equal(SessionPhase.Disconnected, s.Phase);
+        Assert.Equal("connection closed", reason);
     }
 }
