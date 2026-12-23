@@ -53,7 +53,7 @@ internal static class ReadoutDisplay
             var self = HeldDisplay.Me ?? s.State[DuelBridge.Me];
             var opp = HeldDisplay.Opponent ?? s.State[1 - DuelBridge.Me];
             bool over = s.Phase == AdapterPhase.Over && !HeldDisplay.Playing;
-            Mine.Show(DuelBridge.Local!, self, opp, over, _forecast?.Mine);
+            Mine.Show(DuelBridge.Local!, self, opp, over, _forecast?.Mine, _forecast?.FromTurnStart);
             Theirs.Show(DuelBridge.Opponent!, opp, self, over, _forecast?.Theirs);
             Total.Show(_forecast?.Damage ?? 0);
             Mine.LogIcons(DuelBridge.Local!);
@@ -141,14 +141,17 @@ internal static class ReadoutDisplay
         private static IEnumerable<NPower> Drawn(Node parent) =>
             parent.GetChildren().SelectMany(c => c is NPower power ? (power.IsQueuedForDeletion() ? Enumerable.Empty<NPower>() : new[] { power }) : Drawn(c));
 
-        public void Show(Creature creature, Fighter f, Fighter foe, bool over, IReadOnlyList<(string Power, int Amount)>? pending)
+        public void Show(Creature creature, Fighter f, Fighter foe, bool over, IReadOnlyList<(string Power, int Amount)>? pending,
+            IReadOnlyList<(string Power, int Amount)>? fromTurnStart = null)
         {
             if (over) SettleGameIcons(creature, f);
             // Powers the creature really has (StateSync's, or one the game applied itself) already have an icon.
             // Compare with what the game's icons read, not the preview underneath them.
             var real = HeldDisplay.AsDrawn(() => creature.Powers.GroupBy(p => Key(p.Id.Entry)).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount)));
-            var powers = DuelReadout.NeedingIcon(f, name => real.TryGetValue(Key(name), out var amount) ? amount : null, foe);
-            var coming = pending ?? Array.Empty<(string Power, int Amount)>();
+            int? GameShows(string name) => real.TryGetValue(Key(name), out var amount) ? amount : null;
+            var powers = DuelReadout.NeedingIcon(f, GameShows, foe);
+            var none = Array.Empty<(string Power, int Amount)>();
+            var coming = DuelReadout.NotYetShown(pending ?? none, f, fromTurnStart ?? none, GameShows);
             var keys = powers.Select(p => Key(p.Power)).ToHashSet();
             var replaced = creature.Powers.Where(p => keys.Contains(Key(p.Id.Entry))).ToHashSet();
             if (!replaced.SetEquals(_replaced))
