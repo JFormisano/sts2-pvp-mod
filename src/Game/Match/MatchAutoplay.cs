@@ -42,6 +42,28 @@ internal static class MatchAutoplay
     private static double _shotIn = -1, _shotEarly = -1;
     private static string _shotPhase = "";
 
+    // STS2PVP_BURST=1 (with STS2PVP_SHOTS): a half-size picture about every 0.1 s from the lobby until 2 s into the duel,
+    // so that anything that flashes by on the way there shows.
+    private static readonly bool Burst = System.Environment.GetEnvironmentVariable("STS2PVP_BURST") == "1";
+    private static double _burstWait, _duelFor;
+
+    private static void BurstFrame(MatchFlow flow, double dt)
+    {
+        if (!Burst || string.IsNullOrEmpty(Shots) || _duelFor > 2 || Engine.GetMainLoop() is not SceneTree tree) return;
+        var phase = flow.Match.Phase;
+        if (phase == MatchPhase.Dueling) _duelFor += dt;
+        if ((_burstWait -= dt) > 0) return;
+        _burstWait = 0.1;
+        try
+        {
+            var image = tree.Root.GetTexture().GetImage();
+            image.Resize(image.GetWidth() / 2, image.GetHeight() / 2);
+            var path = Path.Combine(Shots, $"burst{_matches}-{Godot.Time.GetTicksMsec():0000000}-{phase}.jpg");
+            _ = Task.Run(() => image.SaveJpg(path));
+        }
+        catch (Exception e) { ModEntry.Log.Error("[match] screenshot: " + e.Message); }
+    }
+
     public static void Shot(string name)
     {
         if (string.IsNullOrEmpty(Shots) || Engine.GetMainLoop() is not SceneTree tree) return;
@@ -65,7 +87,9 @@ internal static class MatchAutoplay
             _finished = _padded = false;
             _pressed = null; _plannedTurn = default; _duelRef = null; _duelNo = 0;
             _wait = 3; _idle = 0; _last = "";
+            _burstWait = _duelFor = 0;
         }
+        BurstFrame(flow, dt);
         ShotOnChange(flow.Match.Phase + (Tiebreaker.Active ? "-tiebreaker" : "") + (MatchFlow.InDuel ? "-duel" : ""), dt);
         if (_finished) return;
         var m = flow.Match;
@@ -158,6 +182,9 @@ internal static class MatchAutoplay
         MatchFlow.Log($"test: duel {_duelNo} turn 1: played {id} first (played={played})");
         await Task.Delay(500);
     }
+
+    /// <summary>A custom duel sends its loadout as soon as the run is loaded, so the test relics and cards go in before that.</summary>
+    public static Task PrepareDuelAsync(RunState state, Player player) => PadDeckAsync(state, player);
 
     /// <summary>STS2PVP_DECK=n: fills the deck up to n cards with copies of its own, to try big tiebreaker hands.</summary>
     private static async Task PadDeckAsync(RunState state, Player player)

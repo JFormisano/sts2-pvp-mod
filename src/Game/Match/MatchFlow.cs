@@ -173,11 +173,16 @@ internal sealed class MatchFlow
 
     // ---------------------------------------------------------------- per frame
 
+    // TEST: STS2PVP_READYDELAY=seconds keeps a copy that readies by itself in the lobby that long, so the lobby can be seen.
+    private static readonly double ReadyDelay =
+        double.TryParse(System.Environment.GetEnvironmentVariable("STS2PVP_READYDELAY"), out var s) ? s : 0;
+    private double _lobbyFor;
+
     /// <summary>The only place that pumps the link during a match. Runs on loading screens too.</summary>
     internal void Tick(double delta)
     {
         Try("link", Match.Tick);
-        if (_autoReady && !Match.LocalReady && Match.CanReady) Try("ready", Ready);
+        if (_autoReady && !Match.LocalReady && Match.CanReady && (_lobbyFor += delta) > ReadyDelay) Try("ready", Ready);
         try
         {
             MatchUi.Refresh(this);
@@ -235,7 +240,7 @@ internal sealed class MatchFlow
                 MatchUi.Notice($"Your opponent was already ready, so you're playing as {character.Title.GetFormattedText()}");
             }
             Log($"run started: {character.Id.Entry} vs {Match.OpponentCharacter}, acts {string.Join(", ", state.Acts.Select(a => a.Id.Entry))}");
-            if (Match.Mode == MatchMode.CustomDuel) await DuelOnlyAsync(player);
+            if (Match.Mode == MatchMode.CustomDuel) await DuelOnlyAsync(state, player);
         }
         catch (Exception e) { Fail("starting the run", e); }
     }
@@ -255,8 +260,9 @@ internal sealed class MatchFlow
     }
 
     /// <summary>A custom duel: the run is only there to bring a character, deck and relics into the one duel.</summary>
-    private async Task DuelOnlyAsync(Player me)
+    private async Task DuelOnlyAsync(RunState state, Player me)
     {
+        if (MatchAutoplay.Enabled) await MatchAutoplay.PrepareDuelAsync(state, me);
         if (_closed || Match.Phase != MatchPhase.InRun) return;
         var loadout = new DuelLoadout(me.Creature.MaxHp, DuelSetup.StartingOsty(me));
         Log($"duel loadout: max HP {loadout.MaxHp} Osty {loadout.OstyHp?.ToString() ?? "none"}, {Describe(me)}");
