@@ -66,6 +66,16 @@ public static class DuelReadout
     public static IReadOnlyList<(string Power, int Amount)> NeedingIcon(Fighter f, Func<string, int?> gameShows, Fighter? foe = null) =>
         ShownPowers(f, foe).Where(p => gameShows(p.Power) != p.Amount).ToList();
 
+    /// <summary>
+    /// Where the icon numbered <paramref name="index"/> (from 0) goes in a fighter's power row, laid out as the game lays out its own:
+    /// as many columns as fit the row, or half the game's icons if that is more.
+    /// </summary>
+    public static (int Column, int Row) RowSlot(int index, float iconWidth, float rowWidth, int gameIcons)
+    {
+        int columns = Math.Max(1, Math.Max((int)Math.Ceiling(rowWidth / iconWidth), (gameIcons + 1) / 2));
+        return (index % columns, index / columns);
+    }
+
     /// <summary>The cards and potions among a turn's plays, in play order. Relics, orbs and other triggers are not things the player played.</summary>
     public static IReadOnlyList<Play> Played(IEnumerable<Play> plays) =>
         plays.Where(p => !p.TurnStart && !p.TurnEnd && !p.Has(PlayTraits.Trigger)).ToList();

@@ -222,7 +222,8 @@ internal static class HeldPowerIconPatch
 {
     static void Prefix() => HeldDisplay.Begin();
 
-    static void Postfix(NPower __instance) => __instance.Visible = !HeldDisplay.NotYetThere(__instance.Model);
+    static void Postfix(NPower __instance) =>
+        __instance.Visible = !HeldDisplay.NotYetThere(__instance.Model) && !ReadoutDisplay.Replaced(__instance.Model);
 
     static void Finalizer() => HeldDisplay.End();
 }
