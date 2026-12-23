@@ -8,7 +8,9 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using Sts2Pvp.DuelCore;
 using Sts2Pvp.GameAdapter;
@@ -115,6 +117,24 @@ public static partial class Autoplay
         AccessTools.Method(typeof(NCreature), "OnUnfocus").Invoke(node, null);
         drawn.SetPreviewTarget(null);
         await CardPileCmd.Add(card, PileType.Discard);
+    }
+
+    /// <summary>Hovering Bash in hand while a turn is held shows its Vulnerable tip. Card tips read the game's shared power models.</summary>
+    private static async Task CheckHeldCardTipAsync(IAdapterSession s, Player me)
+    {
+        if (HeldDisplay.Opponent == null) { Wrong(s, "nothing is held when Bash is hovered"); return; }
+        var card = InHand(me, "BASH");
+        if (card == null || NPlayerHand.Instance?.GetCardHolder(card) is not { } holder) { Wrong(s, "no Bash in hand to hover"); return; }
+        _ = ModelDb.Power<VulnerablePower>().HoverTips.ToList();
+        AccessTools.Method(typeof(NHandCardHolder), "OnFocus").Invoke(holder, null);
+        await Task.Delay(700);
+        var title = ModelDb.Power<VulnerablePower>().Title.GetFormattedText();
+        var shown = (System.Collections.IDictionary)AccessTools.Field(typeof(NHoverTipSet), "_activeHoverTips").GetValue(null)!;
+        if (!shown.Contains(holder) || !card.HoverTips.OfType<HoverTip>().Any(t => t.Title == title))
+            Wrong(s, "hovering Bash shows no Vulnerable tip");
+        Shot($"turn{s.Turn}-card-hover", 0);
+        await Task.Delay(300);
+        AccessTools.Method(typeof(NHandCardHolder), "OnUnfocus").Invoke(holder, null);
     }
 
     /// <summary>The hover texts of the opponent name no power they did not start the turn with.</summary>
