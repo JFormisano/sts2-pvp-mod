@@ -31,7 +31,7 @@ public class LargeRematchTests
         ReachTheDuel();
         host.StartDuel(); guest.StartDuel();
         Deliver();
-        host.Duel!.AddPlay(Drive.Kill); host.Duel.EndPlanning(); guest.Duel!.EndPlanning();
+        host.Duel!.AddPlay(Drive.Hit(5000)); host.Duel.EndPlanning(); guest.Duel!.EndPlanning(); // all 5000 health in one hit
         Deliver();
         var (hostLink, guestLink) = (host.TakeRematchLink()!, guest.TakeRematchLink()!);
         host.Dispose(); guest.Dispose();
