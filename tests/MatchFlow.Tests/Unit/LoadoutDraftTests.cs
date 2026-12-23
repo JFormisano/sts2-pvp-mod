@@ -176,4 +176,89 @@ public class LoadoutDraftTests
                 break;
         }
     }
+
+    private static readonly LoadoutPool Items = Pool with
+    {
+        StartingRelics = new HashSet<string> { "BURNING_BLOOD" },
+        Relics = new HashSet<string> { "BURNING_BLOOD", "VAJRA", "ANCHOR", "PEAR" },
+        Potions = new HashSet<string> { "FIRE", "BLOCK" },
+    };
+
+    [Fact]
+    public void ARelicIsPickedOnceAndASecondPickDropsIt()
+    {
+        var draft = new LoadoutDraft(Items);
+        Assert.True(draft.ToggleRelic("VAJRA", Rules));
+        Assert.True(draft.ToggleRelic("ANCHOR", Rules));
+        Assert.True(draft.ToggleRelic("VAJRA", Rules));
+        Assert.Equal(new[] { "ANCHOR" }, draft.Relics);
+    }
+
+    [Fact]
+    public void TheStartingRelicAndUnknownOnesAreNotPicked()
+    {
+        var draft = new LoadoutDraft(Items);
+        Assert.False(draft.ToggleRelic("BURNING_BLOOD", Rules));
+        Assert.False(draft.ToggleRelic("NOTHING", Rules));
+        Assert.False(draft.AddPotion("NOTHING", Rules));
+        Assert.Empty(draft.Relics);
+        Assert.Empty(draft.Potions);
+    }
+
+    [Fact]
+    public void RelicsAndPotionsStopAtTheLimitAndPotionsRepeat()
+    {
+        var rules = new CustomDuelRules(MaxRelics: 2, MaxPotions: 2);
+        var draft = new LoadoutDraft(Items);
+        Assert.True(draft.ToggleRelic("VAJRA", rules));
+        Assert.True(draft.ToggleRelic("ANCHOR", rules));
+        Assert.False(draft.ToggleRelic("PEAR", rules));
+        Assert.True(draft.AddPotion("FIRE", rules));
+        Assert.True(draft.AddPotion("FIRE", rules));
+        Assert.False(draft.AddPotion("BLOCK", rules));
+        Assert.Equal(new[] { "FIRE", "FIRE" }, draft.Potions);
+    }
+
+    [Fact]
+    public void RelicsAndPotionsGoIntoTheDuelWithTheStarterDeck()
+    {
+        var draft = new LoadoutDraft(Items);
+        draft.ToggleRelic("VAJRA", Rules);
+        draft.AddPotion("FIRE", Rules);
+        Assert.Equal(Starter, draft.Loadout!.Cards.Select(c => c.Id));
+        Assert.Equal(new[] { "VAJRA" }, draft.Loadout.Relics);
+        Assert.Equal(new[] { "FIRE" }, draft.Loadout.Potions);
+        draft.ClearRelics();
+        draft.ClearPotions();
+        Assert.Null(draft.Loadout);
+    }
+
+    [Fact]
+    public void ALoweredLimitTakesNothingAwayAndEachPartSaysWhatToRemove()
+    {
+        var draft = new LoadoutDraft(Items);
+        draft.ToggleRelic("VAJRA", Rules);
+        draft.ToggleRelic("ANCHOR", Rules);
+        draft.AddPotion("FIRE", Rules);
+        var lowered = new CustomDuelRules(MaxRelics: 1, MaxPotions: 0);
+        Assert.Equal(new[] { "Remove 1 relic. The host's limit is 1." }, draft.RelicProblems(lowered));
+        Assert.Equal(new[] { "Remove 1 potion. The host's limit is 0." }, draft.PotionProblems(lowered));
+        Assert.Empty(draft.CardProblems(lowered));
+        Assert.Equal(draft.RelicProblems(lowered).Concat(draft.PotionProblems(lowered)), draft.Problems(lowered));
+        Assert.Equal(2, draft.Relics.Count);
+        Assert.Single(draft.Potions);
+    }
+
+    [Fact]
+    public void ResettingTheDeckKeepsRelicsAndPotions()
+    {
+        var draft = new LoadoutDraft(Items);
+        draft.Add("ANGER", Rules);
+        draft.ToggleRelic("VAJRA", Rules);
+        draft.AddPotion("FIRE", Rules);
+        draft.Reset();
+        Assert.True(draft.IsStarter);
+        Assert.Single(draft.Relics);
+        Assert.Single(draft.Potions);
+    }
 }

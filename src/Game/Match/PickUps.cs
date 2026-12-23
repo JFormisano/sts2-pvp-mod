@@ -19,7 +19,7 @@ internal static class PickUps
     // Their effect only redraws a map this mode never shows, and Fur Coat's combat hooks would then look for a spot on it.
     private static readonly HashSet<string> MapOnly = new() { "FUR_COAT", "GOLDEN_COMPASS" };
 
-    private static bool HasPickUp(RelicModel relic) =>
+    internal static bool HasPickUp(RelicModel relic) =>
         !MapOnly.Contains(relic.Id.Entry) && AccessTools.DeclaredMethod(relic.GetType(), nameof(RelicModel.AfterObtained)) != null;
 
     private static bool ScreenUp => NOverlayStack.Instance?.ScreenCount > 0 || NCapstoneContainer.Instance?.InUse == true;

@@ -1,10 +1,10 @@
 <#
-The automated check of the Custom Duel deck builder: two copies of the game on this PC, using the INSTALLED mod.
+The automated check of the Custom Duel loadout builder (Cards, Relics, Potions): two copies of the game on this PC, using the INSTALLED mod.
 Usage:  powershell -File tests\autoplay\run-builder.ps1 -Out <folder outside the repository>
 Pictures hold game art, so -Out must not be inside the repository. The logs and pictures are left in <Out>.
 The script checks the logs; the pictures still have to be looked at (see "Look at" at the end).
 Not covered, by hand: a real controller (the script only asks Godot which buttons its directions lead to), clicking and
-scrolling with a mouse, typing in the search box, and the hover tips.
+scrolling with a mouse, typing in the search box, the shoulder buttons on the tabs, and hover tips under the mouse.
 #>
 param([Parameter(Mandatory)][string]$Out)
 $runMatch = Join-Path $PSScriptRoot 'run-match.ps1'
@@ -45,7 +45,23 @@ Test-Line host 'down from build goes to DEFECT, picked DEFECT' 1
 Test-Line host 'many warnings: deck 28/30' 1
 Test-Line host 'warnings, top: 9 boxes, list shows 720 of' 1
 Test-Line host 'warnings, last row: 9 boxes, list shows 720 of \d+, scrolled [1-9]' 1
-Test-Line host 'controller can reach (\d+) of \1 builder buttons' 2
+Test-Line host 'controller can reach (\d+) of \1 builder buttons' 4
+# Relics: one of each, a second press drops, and the list keeps the order picked.
+Test-Line host 'relics picked: .*relics 3/5, potions 0/2' 1
+Test-Line host 'relics picked, rows in order: Vajra, Pear, Anchor$' 1
+Test-Line host 'relics own: .*items listed [1-9]\d?$' 1
+# Potions repeat, stop at the limit, and are removed one at a time.
+Test-Line host 'potions picked, rows in order: Fire Potion, Fire Potion$' 1
+Test-Line host 'potion swapped, rows in order: Fire Potion, Block Potion$' 1
+Test-Line host "items back: summary '12 cards, 3 relics, 2 potions', ready on" 1
+Test-Line host "items lowered: summary 'Remove 1 relic. The host's limit is 2.', ready off, .*ribbon dimmed, status red" 1
+Test-Line host 'relics over: .*relics 3/2, potions 2/1' 1
+# Nothing is removed for the player; Remove all is their own press.
+Test-Line host 'potions over: .*rows 2, relics 3/2, potions 2/1' 1
+Test-Line host 'potions cleared: .*rows 0, relics 3/2, potions 0/1' 1
+Test-Line host "items done: summary '12 cards, 3 relics, 2 potions', ready on" 1
+Test-Line host 'loadout: relic PEAR, max HP 90' 1
+Test-Line host 'duel loadout: max HP 90 .*relics 4, potions 2' 1
 Test-Line host "back to first: summary '12 cards, 0 relics, 0 potions'" 1
 Test-Line client 'guest edited: deck 14/20, upgraded 1/5' 1
 Test-Line host 'duel loadout: max HP .*deck 12, ' 1
@@ -62,6 +78,11 @@ Look at ($dir):
   host\*builder-search.png, *builder-cost.png   the filtered grid
   host\*builder-toomany*.png    the red line and box, the dimmed check ribbon
   host\*builder-warnings*.png   nine readable boxes; scrolled, the rows under them, with Reset to starter clear
+  host\*builder-relics*.png     against 2-relics-and-potions.png: tabs, filters, groups, gold checks, the starting
+                                relic first, empty slots; tiles and badges not clipped at the top, bottom or sides
+  host\*builder-relics-tip.png  the game's tip on Pear with the green line about right before the fight
+  host\*builder-potions*.png    number badges, one row per potion
+  host\*builder-*toomany*.png   red count on the tab and panel, red boxes, nothing removed
   client\*builder-guest*.png    Silent's cards, and nothing about the host but the character
 Log checks failed: $script:failed
 "@

@@ -7,7 +7,7 @@ namespace Sts2Pvp.Game;
 /// <summary>
 /// TEST-ONLY. Off unless STS2PVP_BUILDERCHECK=1 on top of <see cref="MatchAutoplay"/>. Works the deck builder with no
 /// clicks (tests/autoplay/run-builder.ps1) by pressing its real buttons, writes down what it shows and takes a picture of
-/// each state. The host also lowers a limit under its own deck, and puts it back before readying.
+/// each state. The host also lowers limits under its own loadout, and puts them back before readying.
 /// </summary>
 internal static class BuilderCheck
 {
@@ -49,13 +49,13 @@ internal static class BuilderCheck
         () => Report(lobby, "edited", "builder-edited"),
         () => lobby.Builder?.ScrollTo(100000),
         () => Report(lobby, "scrolled", "builder-scrolled"),
-        () => { if (lobby.Builder is { } b) { b.Search.Text = "strike"; b.Search.EmitSignal(LineEdit.SignalName.TextChanged, "strike"); } },
+        () => { if (lobby.Builder is { } b) TypeIn(b, "strike"); },
         () => Report(lobby, "search", "builder-search"),
         () =>
         {
             if (lobby.Builder is not { } b) return;
-            b.Search.Text = ""; b.Search.EmitSignal(LineEdit.SignalName.TextChanged, "");
-            b.CostFilter(0).ButtonPressed = true;
+            TypeIn(b, "");
+            if (b.CostFilter(0) is { } zero) zero.ButtonPressed = true;
         },
         () => Report(lobby, "cost 0", "builder-cost"),
         lobby.CloseBuilder,
@@ -94,7 +94,60 @@ internal static class BuilderCheck
             for (int i = 0; i < 10; i++) Press(lobby.Rules?.Button(RuleId.MaxDeck, -1), "MaxDeck -1");
         },
         () => Pick("IRONCLAD"),
-        () => { Report(lobby, "back to first", null); _release = true; },
+        () => Report(lobby, "back to first", null),
+    }.Concat(Items(lobby)).ToArray();
+
+    /// <summary>The Relics and Potions tabs. What is picked here goes into the duel.</summary>
+    private static Action[] Items(LobbyScreen lobby) => new Action[]
+    {
+        lobby.OpenBuilder,
+        () => Tab(lobby, 1),
+        () => { Report(lobby, "relics", "builder-relics"); ReportFocus(lobby); },
+        () =>
+        {
+            // Anchor is picked, dropped and picked again, so it ends up last.
+            foreach (var id in new[] { "ANCHOR", "VAJRA", "PEAR", "ANCHOR", "ANCHOR" }) Press(lobby.Builder?.ItemButton(id), id);
+        },
+        () => Report(lobby, "relics picked", "builder-relics-picked"),
+        // Show a tip on a relic with a pick-up effect; the picture is taken on the next step.
+        () => lobby.Builder?.ItemButton("PEAR")?.GrabFocus(),
+        () => MatchAutoplay.Shot("builder-relics-tip"),
+        () => { lobby.Builder?.TabButton(1).GrabFocus(); lobby.Builder?.ScrollTo(100000); },
+        () => Report(lobby, "relics scrolled", "builder-relics-scrolled"),
+        () => Flip(lobby, "Ironclad", own: true),
+        () => Report(lobby, "relics own", "builder-relics-own"),
+        () => Flip(lobby, "Every character", own: false),
+        () => Tab(lobby, 2),
+        () => Report(lobby, "potions", "builder-potions"),
+        () => { foreach (var id in new[] { "FIRE_POTION", "FIRE_POTION", "BLOCK_POTION" }) Press(lobby.Builder?.ItemButton(id), id); },
+        () => Report(lobby, "potions picked", "builder-potions-picked"),
+        () => { Press(lobby.Builder?.ItemRemoveButton("FIRE_POTION"), "remove FIRE_POTION"); },
+        () => { Press(lobby.Builder?.ItemButton("BLOCK_POTION"), "BLOCK_POTION"); Report(lobby, "potion swapped", null); },
+        lobby.CloseBuilder,
+        () => Report(lobby, "items back", "builder-items-lobby"),
+        () =>
+        {
+            for (int i = 0; i < 3; i++) Press(lobby.Rules?.Button(RuleId.MaxRelics, -1), "MaxRelics -1");
+            Press(lobby.Rules?.Button(RuleId.MaxPotions, -1), "MaxPotions -1");
+        },
+        () => Report(lobby, "items lowered", "builder-items-toomany-lobby"),
+        lobby.OpenBuilder,
+        () => Tab(lobby, 1),
+        () => { Report(lobby, "relics over", "builder-relics-toomany"); ReportFocus(lobby); },
+        () => Tab(lobby, 2),
+        () => Report(lobby, "potions over", "builder-potions-toomany"),
+        () => { Press(lobby.Builder?.BottomButton, "Remove all"); Report(lobby, "potions cleared", null); },
+        lobby.CloseBuilder,
+        () =>
+        {
+            for (int i = 0; i < 3; i++) Press(lobby.Rules?.Button(RuleId.MaxRelics, 1), "MaxRelics +1");
+            Press(lobby.Rules?.Button(RuleId.MaxPotions, 1), "MaxPotions +1");
+        },
+        lobby.OpenBuilder,
+        () => Tab(lobby, 2),
+        () => { foreach (var id in new[] { "FIRE_POTION", "BLOCK_POTION" }) Press(lobby.Builder?.ItemButton(id), id); },
+        lobby.CloseBuilder,
+        () => { Report(lobby, "items done", null); _release = true; },
     };
 
     private static Action[] Guest(LobbyScreen lobby) => new Action[]
@@ -110,6 +163,25 @@ internal static class BuilderCheck
         lobby.CloseBuilder,
         () => { Report(lobby, "guest back", "builder-guest-lobby"); _release = true; },
     };
+
+    private static void Tab(LobbyScreen lobby, int index) => Press(lobby.Builder?.TabButton(index), $"tab {index}");
+
+    /// <summary>Presses the "From" filter: the last is your character's own, the one before it every character.</summary>
+    private static void Flip(LobbyScreen lobby, string what, bool own)
+    {
+        if (lobby.Builder is not { } b) return;
+        int last = 0;
+        while (b.Filter(last + 1) != null) last++;
+        if (b.Filter(own ? last : last - 1) is { } button) button.ButtonPressed = true;
+        else MatchFlow.Log($"buildercheck: FAIL no filter for {what}");
+    }
+
+    private static void TypeIn(DeckBuilder builder, string text)
+    {
+        if (builder.Search is not { } search) return;
+        search.Text = text;
+        search.EmitSignal(LineEdit.SignalName.TextChanged, text);
+    }
 
     private static void Pick(string id)
     {
@@ -142,7 +214,7 @@ internal static class BuilderCheck
     {
         var b = lobby.Builder;
         MatchFlow.Log(b != null
-            ? $"buildercheck: {when}: {b.Counts}, cards listed {b.ShownCards.Count}, drawn {b.DrawnCards}"
+            ? $"buildercheck: {when}: {b.Counts}, cards listed {b.ShownCards.Count}, drawn {b.DrawnCards}, items listed {b.ShownItems.Count}"
             : $"buildercheck: {when}: summary '{lobby.Summary}', ready {(lobby.ReadyEnabled ? "on" : "off")}, status '{lobby.Status}', {lobby.Look}");
         if (b != null) MatchFlow.Log($"buildercheck: {when}, rows in order: {b.RowNames}");
         if (shot != null) MatchAutoplay.Shot(shot);
@@ -155,7 +227,7 @@ internal static class BuilderCheck
         if (lobby.Builder is not { } builder) return;
         var all = builder.Buttons.ToList();
         var seen = new HashSet<Control>();
-        var next = new Queue<Control>(all.Take(1));
+        var next = new Queue<Control>(builder.FirstControl is { } first ? new[] { first } : Array.Empty<Control>());
         while (next.Count > 0)
         {
             var from = next.Dequeue();

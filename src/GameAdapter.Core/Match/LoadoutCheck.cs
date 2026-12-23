@@ -33,12 +33,22 @@ public static class LoadoutCheck
             || build.Cards.Any(c => c?.Id == null) || build.Relics.Contains(null!) || build.Potions.Contains(null!))
             return new[] { "The loadout is incomplete." };
 
-        var problems = new List<string>();
-        if (build.Cards.Count < rules.MinDeck)
-            problems.Add($"Add {Count(rules.MinDeck - build.Cards.Count, "card", "cards")}. The host's minimum is {rules.MinDeck}.");
-        TooMany(problems, "Remove", build.Cards.Count, rules.MaxDeck, "card", "cards");
+        return CardProblems(build.Cards, pool, rules, name)
+            .Concat(RelicProblems(build.Relics, pool, rules, name))
+            .Concat(PotionProblems(build.Potions, pool, rules, name))
+            .ToList();
+    }
 
-        foreach (var copies in build.Cards.GroupBy(c => c.Id))
+    /// <summary>The deck's share of <see cref="Problems"/>.</summary>
+    public static IReadOnlyList<string> CardProblems(IReadOnlyList<LoadoutCard> cards, LoadoutPool pool, CustomDuelRules rules, Func<string, string>? name = null)
+    {
+        name ??= id => id;
+        var problems = new List<string>();
+        if (cards.Count < rules.MinDeck)
+            problems.Add($"Add {Count(rules.MinDeck - cards.Count, "card", "cards")}. The host's minimum is {rules.MinDeck}.");
+        TooMany(problems, "Remove", cards.Count, rules.MaxDeck, "card", "cards");
+
+        foreach (var copies in cards.GroupBy(c => c.Id))
         {
             var id = copies.Key;
             if (!pool.Cards.TryGetValue(id, out var upgradable)) { problems.Add($"{name(id)} isn't a card your character can use."); continue; }
@@ -50,20 +60,32 @@ public static class LoadoutCheck
                 problems.Add($"Remove {Count(over, "copy", "copies")} of {name(id)}. {(basic ? "You start with" : "The host's limit is")} {limit}.");
         }
 
-        int upgrades = build.Cards.Count(c => c.Upgraded);
+        int upgrades = cards.Count(c => c.Upgraded);
         TooMany(problems, "Undo", upgrades, rules.MaxUpgrades, "upgrade", "upgrades");
+        return problems;
+    }
 
-        foreach (var relics in build.Relics.GroupBy(r => r))
+    public static IReadOnlyList<string> RelicProblems(IReadOnlyList<string> chosen, LoadoutPool pool, CustomDuelRules rules, Func<string, string>? name = null)
+    {
+        name ??= id => id;
+        var problems = new List<string>();
+        foreach (var relics in chosen.GroupBy(r => r))
         {
             if (!pool.Relics.Contains(relics.Key)) problems.Add($"{name(relics.Key)} isn't a relic.");
             else if (pool.StartingRelics.Contains(relics.Key)) problems.Add($"You already start with {name(relics.Key)}.");
             else if (relics.Count() > 1) problems.Add($"{name(relics.Key)} is in your relics twice.");
         }
         // Repeats are reported above, not counted again here.
-        TooMany(problems, "Remove", build.Relics.Distinct().Count(), rules.MaxRelics, "relic", "relics");
+        TooMany(problems, "Remove", chosen.Distinct().Count(), rules.MaxRelics, "relic", "relics");
+        return problems;
+    }
 
-        foreach (var id in build.Potions.Distinct().Where(id => !pool.Potions.Contains(id))) problems.Add($"{name(id)} isn't a potion.");
-        TooMany(problems, "Remove", build.Potions.Count, rules.MaxPotions, "potion", "potions");
+    public static IReadOnlyList<string> PotionProblems(IReadOnlyList<string> chosen, LoadoutPool pool, CustomDuelRules rules, Func<string, string>? name = null)
+    {
+        name ??= id => id;
+        var problems = new List<string>();
+        foreach (var id in chosen.Distinct().Where(id => !pool.Potions.Contains(id))) problems.Add($"{name(id)} isn't a potion.");
+        TooMany(problems, "Remove", chosen.Count, rules.MaxPotions, "potion", "potions");
         return problems;
     }
 

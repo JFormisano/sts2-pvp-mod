@@ -1,12 +1,14 @@
 namespace Sts2Pvp.GameAdapter;
 
 /// <summary>
-/// The deck a player is building for one character. It starts as the starter deck. The host's limits stop it from growing
+/// The loadout a player is building for one character. It starts as the starter deck with no relics or potions added. The host's limits stop it from growing
 /// past them, but a limit the host lowers afterwards takes nothing away: <see cref="Problems"/> says what to change.
 /// </summary>
 public sealed class LoadoutDraft
 {
     private readonly List<LoadoutCard> _cards = new();
+    private readonly List<string> _relics = new();
+    private readonly List<string> _potions = new();
 
     public LoadoutDraft(LoadoutPool pool)
     {
@@ -16,6 +18,10 @@ public sealed class LoadoutDraft
 
     public LoadoutPool Pool { get; }
     public IReadOnlyList<LoadoutCard> Cards => _cards;
+    /// <summary>The relics on top of the starting one, in the order they were picked.</summary>
+    public IReadOnlyList<string> Relics => _relics;
+    /// <summary>In the order they were added; the same potion may be there more than once.</summary>
+    public IReadOnlyList<string> Potions => _potions;
     public int Upgrades => _cards.Count(c => c.Upgraded);
     public int Copies(string id) => _cards.Count(c => c.Id == id);
     public int Copies(LoadoutCard card) => _cards.Count(c => c == card);
@@ -24,12 +30,44 @@ public sealed class LoadoutDraft
         && _cards.Select(c => c.Id).OrderBy(id => id, StringComparer.Ordinal)
             .SequenceEqual(Pool.StarterDeck.OrderBy(id => id, StringComparer.Ordinal));
 
-    /// <summary>What goes into the duel; null is the untouched starter deck.</summary>
-    public CustomLoadout? Loadout => IsStarter ? null : new CustomLoadout(_cards.ToList(), Array.Empty<string>(), Array.Empty<string>());
+    /// <summary>What goes into the duel; null is the untouched starter deck with nothing added.</summary>
+    public CustomLoadout? Loadout => IsStarter && _relics.Count == 0 && _potions.Count == 0
+        ? null : new CustomLoadout(_cards.ToList(), _relics.ToList(), _potions.ToList());
 
     public IReadOnlyList<string> Problems(CustomDuelRules rules, Func<string, string>? name = null) =>
         LoadoutCheck.Problems(Loadout, Pool, rules, name);
 
+    public IReadOnlyList<string> CardProblems(CustomDuelRules rules, Func<string, string>? name = null) =>
+        LoadoutCheck.CardProblems(_cards, Pool, rules, name);
+
+    public IReadOnlyList<string> RelicProblems(CustomDuelRules rules, Func<string, string>? name = null) =>
+        LoadoutCheck.RelicProblems(_relics, Pool, rules, name);
+
+    public IReadOnlyList<string> PotionProblems(CustomDuelRules rules, Func<string, string>? name = null) =>
+        LoadoutCheck.PotionProblems(_potions, Pool, rules, name);
+
+    /// <summary>Drops the relic if it is picked, else picks it. False if it can't be picked.</summary>
+    public bool ToggleRelic(string id, CustomDuelRules rules)
+    {
+        if (_relics.Remove(id)) return true;
+        if (!Pool.Relics.Contains(id) || Pool.StartingRelics.Contains(id) || _relics.Count >= rules.MaxRelics) return false;
+        _relics.Add(id);
+        return true;
+    }
+
+    public void ClearRelics() => _relics.Clear();
+
+    public bool AddPotion(string id, CustomDuelRules rules)
+    {
+        if (!Pool.Potions.Contains(id) || _potions.Count >= rules.MaxPotions) return false;
+        _potions.Add(id);
+        return true;
+    }
+
+    public void RemovePotionAt(int index) => _potions.RemoveAt(index);
+    public void ClearPotions() => _potions.Clear();
+
+    /// <summary>Puts the starter deck back. Relics and potions are left as they are.</summary>
     public void Reset()
     {
         _cards.Clear();

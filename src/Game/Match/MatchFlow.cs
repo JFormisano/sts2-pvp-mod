@@ -110,7 +110,7 @@ internal sealed class MatchFlow
     /// the duel itself makes. The test setting stands in for the builder and is not held back, so a refusal can be tested.</summary>
     public static IReadOnlyList<string> LoadoutProblems(CustomDuelRules rules) =>
         GameLoadouts.TestSwitchOn ? Array.Empty<string>()
-            : GameLoadouts.Draft(PortraitRow.Picked.Id.Entry)?.Problems(rules, GameLoadouts.CardName) ?? Array.Empty<string>();
+            : GameLoadouts.Draft(PortraitRow.Picked.Id.Entry)?.Problems(rules, GameLoadouts.Name) ?? Array.Empty<string>();
 
     public bool LoadoutFits => Match.Mode != MatchMode.CustomDuel || LoadoutProblems(Match.Rules).Count == 0;
 
