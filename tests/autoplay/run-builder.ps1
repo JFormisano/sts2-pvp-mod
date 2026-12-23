@@ -31,9 +31,14 @@ Test-Line host 'starter: deck 10/20, upgraded 0/5, rows 3, ' 1
 # Three Anger (not four), no sixth Strike, two upgrades, one Defend fewer.
 Test-Line host 'edited: deck 12/20, upgraded 2/5, ' 1
 Test-Line host "back: summary '12 cards, 0 relics, 0 potions', ready on" 1
-Test-Line host "lowered: summary 'Remove 1 card. The host's limit is 11.', ready off, status 'Your loadout doesn't fit the rules yet.'" 1
+Test-Line host "lowered: summary 'Remove 1 card. The host's limit is 11.', ready off, status 'Your loadout doesn't fit the rules yet.', ribbon dimmed, status red" 1
 Test-Line host 'lowered, builder: deck 12/11' 1
-Test-Line host "raised: summary '12 cards, 0 relics, 0 potions', ready on" 1
+Test-Line host "raised: summary '12 cards, 0 relics, 0 potions', ready on, status '[^']*', ribbon live, status plain" 1
+# Strike, Defend, the character's other starter cards, then what was added.
+Test-Line host 'starter, rows in order: Strike, Defend, Bash$' 1
+Test-Line host 'edited, rows in order: Strike, Strike\+, Defend, Bash\+, Anger$' 1
+Test-Line host 'other character, rows in order: Strike, Defend, Neutralize, Survivor$' 1
+Test-Line client 'guest edited, rows in order: Strike, Defend, Neutralize\+, Survivor, Backflip$' 1
 Test-Line host 'other character: deck 12/20, upgraded 0/5' 1
 Test-Line host 'down from build goes to SILENT, picked SILENT' 1
 Test-Line host 'down from build goes to DEFECT, picked DEFECT' 1

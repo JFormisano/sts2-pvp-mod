@@ -18,7 +18,7 @@ namespace Sts2Pvp.Game;
 /// </summary>
 internal sealed class DeckBuilder
 {
-    private const float GridLeft = 322, GridTop = 108, GridWidth = 1154, GridHeight = 956;
+    private const float GridLeft = 322, GridTop = 108, GridWidth = 1154, GridHeight = 956, TabLeft = 330;
     private const int Columns = 5;
     private const float CellWidth = 206, CellHeight = 340, ColumnPitch = 227, RowPitch = 348, GridInsetX = 12, GridInsetY = 8;
     private const float CardTop = 14, PanelLeft = 1492;
@@ -84,9 +84,9 @@ internal sealed class DeckBuilder
 
         var tab = GameUi.RoundBox(new Color("2B4453"), 12);
         tab.AddThemeStyleboxOverride("panel", Style(new Color("2B4453"), GameUi.Gold, 4, 12));
-        GameUi.OnScreen(Root, tab, GridLeft, 24, 300, 72);
-        GameUi.OnScreen(Root, GameUi.Text("Cards", GameUi.ButtonSize, bold: true, color: GameUi.Gold, centered: false), GridLeft + 66, 40, 100, 40);
-        _tabCount = GameUi.OnScreen(Root, GameUi.Text("", GameUi.BodySize, bold: true, centered: false), GridLeft + 162, 43, 130, 36);
+        GameUi.OnScreen(Root, tab, TabLeft, 24, 300, 72);
+        GameUi.OnScreen(Root, GameUi.Text("Cards", GameUi.ButtonSize, bold: true, color: GameUi.Gold, centered: false), TabLeft + 66, 40, 100, 40);
+        _tabCount = GameUi.OnScreen(Root, GameUi.Text("", GameUi.BodySize, bold: true, centered: false), TabLeft + 162, 43, 130, 36);
 
         GameUi.OnScreen(Root, GameUi.Backed(), 18, 108, 294, 614);
         _search = GameUi.Field("", "Search", _ => Filter());
@@ -352,8 +352,13 @@ internal sealed class DeckBuilder
         _rows.Clear();
 
         var order = _cells.Select((c, i) => (c.Model.Id.Entry, i)).ToDictionary(x => x.Entry, x => x.i);
+        // The starter deck reads Strike, Defend, then the character's own; added cards follow as the grid lists them.
+        int Rank(string id) =>
+            !_draft.Pool.StarterDeck.Contains(id) ? 3
+            : GameLoadouts.Card(id)?.Tags is not { } tags ? 2
+            : tags.Contains(CardTag.Strike) ? 0 : tags.Contains(CardTag.Defend) ? 1 : 2;
         var cards = _draft.Cards.Distinct()
-            .OrderBy(c => order.GetValueOrDefault(c.Id, int.MaxValue)).ThenBy(c => c.Upgraded).ToList();
+            .OrderBy(c => Rank(c.Id)).ThenBy(c => order.GetValueOrDefault(c.Id, int.MaxValue)).ThenBy(c => c.Upgraded).ToList();
         for (int i = 0; i < cards.Count; i++) AddRow(cards[i], i);
 
         if (was < 0) return;
@@ -602,6 +607,7 @@ internal sealed class DeckBuilder
 
     // ---------------------------------------------------------------- for the test driver
 
+    public string RowNames => string.Join(", ", _rows.Select(r => GameLoadouts.CardName(r.Card.Id) + (r.Card.Upgraded ? "+" : "")));
     public IReadOnlyList<string> ShownCards => _shown.Select(c => c.Model.Id.Entry).ToList();
     public Button? CardButton(string id) => _shown.FirstOrDefault(c => c.Model.Id.Entry == id)?.Button;
     public Button? UpgradeButton(string id, bool upgraded = false) => _rows.FirstOrDefault(r => r.Card == new LoadoutCard(id, upgraded))?.Upgrade;

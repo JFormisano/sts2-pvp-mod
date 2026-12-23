@@ -143,7 +143,8 @@ internal static class BuilderCheck
         var b = lobby.Builder;
         MatchFlow.Log(b != null
             ? $"buildercheck: {when}: {b.Counts}, cards listed {b.ShownCards.Count}, drawn {b.DrawnCards}"
-            : $"buildercheck: {when}: summary '{lobby.Summary}', ready {(lobby.ReadyEnabled ? "on" : "off")}, status '{lobby.Status}'");
+            : $"buildercheck: {when}: summary '{lobby.Summary}', ready {(lobby.ReadyEnabled ? "on" : "off")}, status '{lobby.Status}', {lobby.Look}");
+        if (b != null) MatchFlow.Log($"buildercheck: {when}, rows in order: {b.RowNames}");
         if (shot != null) MatchAutoplay.Shot(shot);
     }
 

@@ -242,6 +242,42 @@ internal static class GameUi
         return confirm;
     }
 
+    /// <summary>The confirm ribbon's picture, darkened, where the ribbon rests once enabled. It is only a picture: it takes
+    /// no click, no focus and no key. Starts hidden.</summary>
+    public static Control DimmedConfirmRibbon(Control parent)
+    {
+        var ribbon = Scene("ui/confirm_button").Instantiate<Control>();
+        var dimmed = new Control
+        {
+            MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false, Modulate = new Color(0.4f, 0.4f, 0.4f),
+            AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1,
+        };
+        // NConfirmButton rests at the window's size less (its right offset + 120, 110 - its bottom offset).
+        dimmed.OffsetLeft = -(ribbon.OffsetRight + 120);
+        dimmed.OffsetTop = ribbon.OffsetBottom - 110;
+        dimmed.OffsetRight = dimmed.OffsetLeft + ribbon.OffsetRight - ribbon.OffsetLeft;
+        dimmed.OffsetBottom = dimmed.OffsetTop + ribbon.OffsetBottom - ribbon.OffsetTop;
+        var key = ribbon.GetNodeOrNull("%HotkeyIcon");
+        foreach (var child in ribbon.GetChildren().Where(c => c.Name != "Outline" && c != key).ToList())
+        {
+            var parts = child.FindChildren("*", "", true, false).Prepend(child).ToList();
+            ribbon.RemoveChild(child);
+            foreach (var part in parts)
+            {
+                part.Owner = null;
+                if (part is Control control)
+                {
+                    control.MouseFilter = Control.MouseFilterEnum.Ignore;
+                    control.FocusMode = Control.FocusModeEnum.None;
+                }
+            }
+            dimmed.AddChild(child);
+        }
+        ribbon.Free();
+        parent.AddChild(dimmed);
+        return dimmed;
+    }
+
     public static MegaLabel Label(Node root, string path) => root.GetNode<MegaLabel>(path);
     public static MegaRichTextLabel Rich(Node root, string path) => root.GetNode<MegaRichTextLabel>(path);
 }

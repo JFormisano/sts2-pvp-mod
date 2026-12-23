@@ -31,6 +31,7 @@ internal sealed class LobbyScreen
     public string Status => _status.Text;
     private CharacterModel? _opponent;
     private readonly NConfirmButton _confirm;
+    private readonly Control _dimmedConfirm; // in the ribbon's place while the loadout does not fit
     private Button? _sideButton;
     private bool _canReady;
     private readonly Node _layer;
@@ -46,6 +47,9 @@ internal sealed class LobbyScreen
     public Button? BuildButton => _build;
     public string Summary => _summary?.GetParsedText() ?? "";
     public bool ReadyEnabled => _canReady;
+    public string Look =>
+        $"ribbon {(_confirm.IsEnabled ? "live" : _dimmedConfirm.IsVisibleInTree() ? "dimmed" : "hidden")}, "
+        + $"status {(_status.GetThemeColor("font_color") == GameUi.Rival ? "red" : "plain")}";
 
     public LobbyScreen(Node layer, Side waiting, string status, Action ready, Action back)
     {
@@ -102,6 +106,7 @@ internal sealed class LobbyScreen
 
         _portraits = new PortraitRow(Root, Pick);
         _back = GameUi.AddBackRibbon(Root, back);
+        _dimmedConfirm = GameUi.DimmedConfirmRibbon(Root);
         _confirm = GameUi.ConfirmRibbon(Root, ready);
         ShowCharacter(PortraitRow.Picked);
         if (waiting.ButtonText == null) _portraits.FocusForController();
@@ -263,6 +268,9 @@ internal sealed class LobbyScreen
             _list.Size = new Vector2(440, 186);
             if (_builder == null) _portraits.FocusForController();
         }
+        bool unfit = !ready && !_fits && _mode.Visible;
+        _status.AddThemeColorOverride("font_color", unfit ? GameUi.Rival : GameUi.Cream);
+        _dimmedConfirm.Visible = unfit;
         EnableConfirm(!ready && _fits && _builder == null);
     }
 }
