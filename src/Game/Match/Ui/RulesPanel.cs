@@ -21,9 +21,12 @@ internal sealed class RulesPanel
     private readonly List<(RuleId Id, Label Value, Button? Minus, Button? Plus)> _rows = new();
     private CustomDuelRules _rules = new();
     private LineEdit? _health;
+    private readonly Action _changed;
 
-    public RulesPanel(Control parent, bool host)
+    /// <param name="changed">The host changed a setting. While nobody has joined, nothing else redraws the lobby.</param>
+    public RulesPanel(Control parent, bool host, Action changed)
     {
+        _changed = changed;
         parent.AddChild(Root);
         GameUi.OnScreen(Root, GameUi.Stone(), Left, Top, 590, 600);
         GameUi.OnScreen(Root, GameUi.Text("Duel rules", GameUi.TitleSize, bold: true, color: GameUi.Gold), Left, 140, 590, 46);
@@ -103,7 +106,7 @@ internal sealed class RulesPanel
     private void Change(CustomDuelRules rules)
     {
         MatchFlow.ChangeRules(rules);
-        Show(MatchFlow.HostRules); // while nobody has joined, nothing else redraws the lobby
+        _changed();
     }
 
     // For the test driver.

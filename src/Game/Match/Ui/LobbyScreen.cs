@@ -31,11 +31,29 @@ internal sealed class LobbyScreen
     public string Status => _status.Text;
     private CharacterModel? _opponent;
     private readonly NConfirmButton _confirm;
+    private readonly Control _dimmedConfirm; // in the ribbon's place while the loadout does not fit
     private Button? _sideButton;
     private bool _canReady;
+    private readonly Node _layer;
+    private readonly NBackButton _back;
+    // Custom duel only: the way to the builder, and what is in the loadout or what does not fit.
+    private Button? _build;
+    private RichTextLabel? _summary;
+    private DeckBuilder? _builder;
+    private CustomDuelRules _duelRules = new();
+    private CharacterModel? _rival;
+    private bool _ready, _fits = true;
+    public DeckBuilder? Builder => _builder;
+    public Button? BuildButton => _build;
+    public string Summary => _summary?.GetParsedText() ?? "";
+    public bool ReadyEnabled => _canReady;
+    public string Look =>
+        $"ribbon {(_confirm.IsEnabled ? "live" : _dimmedConfirm.IsVisibleInTree() ? "dimmed" : "hidden")}, "
+        + $"status {(_status.GetThemeColor("font_color") == GameUi.Rival ? "red" : "plain")}";
 
     public LobbyScreen(Node layer, Side waiting, string status, Action ready, Action back)
     {
+        _layer = layer;
         Root = GameUi.Box(Colors.Black);
         Root.MouseFilter = Control.MouseFilterEnum.Stop;
         Root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -87,7 +105,8 @@ internal sealed class LobbyScreen
         _seed.HorizontalAlignment = HorizontalAlignment.Right;
 
         _portraits = new PortraitRow(Root, Pick);
-        GameUi.AddBackRibbon(Root, back);
+        _back = GameUi.AddBackRibbon(Root, back);
+        _dimmedConfirm = GameUi.DimmedConfirmRibbon(Root);
         _confirm = GameUi.ConfirmRibbon(Root, ready);
         ShowCharacter(PortraitRow.Picked);
         if (waiting.ButtonText == null) _portraits.FocusForController();
@@ -95,6 +114,7 @@ internal sealed class LobbyScreen
 
     public void FocusForPad()
     {
+        if (_builder != null) { _builder.FocusForPad(); return; }
         var focused = Root.GetViewport().GuiGetFocusOwner();
         if (focused == null || !Root.IsAncestorOf(focused)) _portraits.FocusForController();
     }
@@ -118,6 +138,7 @@ internal sealed class LobbyScreen
     {
         _myIcon.Texture = character.IconTexture;
         _myLine.Text = character.Title.GetFormattedText();
+        ShowLoadout();
         _background?.QueueFree();
         _background = GameUi.Scene($"screens/char_select/char_select_bg_{character.Id.Entry.ToLowerInvariant()}").Instantiate<Control>();
         _art.AddChild(_background);
@@ -149,14 +170,75 @@ internal sealed class LobbyScreen
     {
         _mode.Visible = _modeBack.Visible = mode == MatchMode.CustomDuel;
         if (_rules != null) _rules.Root.Visible = _mode.Visible;
+        if (_build != null) _build.Visible = _summary!.Visible = _mode.Visible;
     }
 
     /// <summary>The custom duel's limits: the host can change them, the guest reads them. Does nothing in a full match.</summary>
     public void ShowRules(CustomDuelRules rules, bool host)
     {
         if (!_mode.Visible) return;
-        _rules ??= new RulesPanel(Root, host);
+        _duelRules = rules;
+        _rules ??= new RulesPanel(Root, host, () => ShowRules(MatchFlow.HostRules, host: true));
         _rules.Show(rules);
+        if (_build == null) AddBuildButton();
+        ShowLoadout();
+        _builder?.Show(rules, _rival);
+    }
+
+    private void AddBuildButton()
+    {
+        _build = GameUi.TealButton("Build your loadout", OpenBuilder);
+        _build.AddThemeFontSizeOverride("font_size", 32);
+        GameUi.OnScreen(Root, _build, 318, 744, 480, 84);
+        _summary = GameUi.Problem(24, 640);
+        GameUi.OnScreen(Root, _summary, 238, 838, 640, 32);
+        _portraits.LinkAbove(_build);
+    }
+
+    private void ShowLoadout()
+    {
+        if (_build == null) return;
+        var character = PortraitRow.Picked;
+        var draft = GameLoadouts.Draft(character.Id.Entry);
+        var problems = MatchFlow.LoadoutProblems(_duelRules);
+        _fits = problems.Count == 0;
+        int cards = draft?.Cards.Count ?? 0;
+        // Relics and potions join the loadout with their tabs.
+        var text = _fits ? $"[center]{cards} card{(cards == 1 ? "" : "s")}, 0 relics, 0 potions[/center]" : GameUi.ProblemMarkup(problems[0]);
+        if (_summary!.Text != text) _summary.Text = text;
+        _build.Disabled = _ready; // what was readied is what goes into the duel
+    }
+
+    public void OpenBuilder()
+    {
+        if (_builder != null || _ready) return;
+        var character = PortraitRow.Picked;
+        if (GameLoadouts.Draft(character.Id.Entry) is not { } draft) return;
+        EnableConfirm(false);
+        _back.Disable(); // both ribbons listen for keys even while hidden
+        Root.Visible = false;
+        _builder = new DeckBuilder(_layer, character, draft, _duelRules, () => Callable.From(CloseBuilder).CallDeferred());
+        _builder.Show(_duelRules, _rival);
+    }
+
+    public void CloseBuilder()
+    {
+        if (_builder == null) return;
+        _builder.Close();
+        _builder = null;
+        if (!GodotObject.IsInstanceValid(Root)) return;
+        Root.Visible = true;
+        _back.Enable();
+        ShowLoadout();
+        if (GameUi.UsingController) Callable.From(_build!.GrabFocus).CallDeferred();
+    }
+
+    private void EnableConfirm(bool canReady)
+    {
+        if (canReady == _canReady) return;
+        _canReady = canReady;
+        if (canReady) _confirm.Enable();
+        else _confirm.Disable();
     }
 
     public void ShowSeed(string? seed) => _seed.Text = seed == null ? "" : "Seed " + seed;
@@ -173,6 +255,8 @@ internal sealed class LobbyScreen
             _opponentIcon.Texture = character.IconTexture;
             _opponentLine.Text = character.Title.GetFormattedText();
         }
+        _rival = character;
+        _ready = ready;
         _myCheck.Visible = ready;
         _opponentCheck.Visible = opponentReady;
         ShowSeed(seed);
@@ -182,14 +266,11 @@ internal sealed class LobbyScreen
             _sideButton.QueueFree(); // the friend is here
             _sideButton = null;
             _list.Size = new Vector2(440, 186);
-            _portraits.FocusForController();
+            if (_builder == null) _portraits.FocusForController();
         }
-        bool canReady = !ready;
-        if (canReady != _canReady)
-        {
-            _canReady = canReady;
-            if (canReady) _confirm.Enable();
-            else _confirm.Disable();
-        }
+        bool unfit = !ready && !_fits && _mode.Visible;
+        _status.AddThemeColorOverride("font_color", unfit ? GameUi.Rival : GameUi.Cream);
+        _dimmedConfirm.Visible = unfit;
+        EnableConfirm(!ready && _fits && _builder == null);
     }
 }

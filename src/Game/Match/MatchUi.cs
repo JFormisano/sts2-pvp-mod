@@ -177,6 +177,7 @@ internal static class MatchUi
     private static void ShowLobby(LobbyScreen.Side waiting, string status)
     {
         CloseModal();
+        GameLoadouts.ForgetDrafts();
         _lobby = new LobbyScreen(Layer(), waiting, status, () => MatchFlow.Current?.Ready(), BackFromLobby);
         _layer!.MoveChild(_noticeBack!, -1); // notices stay on top
     }
@@ -390,12 +391,15 @@ internal static class MatchUi
         var name = f.FriendName ?? "Your opponent";
         var other = f.FriendName ?? "your opponent";
         bool ready = f.Match.LocalReady;
+        bool custom = f.Match.Mode == MatchMode.CustomDuel;
+        var then = custom ? "Build your loadout, then confirm." : "Pick a character, then confirm.";
         var status = ready && f.Match.OpponentReady ? "Starting the match."
             : ready ? $"Waiting for {other}. Go back to change your pick."
+            : !f.LoadoutFits ? "Your loadout doesn't fit the rules yet."
             : f.Match.ReadyWithdrawn ? $"{name} changed the rules. Check them, then confirm again."
-            : f.Match.OpponentReady ? $"{name} is ready. Pick a character, then confirm."
-            : _attempt.Host ? $"{name} joined. Pick a character, then confirm."
-            : $"Connected to {other}. Pick a character, then confirm.";
+            : f.Match.OpponentReady ? $"{name} is ready. {then}"
+            : _attempt.Host ? $"{name} joined. {then}"
+            : $"Connected to {other}. {then}";
         _lobby!.Show(status, f.FriendName ?? "Opponent", PortraitRow.ById(f.Match.OpponentCharacter), ready, f.Match.OpponentReady, f.Match.Seed);
         _lobby.ShowMode(f.Match.Mode);
         _lobby.ShowRules(_attempt.Host ? MatchFlow.HostRules : f.Match.Rules, _attempt.Host);
@@ -409,7 +413,7 @@ internal static class MatchUi
     public static void CloseModal()
     {
         _popup?.Close();
-        if (_lobby != null && GodotObject.IsInstanceValid(_lobby.Root)) _lobby.Root.QueueFree();
+        if (_lobby != null && GodotObject.IsInstanceValid(_lobby.Root)) { _lobby.CloseBuilder(); _lobby.Root.QueueFree(); }
         _popup = null; _lobby = null; _liveText = null; _watch = null;
         if (GameUi.UsingController) Callable.From(ActiveScreenContext.Instance.FocusOnDefaultControl).CallDeferred();
     }
@@ -428,6 +432,7 @@ internal static class MatchUi
     public static void FadeOutLobby()
     {
         if (_lobby is not { } lobby) { CloseModal(); return; }
+        lobby.CloseBuilder();
         _lobby = null;
         CloseModal();
         lobby.Root.MouseFilter = Control.MouseFilterEnum.Ignore;

@@ -65,6 +65,33 @@ internal static class GameUi
         return l;
     }
 
+    /// <summary>A loadout problem: what to do in red, then why. Sizes itself to its text.</summary>
+    public static RichTextLabel Problem(int size, float width)
+    {
+        var l = new RichTextLabel
+        {
+            BbcodeEnabled = true,
+            FitContent = true,
+            ScrollActive = false,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            CustomMinimumSize = new Vector2(width, 0),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        l.AddThemeFontOverride("normal_font", Kreon(bold: false));
+        l.AddThemeFontOverride("bold_font", Kreon(bold: true));
+        l.AddThemeFontSizeOverride("normal_font_size", size);
+        l.AddThemeFontSizeOverride("bold_font_size", size);
+        l.AddThemeColorOverride("default_color", Cream);
+        return l;
+    }
+
+    public static string ProblemMarkup(string problem)
+    {
+        int end = problem.IndexOf(". ", StringComparison.Ordinal);
+        var (what, why) = end < 0 ? (problem, "") : (problem[..(end + 1)], problem[(end + 1)..]);
+        return $"[center][b][color=#{Rival.ToHtml(false)}]{what}[/color][/b]{why}[/center]";
+    }
+
     // ---------------------------------------------------------------- layout
 
     /// <summary>
@@ -122,7 +149,7 @@ internal static class GameUi
     /// leaves Godot's own ui_accept with no keys, so a Godot button takes neither for a press. Like the game's own buttons,
     /// this one acts on release.
     /// </summary>
-    private static void PressOnSelect(Button b)
+    internal static void PressOnSelect(Button b)
     {
         bool down = false;
         b.FocusExited += () => down = false;
@@ -197,12 +224,13 @@ internal static class GameUi
     }
 
     /// <summary>The game's red ribbon. It slides in once it is in the tree.</summary>
-    public static void AddBackRibbon(Control parent, Action onPressed)
+    public static NBackButton AddBackRibbon(Control parent, Action onPressed)
     {
         var back = Scene("ui/back_button").Instantiate<NBackButton>();
         parent.AddChild(back);
         back.Connect(NClickableControl.SignalName.Released, Callable.From<NButton>(_ => Press(onPressed)));
         back.Enable();
+        return back;
     }
 
     /// <summary>The game's confirm ribbon. It starts off screen; Enable() brings it in.</summary>
@@ -212,6 +240,47 @@ internal static class GameUi
         parent.AddChild(confirm);
         confirm.Connect(NClickableControl.SignalName.Released, Callable.From<NButton>(_ => Press(onPressed)));
         return confirm;
+    }
+
+    /// <summary>The confirm ribbon's picture, darkened, where the ribbon rests once enabled. It is only a picture: it takes
+    /// no click, no focus and no key. Starts hidden.</summary>
+    public static Control DimmedConfirmRibbon(Control parent)
+    {
+        var ribbon = Scene("ui/confirm_button").Instantiate<Control>();
+        var dimmed = new Control
+        {
+            MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false, Modulate = new Color(0.4f, 0.4f, 0.4f),
+            AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1,
+        };
+        // NConfirmButton rests at the window's size less (its right offset + 120, 110 - its bottom offset).
+        dimmed.OffsetLeft = -(ribbon.OffsetRight + 120);
+        dimmed.OffsetTop = ribbon.OffsetBottom - 110;
+        dimmed.OffsetRight = dimmed.OffsetLeft + ribbon.OffsetRight - ribbon.OffsetLeft;
+        dimmed.OffsetBottom = dimmed.OffsetTop + ribbon.OffsetBottom - ribbon.OffsetTop;
+        // The real button hides its key hint while disabled; the picture has none to hide, so drop it.
+        foreach (var hint in ribbon.FindChildren("*", "", true, false).OfType<NHotkeyIcon>().ToList())
+        {
+            hint.GetParent().RemoveChild(hint);
+            hint.Free();
+        }
+        foreach (var child in ribbon.GetChildren().Where(c => c.Name != "Outline").ToList())
+        {
+            var parts = child.FindChildren("*", "", true, false).Prepend(child).ToList();
+            ribbon.RemoveChild(child);
+            foreach (var part in parts)
+            {
+                part.Owner = null;
+                if (part is Control control)
+                {
+                    control.MouseFilter = Control.MouseFilterEnum.Ignore;
+                    control.FocusMode = Control.FocusModeEnum.None;
+                }
+            }
+            dimmed.AddChild(child);
+        }
+        ribbon.Free();
+        parent.AddChild(dimmed);
+        return dimmed;
     }
 
     public static MegaLabel Label(Node root, string path) => root.GetNode<MegaLabel>(path);
