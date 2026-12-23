@@ -26,6 +26,7 @@ CONSTANTS
   Faults,       \* what may go wrong: "quit" "abort" "crash" "hang" "cut"
   MaxFaults,    \* how many of them in one match
   MayDesync,    \* TRUE: the two games may compute different duels
+  BadLoadout,   \* TRUE: a Custom Duel loadout breaks the host's limits (both games see it)
   \* Safeguards of the code. TRUE is the code as it is.
   WaitsForOpponent,     \* Call holds the result until the opponent has it too
   TellsBeforeQuitting,  \* Forfeit says "decided" before the goodbye
@@ -173,9 +174,11 @@ Desync(w, s) == Abandon([w EXCEPT !.p[s].net = "Desynced"], s, "Desync")
 (* The duel: NetSession's duel part and NetDuelSession together.          *)
 
 (* NetSession.StartDuelHandshake and NetMatchSession.OnDuelReady.         *)
+(* A loadout that breaks the limits ends it there, with no winner.        *)
 StartDuelHandshake(w, s, act) ==
-  [w EXCEPT !.p[s].net = "DuelStarting", !.p[s].phase = "DuelStarting",
-            !.p[s].duel = [NoDuel EXCEPT !.act = act]]
+  IF BadLoadout THEN Abandon(w, s, "BadLoadout")
+  ELSE [w EXCEPT !.p[s].net = "DuelStarting", !.p[s].phase = "DuelStarting",
+                 !.p[s].duel = [NoDuel EXCEPT !.act = act]]
 
 BeginTurn(w, s) ==
   [w EXCEPT !.p[s].net = "DuelPlanning", !.p[s].duel.view = "Planning",
@@ -485,6 +488,11 @@ SameOnAWorkingLink ==
      /\ ~(\A s \in Sides : Did("quit", s) \/ Did("abort", s)))
     => R(Host).who = R(Guest).who
 
+(* As SameOnAWorkingLink, for matches nothing went wrong in.             *)
+SameWhenNothingGoesWrong ==
+  (R(Host).who /= Ongoing /\ R(Guest).who /= Ongoing /\ faults = {})
+    => R(Host).who = R(Guest).who
+
 (* A result is what really happened in the two games, not just what the   *)
 (* messages said.                                                         *)
 ResultIsTrue == \A s \in Sides :
@@ -501,9 +509,10 @@ ResultIsTrue == \A s \in Sides :
 QuittingNeverWins == \A s \in Sides :
   (Did("quit", s) /\ R(s).who = s) => R(s).why \in {"FinalDuel", "RunDeath"}
 
-(* "No result" needs a broken game or link. Quitting alone never gives it.*)
+(* "No result" needs a broken game, link or loadout. Quitting alone never *)
+(* gives it.                                                             *)
 NoResultHasACause ==
-  (\E s \in Sides : R(s).who = Nobody) => MayDesync \/ Happened({"abort", "crash", "hang", "cut"})
+  (\E s \in Sides : R(s).who = Nobody) => MayDesync \/ BadLoadout \/ Happened({"abort", "crash", "hang", "cut"})
 
 (* A result once worked out stays, unless the opponent quit or broke      *)
 (* before having it.                                                      *)
@@ -526,6 +535,10 @@ SameDuel ==
        /\ p[Other(s)].finishedAct >= p[s].duel.act /\ p[s].finishedAct = p[s].duel.act
        /\ InDuel(Other(s)) => p[Other(s)].duel.act = p[s].duel.act
   /\ MayDesync \/ \A s \in Sides : R(s).why /= "Desync"
+
+(* A loadout that breaks the limits never gets as far as a duel.          *)
+ABadLoadoutNeverDuels ==
+  BadLoadout => \A s \in Sides : ~InDuel(s) /\ R(s).why /= "FinalDuel"
 
 (* No call comes in a phase that would make it throw.                     *)
 NothingThrows == \A s \in Sides : ~p[s].threw
