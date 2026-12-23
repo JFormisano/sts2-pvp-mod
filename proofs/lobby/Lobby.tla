@@ -78,6 +78,8 @@ Init ==
 Msg(s, type) == [type |-> type, match |-> p[s].match]
 
 (* The host's seed is new for each match, so the number stands for it.     *)
+(* The mode (full match or custom duel) is fixed for a session and travels *)
+(* in the same welcome, so what holds for the seed holds for the mode.     *)
 Seed(match) == match
 
 ----------------------------------------------------------------------------
