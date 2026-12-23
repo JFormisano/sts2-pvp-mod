@@ -315,6 +315,7 @@ internal static class MatchUi
         var ui = NRun.Instance?.GlobalUi;
         _duelSign = Hang(_duelSign, ui, shown && duel != null);
         _opponentSign = Hang(_opponentSign, ui, shown && duel == null);
+        if (_opponentSign?.Root.Visible == true && _opponentSign.InTheWay) _opponentSign.Root.Visible = false;
         StoneSign? up = _duelSign?.Root.Visible == true ? _duelSign : _opponentSign?.Root.Visible == true ? _opponentSign : null;
         _noticeAt!.OffsetTop = _noticeAt.OffsetBottom = up != null ? up.Root.OffsetBottom - 98 : 0; // clear of the sign
         if (shown && duel != null) _duelSign?.Show(DuelSignText.For(duel, duel.IsTiebreaker, duel.Rules, duel.TurnTime));
