@@ -123,4 +123,57 @@ public class LoadoutDraftTests
         Assert.Empty(LoadoutCheck.Problems(draft.Loadout, Pool, Rules));
         Assert.Equal(11, draft.Loadout!.Cards.Count);
     }
+
+    // Random presses under random limits: the buttons never take a deck past a limit it was within.
+    [Fact]
+    public void NoRunOfPressesBreaksALimit()
+    {
+        var random = new Random(1);
+        for (int game = 0; game < 2000; game++)
+        {
+            var rules = new CustomDuelRules(MaxDeck: random.Next(10, 31), MaxCopies: random.Next(1, 5), MaxUpgrades: random.Next(0, 6));
+            var draft = new LoadoutDraft(Pool);
+            for (int press = 0; press < 60; press++) Press(draft, rules, random);
+            Assert.DoesNotContain(draft.Problems(rules), p => !p.StartsWith("Add "));
+        }
+    }
+
+    // The host lowers the limits under a built deck: taking cards and upgrades away, then adding, always gets back to a fit.
+    [Fact]
+    public void ADeckCanAlwaysBeBroughtWithinNewLimits()
+    {
+        var random = new Random(2);
+        var pool = Pool with { Cards = Enumerable.Range(0, 60).ToDictionary(i => "C" + i, _ => true).Concat(Pool.Cards).ToDictionary(x => x.Key, x => x.Value) };
+        for (int game = 0; game < 500; game++)
+        {
+            var draft = new LoadoutDraft(pool);
+            for (int press = 0; press < 80; press++) Press(draft, new CustomDuelRules(MaxDeck: 50, MaxCopies: 10, MaxUpgrades: 30), random);
+            int max = random.Next(1, 51);
+            var rules = new CustomDuelRules(MaxDeck: max, MinDeck: random.Next(1, max + 1), MaxCopies: random.Next(1, 11), MaxUpgrades: random.Next(0, 6));
+
+            foreach (var card in draft.Cards.ToList())
+                if (card.Upgraded && draft.Upgrades > rules.MaxUpgrades) Assert.True(draft.UndoUpgrade(card.Id));
+            foreach (var id in draft.Cards.Select(c => c.Id).Distinct().ToList())
+                while (draft.Copies(id) > pool.CopyLimit(id, rules)) Assert.True(draft.Remove(draft.Cards.First(c => c.Id == id)));
+            while (draft.Cards.Count > rules.MaxDeck) Assert.True(draft.Remove(draft.Cards[^1]));
+            while (draft.Cards.Count < rules.MinDeck) Assert.Contains(pool.Cards.Keys, id => draft.Add(id, rules));
+
+            Assert.Empty(draft.Problems(rules));
+        }
+    }
+
+    private static void Press(LoadoutDraft draft, CustomDuelRules rules, Random random)
+    {
+        var ids = draft.Pool.Cards.Keys.ToList();
+        var id = ids[random.Next(ids.Count)];
+        switch (random.Next(5))
+        {
+            case 0: case 1: draft.Add(id, rules); break;
+            case 2: draft.Upgrade(id, rules); break;
+            case 3: draft.UndoUpgrade(id); break;
+            default:
+                if (draft.Cards.Count > 0) draft.Remove(draft.Cards[random.Next(draft.Cards.Count)]);
+                break;
+        }
+    }
 }

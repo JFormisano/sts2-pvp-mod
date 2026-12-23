@@ -73,6 +73,26 @@ public class LoadoutDuelTests
     }
 
     [Fact]
+    public void A_deck_from_the_builder_reaches_both_games_as_it_was_built()
+    {
+        var (host, guest, deliver) = Match();
+        var draft = new LoadoutDraft(LoadoutCheckTests.Pool);
+        Assert.True(draft.Add("A", host.Rules));
+        Assert.True(draft.Upgrade("BASH", host.Rules));
+        CustomLoadout? hostGot = null, guestGot = null;
+        host.DuelReady += i => hostGot = i.Local.Build;
+        guest.DuelReady += i => guestGot = i.Opponent.Build;
+
+        Report(host, draft.Loadout);
+        Report(guest, null);
+        deliver();
+
+        Assert.Equal((MatchPhase.DuelStarting, MatchPhase.DuelStarting), (host.Phase, guest.Phase));
+        Assert.Equal(draft.Cards, hostGot!.Cards);
+        Assert.Equal(draft.Cards, guestGot!.Cards);
+    }
+
+    [Fact]
     public void A_full_match_has_no_loadout_rules()
     {
         var (host, guest, deliver) = Match(new CustomDuelRules(MinDeck: 40), MatchMode.Full);
