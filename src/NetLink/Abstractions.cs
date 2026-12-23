@@ -48,7 +48,7 @@ public sealed record OpponentProgress(int Act, int Floor, bool ActFinished, bool
 
 public sealed class SessionOptions
 {
-    public const int ProtocolVersion = 3;
+    public const int ProtocolVersion = 4;
 
     public string PlayerName { get; init; } = "Player";
     /// <summary>Id of the character this player has picked on connecting; <see cref="NetSession.SetCharacter"/> changes it in the lobby. Opaque to NetLink.</summary>
@@ -65,7 +65,22 @@ public sealed class SessionOptions
     public TimeSpan LinkTimeout { get; init; } = TimeSpan.FromSeconds(20);
     /// <summary>Opponent connection loss during a duel/act wait is not auto-recovered in v1.</summary>
     public IClock Clock { get; init; } = new SystemClock();
+    /// <summary>Set for a session that takes over the link of a finished match (see <see cref="NetSession.ReleaseForRematch"/>).</summary>
+    public RematchStart Rematch { get; init; } = RematchStart.None;
 }
+
+public enum RematchStart
+{
+    /// <summary>A new link.</summary>
+    None,
+    /// <summary>We asked first: what the opponent still sends about the last match is dropped until they ask too.</summary>
+    AskFirst,
+    /// <summary>The opponent has already asked and is in the new lobby.</summary>
+    OpponentAsked,
+}
+
+/// <summary>The link of a finished match, for the next one.</summary>
+public sealed record RematchLink(Transport.ITransport Transport, RematchStart Start);
 
 public sealed record TurnReveal(int Act, int Turn, IReadOnlyList<PlayItem> LocalPlays, IReadOnlyList<PlayItem> OpponentPlays);
 public sealed record DesyncInfo(int Act, int Turn, string LocalHash, string RemoteHash, string What);

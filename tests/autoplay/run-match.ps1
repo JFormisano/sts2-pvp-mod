@@ -24,6 +24,8 @@ param(
   [int]$StopAfterActs = 0,        # kill both copies once the host has logged this many duel results (0: play the whole match)
   [int]$HostMaxHp = 0,            # STS2PVP_MAXHP: the run's max HP for this copy (small, so one card can kill in a duel)
   [int]$ClientMaxHp = 0,
+  [string]$HostRematch = '',     # STS2PVP_REMATCH: seconds after the first result to press Rematch, or 'menu' to press Main menu
+  [string]$ClientRematch = '',
   [int]$DropClientAt = 0, # stops the client's copy once the host has resolved this many duel turns: a lost link mid-duel
   [string]$Shots = '',   # folder for screenshots; each copy gets its own subfolder
   [string]$GameDir = 'C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2'
@@ -44,6 +46,7 @@ try {
   if ($HostRelic) { $env:STS2PVP_RELIC = $HostRelic } else { Remove-Item Env:STS2PVP_RELIC -ErrorAction SilentlyContinue }
   if ($HostDeck -gt 0) { $env:STS2PVP_DECK = $HostDeck } else { Remove-Item Env:STS2PVP_DECK -ErrorAction SilentlyContinue }
   $env:STS2PVP_CHARACTER = $HostCharacter
+  if ($HostRematch) { $env:STS2PVP_REMATCH = $HostRematch } else { Remove-Item Env:STS2PVP_REMATCH -ErrorAction SilentlyContinue }
   $h = Start-Process $exe -WorkingDirectory $GameDir -PassThru
   Start-Sleep -Seconds 25
   $env:STS2PVP_MATCH = 'join:127.0.0.1'; $env:STS2PVP_AUTOMATCH = $ClientMode; $env:STS2PVP_LOGFILE = $clientLog
@@ -54,6 +57,7 @@ try {
   if ($ClientRelic) { $env:STS2PVP_RELIC = $ClientRelic } else { Remove-Item Env:STS2PVP_RELIC -ErrorAction SilentlyContinue }
   if ($ClientDeck -gt 0) { $env:STS2PVP_DECK = $ClientDeck } else { Remove-Item Env:STS2PVP_DECK -ErrorAction SilentlyContinue }
   $env:STS2PVP_CHARACTER = $ClientCharacter
+  if ($ClientRematch) { $env:STS2PVP_REMATCH = $ClientRematch } else { Remove-Item Env:STS2PVP_REMATCH -ErrorAction SilentlyContinue }
   $c = Start-Process $exe -WorkingDirectory $GameDir -PassThru
   $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
   while ($StopWhenLog -and -not $h.HasExited -and (Get-Date) -lt $deadline) {
@@ -73,7 +77,7 @@ try {
     if (-not $p.WaitForExit($left)) { $p.Kill(); Write-Output "Stopped copy $($p.Id): still running after $TimeoutMinutes minutes" }
   }
 } finally {
-  'STS2PVP_MATCH','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_CHARACTER','STS2PVP_DECK','STS2PVP_RELIC','STS2PVP_DUELCARDS','STS2PVP_MAXHP','STS2PVP_RUNHP' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
+  'STS2PVP_MATCH','STS2PVP_AUTOMATCH','STS2PVP_LOGFILE','STS2PVP_SEED','STS2PVP_SHOTS','STS2PVP_CHARACTER','STS2PVP_DECK','STS2PVP_RELIC','STS2PVP_DUELCARDS','STS2PVP_MAXHP','STS2PVP_RUNHP','STS2PVP_REMATCH' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
 }
 foreach ($f in $hostLog, $clientLog) {
   Write-Output "== $f"

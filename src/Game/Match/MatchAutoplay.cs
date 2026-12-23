@@ -17,7 +17,9 @@ namespace Sts2Pvp.Game;
 /// TEST-ONLY. Off unless STS2PVP_AUTOMATCH=win|lose|draw|die is set together with STS2PVP_MATCH. Plays a whole match with no clicks:
 /// travels to each act boss, kills it with real card plays (enemies on 1 HP), presses the real proceed buttons and plays each duel.
 /// win plays every card it can; lose and draw only end their turns (draw on both sides reaches the tiebreaker, where it plays every card);
-/// die walks into the first boss and lets it win. Logs <c>[match] RESULT ...</c> and quits the game (STS2PVP_AUTOPLAY_QUIT=0 keeps it open).
+/// die walks into the first boss and lets it win. STS2PVP_REMATCH=&lt;seconds&gt; presses Rematch that long after the first result and plays
+/// a second match; STS2PVP_REMATCH=menu presses Main menu after 15 s instead,
+/// so a copy that presses Rematch sooner is already waiting, and quits 30 s after that. Logs <c>[match] RESULT ...</c> and quits the game (STS2PVP_AUTOPLAY_QUIT=0 keeps it open).
 /// </summary>
 internal static class MatchAutoplay
 {
@@ -30,6 +32,9 @@ internal static class MatchAutoplay
     private static string _last = "";
     private static NRewardsScreen? _pressed;
     private static (NetDuelSession?, bool, int) _plannedTurn;
+    private static readonly string? AfterResult = System.Environment.GetEnvironmentVariable("STS2PVP_REMATCH");
+    private static MatchFlow? _flow;
+    private static int _matches;
 
     // STS2PVP_SHOTS=<folder>: a screenshot shortly after every phase change and before every reward screen is closed.
     private static readonly string? Shots = System.Environment.GetEnvironmentVariable("STS2PVP_SHOTS");
@@ -54,6 +59,13 @@ internal static class MatchAutoplay
 
     public static void Frame(MatchFlow flow, double dt)
     {
+        if (!ReferenceEquals(flow, _flow))
+        {
+            _flow = flow; _matches++;
+            _finished = _padded = false;
+            _pressed = null; _plannedTurn = default; _duelRef = null; _duelNo = 0;
+            _wait = 3; _idle = 0; _last = "";
+        }
         ShotOnChange(flow.Match.Phase + (Tiebreaker.Active ? "-tiebreaker" : "") + (MatchFlow.InDuel ? "-duel" : ""), dt);
         if (_finished) return;
         var m = flow.Match;
@@ -61,8 +73,7 @@ internal static class MatchAutoplay
         {
             _finished = true;
             MatchFlow.Log($"RESULT mode={Mode} Verdict={r.Verdict} Reason={r.Reason}");
-            if (System.Environment.GetEnvironmentVariable("STS2PVP_AUTOPLAY_QUIT") != "0" && Engine.GetMainLoop() is SceneTree tree)
-                tree.CreateTimer(8.0).Timeout += () => tree.Quit(); // leaves time to look at the result screen
+            if (Engine.GetMainLoop() is SceneTree tree) AfterMatch(tree);
             return;
         }
         var state = RunManager.Instance.DebugOnlyGetState();
@@ -77,6 +88,24 @@ internal static class MatchAutoplay
         if (_busy || (_wait -= dt) > 0 || state == null || !flow.RunLoaded) return;
         _wait = 0.5;
         _ = StepAsync(flow, state);
+    }
+
+    private static void AfterMatch(SceneTree tree)
+    {
+        // The result screen is up by then, and stays long enough for a picture.
+        if (_matches == 1 && double.TryParse(AfterResult, out var delay))
+        {
+            tree.CreateTimer(Math.Max(delay, 5)).Timeout += () => { Shot("result"); MatchFlow.Log($"test: pressed Rematch: {MatchUi.PressPrimary()}"); };
+            return;
+        }
+        double quitIn = 8;
+        if (AfterResult == "menu")
+        {
+            tree.CreateTimer(15).Timeout += () => { Shot("result"); MatchFlow.Log($"test: pressed Main menu: {MatchUi.PressRed()}"); };
+            quitIn = 45;
+        }
+        if (System.Environment.GetEnvironmentVariable("STS2PVP_AUTOPLAY_QUIT") != "0")
+            tree.CreateTimer(quitIn).Timeout += () => tree.Quit();
     }
 
     private static object? _fightLogged;

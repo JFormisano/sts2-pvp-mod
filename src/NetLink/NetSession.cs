@@ -19,7 +19,8 @@ public sealed class NetSession : IDisposable
     private readonly IClock _clock;
 
     // lobby
-    private bool _helloSent, _handshakeDone;
+    private bool _started, _helloSent, _handshakeDone;
+    private bool _awaitingRematch, _released;
     // progress
     private int _localFinishedAct = -1;
     // duel
@@ -45,8 +46,10 @@ public sealed class NetSession : IDisposable
         _o = options ?? new SessionOptions();
         _clock = _o.Clock;
         LocalCharacter = _o.Character;
+        _awaitingRematch = _o.Rematch == RematchStart.AskFirst;
         _lastRecv = _lastPing = _clock.Now;
-        Phase = transport.IsConnected ? SessionPhase.Lobby : SessionPhase.Disconnected;
+        // A rematch link can close before this session exists. Start in the lobby anyway, so Pump reads the goodbye and reports it.
+        Phase = transport.IsConnected || _o.Rematch != RematchStart.None ? SessionPhase.Lobby : SessionPhase.Disconnected;
         if (isHost) { Seed = _o.Seed; MatchId = Guid.NewGuid().ToString("N"); }
     }
 
@@ -64,6 +67,10 @@ public sealed class NetSession : IDisposable
     public bool LocalReady { get; private set; }
     public bool OpponentReady { get; private set; }
     public bool HandshakeComplete => _handshakeDone;
+    /// <summary>The opponent has gone back to the lobby and is waiting for us there.</summary>
+    public bool OpponentWantsRematch { get; private set; }
+    /// <summary>The link can still carry another match.</summary>
+    public bool CanRematch => _handshakeDone && Phase != SessionPhase.Desynced && IsLinkOpen;
     public int CurrentAct => _act;
     public int CurrentTurn => _turn;
     public OpponentProgress Opponent { get; private set; } = new(0, 0, false, false);
@@ -112,8 +119,17 @@ public sealed class NetSession : IDisposable
     public event Action? OpponentDecided;
 
     // ---- lobby ----
-    /// <summary>Client: send hello to the host. Host: no-op (it answers the client's hello). Safe to call once connected.</summary>
+    /// <summary>Client: send hello to the host. Host: no-op (it answers the client's hello). Safe to call once connected.
+    /// A rematch first says so, and greets only once the opponent has asked too.</summary>
     public void Start()
+    {
+        if (_started) return;
+        _started = true;
+        if (_o.Rematch != RematchStart.None) Send(new RematchMsg());
+        if (!_awaitingRematch) Greet();
+    }
+
+    private void Greet()
     {
         if (_helloSent) return;
         _helloSent = true;
@@ -241,7 +257,7 @@ public sealed class NetSession : IDisposable
     // ---- pump ----
     public void Pump()
     {
-        if (Phase is SessionPhase.Disconnected) return;
+        if (_released || Phase is SessionPhase.Disconnected) return;
         while (_t.TryReceive(out var frame))
         {
             _lastRecv = _clock.Now;
@@ -274,6 +290,7 @@ public sealed class NetSession : IDisposable
     private void Handle(Msg m)
     {
         if (Phase == SessionPhase.Desynced) return;
+        if (_awaitingRematch && m is not (RematchMsg or ByeMsg or PingMsg)) return; // left over from the last match
         switch (m)
         {
             case PingMsg: break;
@@ -311,6 +328,8 @@ public sealed class NetSession : IDisposable
             case TurnHashMsg th: _oppHash[(th.Act, th.Turn)] = th.StateHash; CheckTurnHash(th.Act, th.Turn); break;
             case DuelResultMsg dr: _oppResult = dr.Result; CheckResult(); break;
             case DecidedMsg: OpponentDecided?.Invoke(); break;
+            case RematchMsg when _awaitingRematch: _awaitingRematch = false; Greet(); break;
+            case RematchMsg: OpponentWantsRematch = true; break;
         }
     }
 
@@ -434,7 +453,7 @@ public sealed class NetSession : IDisposable
         if (Phase != p) throw new InvalidOperationException($"Expected phase {p} but was {Phase}.");
     }
 
-    private void Send(Msg m) => _t.Send(Codec.Encode(m));
+    private void Send(Msg m) { if (!_released) _t.Send(Codec.Encode(m)); }
 
     private static string Commit(int act, int turn, string nonce, string playsJson) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{act}|{turn}|{nonce}|{playsJson}")));
@@ -442,11 +461,20 @@ public sealed class NetSession : IDisposable
     private static TimeSpan Max(TimeSpan a, TimeSpan b) => a > b ? a : b;
 
     /// <summary>False once either end has closed the transport, possibly before <see cref="Pump"/> has noticed.</summary>
-    public bool IsLinkOpen => _t.IsConnected;
+    public bool IsLinkOpen => !_released && _t.IsConnected;
+
+    /// <summary>Hand the open link to the next match. This session neither reads, writes nor closes it again.</summary>
+    public RematchLink? ReleaseForRematch()
+    {
+        if (!CanRematch) return null;
+        _released = true;
+        return new RematchLink(_t, OpponentWantsRematch ? RematchStart.OpponentAsked : RematchStart.AskFirst);
+    }
 
     /// <summary>Say goodbye with a reason and close. The opponent sees <c>Disconnected("opponent left: reason")</c>.</summary>
     public void Leave(string reason)
     {
+        if (_released) return;
         if (_t.IsConnected) Send(new ByeMsg(reason));
         _t.Close();
     }
