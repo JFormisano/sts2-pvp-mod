@@ -60,7 +60,10 @@ namespace Sts2Pvp.DuelCore
         public DuelOutcome Outcome => State.Outcome;
         public string StateHash => State.ComputeHash();
 
-        /// <summary>Start of turn: turn counter +1, block clears (unless Barricade), Poison ticks (unblockable) and counts down by 1, then death check.</summary>
+        /// <summary>
+        /// Start of turn: turn counter +1, then, each step for both players before the next: block clears (unless Barricade) and
+        /// turn-start block arrives, Poison ticks (unblockable) and counts down by 1, self powers, turn-start hits. Then death check.
+        /// </summary>
         public TurnResult BeginTurn()
         {
             if (State.Outcome != DuelOutcome.Ongoing) throw new InvalidOperationException("Duel is over.");
@@ -90,6 +93,10 @@ namespace Sts2Pvp.DuelCore
                 f.Set(Powers.ToricToughness, f.Get(Powers.ToricToughnessLater));
                 f.Set(Powers.ToricToughnessLater, 0);
                 f.TongueUsed = false;
+                if (f.Get(Powers.CrimsonMantle) > 0) f.Block += f.Get(Powers.CrimsonMantle);
+                // Shroud answers each of this turn start's Doom (Countdown's and Neurosurge's).
+                if (f.Get(Powers.Countdown) > 0) f.Block += f.Get(Powers.Shroud);
+                if (f.Get(Powers.Neurosurge) > 0) f.Block += f.Get(Powers.Shroud);
             }
             for (int p = 0; p < 2; p++)
             {
@@ -116,19 +123,21 @@ namespace Sts2Pvp.DuelCore
                 if (f.Get(Powers.WraithForm) > 0) ApplyPowerTo(f, p, Powers.Dexterity, -f.Get(Powers.WraithForm), ev, Phase.None);
                 if (f.Get(Powers.NoxiousFumes) > 0) ApplyPowerTo(State[1 - p], 1 - p, Powers.Poison, f.Get(Powers.NoxiousFumes), ev, Phase.None);
                 var foe = State[1 - p];
-                if (f.Get(Powers.Countdown) > 0) {
-                    ApplyPowerTo(foe, 1 - p, Powers.Doom, f.Get(Powers.Countdown), ev, Phase.None);
-                    f.Block += f.Get(Powers.Shroud);
-                }
+                if (f.Get(Powers.Countdown) > 0) ApplyPowerTo(foe, 1 - p, Powers.Doom, f.Get(Powers.Countdown), ev, Phase.None);
                 if (f.Get(Powers.PrepTime) > 0) ApplyPowerTo(f, p, Powers.Vigor, f.Get(Powers.PrepTime), ev, Phase.None);
-                if (f.Get(Powers.Neurosurge) > 0) {
-                    ApplyPowerTo(f, p, Powers.Doom, f.Get(Powers.Neurosurge), ev, Phase.None);
-                    f.Block += f.Get(Powers.Shroud);
-                }
-                if (f.Get(Powers.CrimsonMantle) > 0) { f.Block += f.Get(Powers.CrimsonMantle); LoseHpNow(State, p, 1, true, ev); }
+                if (f.Get(Powers.Neurosurge) > 0) ApplyPowerTo(f, p, Powers.Doom, f.Get(Powers.Neurosurge), ev, Phase.None);
+                if (f.Get(Powers.CrimsonMantle) > 0) LoseHpNow(State, p, 1, true, ev);
                 if (f.Get(Powers.Inferno) > 0) LoseHpNow(State, p, 1, true, ev); // the loss sets off the hit
-                if (f.Get(Powers.RollingBoulder) > 0) { HitFighter(foe, 1 - p, f.Get(Powers.RollingBoulder), false, true, ev); f.AddPower(Powers.RollingBoulder, 5); }
                 if (f.Get(Powers.ShadowStep) > 0) { f.AddPower(Powers.DoubleDamage, f.Get(Powers.ShadowStep)); f.Set(Powers.ShadowStep, 0); }
+            }
+            // Hits: what the HP lost above set off, then Rolling Boulder.
+            AnswerLosses(State, ev);
+            for (int p = 0; p < 2; p++)
+            {
+                var f = State[p];
+                if (!State.Takes(p) || f.Get(Powers.RollingBoulder) <= 0) continue;
+                HitFighter(State[1 - p], 1 - p, f.Get(Powers.RollingBoulder), false, true, ev);
+                f.AddPower(Powers.RollingBoulder, 5);
             }
             SettleOsty(State, ev);
             DeathCheck(ev);
@@ -337,6 +346,19 @@ namespace Sts2Pvp.DuelCore
                 for (int g = 0; g < gains && s[p].Get(Powers.Juggernaut) > 0; g++) HitFighter(s[1 - p], 1 - p, s[p].Get(Powers.Juggernaut), false, true, ev);
             }
             Mark(ev, from, Phase.Chain);
+            // Shroud: the block for this turn's Doom is there before either chain, so neither player goes first.
+            for (int p = 0; p < 2; p++)
+            {
+                int applications = plays[p].Where(x => !x.TurnStart).SelectMany(x => x.Effects).OfType<ApplyPower>().Count(x => x.Power == Powers.Doom)
+                    + Enumerable.Range(0, plays[p].Count).Count(i => Measured(p, i, DamageRider.Doom) > 0);
+                int shroud = applications * s[p].Get(Powers.Shroud);
+                s[p].Block += shroud;
+                if (shroud > 0) ev.Add(new DuelEvent(EventKind.GainBlock, p, shroud, null, Phase.Block) { Stage = Phase.Block });
+            }
+            // Inferno answering the HP lost so far is a hit, so it waits until all block is in.
+            from = ev.Count;
+            AnswerLosses(s, ev);
+            Mark(ev, from, Phase.Chain);
             for (int p = 0; p < 2; p++)
             if (s[p].Get(Powers.RedSkull) > 0 && s[p].Hp * 2 <= s[p].MaxHp) offense[p].Str += 3;
             // Undying Sigil: whether each side is doomed is read before either chain, counting the Doom coming this turn.
@@ -348,15 +370,6 @@ namespace Sts2Pvp.DuelCore
                     .Where(x => x.Target == PowerTarget.Opponent && x.Power == Powers.Doom).Sum(x => x.Amount)
                     + Enumerable.Range(0, plays[p].Count).Sum(i => Measured(p, i, DamageRider.Doom));
                 offense[1 - p].Halved = foe.Hp <= doom;
-            }
-            // Shroud: the block for this turn's Doom is there before either chain, so neither player goes first.
-            for (int p = 0; p < 2; p++)
-            {
-                int applications = plays[p].Where(x => !x.TurnStart).SelectMany(x => x.Effects).OfType<ApplyPower>().Count(x => x.Power == Powers.Doom)
-                    + Enumerable.Range(0, plays[p].Count).Count(i => Measured(p, i, DamageRider.Doom) > 0);
-                int shroud = applications * s[p].Get(Powers.Shroud);
-                s[p].Block += shroud;
-                if (shroud > 0) ev.Add(new DuelEvent(EventKind.GainBlock, p, shroud, null, Phase.Block) { Stage = Phase.Block });
             }
             if (atAttacks != null) { atAttacks[0] = s[0].Block; atAttacks[1] = s[1].Block; return; }
             // What an attack sets off against the attacker (Thorns, Reflect, Sic Em) waits until both chains are done, for the same reason.
@@ -456,6 +469,7 @@ namespace Sts2Pvp.DuelCore
 
             from = ev.Count;
             foreach (var backlash in later) backlash();
+            AnswerLosses(s, ev); // both sides' Thorns and Reflect land before either Inferno answers
             SettleOsty(s, ev);
             Mark(ev, from, Phase.Chain);
 
@@ -484,6 +498,13 @@ namespace Sts2Pvp.DuelCore
                 if (!s.Takes(p)) continue;
                 var f = s[p];
                 if (f.Get(Powers.Demise) > 0) LoseHpNow(s, p, f.Get(Powers.Demise), true, ev);
+            }
+            // Both sides' Demise comes before any hit, so a revive or heal between them can't depend on the seat.
+            AnswerLosses(s, ev);
+            for (int p = 0; p < 2; p++)
+            {
+                if (!s.Takes(p)) continue;
+                var f = s[p];
                 if (f.Get(Powers.TheBomb) == 1) HitFighter(s[1 - p], 1 - p, 40, false, true, ev);
                 if (f.Get(Powers.TheBomb) > 0) f.AddPower(Powers.TheBomb, -1);
             }
@@ -543,7 +564,7 @@ namespace Sts2Pvp.DuelCore
             if (f.Get(Powers.SelfFormingClay) > 0) f.AddPower(Powers.BlockNextTurn, 3);
             if (!ownTurn) return;
             if (f.Get(Powers.Rupture) > 0) f.AddPower(Powers.Strength, f.Get(Powers.Rupture));
-            if (f.Get(Powers.Inferno) > 0) HitFighter(s[1 - p], 1 - p, f.Get(Powers.Inferno), false, true, ev);
+            if (f.Get(Powers.Inferno) > 0) f.InfernoDue.Add(f.Get(Powers.Inferno));
             Tongue(f, p, lost, ev);
         }
 
@@ -554,6 +575,19 @@ namespace Sts2Pvp.DuelCore
             int healed = Math.Min(lost, f.MaxHp - f.Hp);
             f.Hp += healed;
             ev.Add(new DuelEvent(EventKind.Heal, p, healed));
+        }
+
+        /// <summary>
+        /// Inferno's hits for the HP lost since the last call. They wait for the step both players' HP losses are in, so neither
+        /// seat's hit lands in the middle of the other's cards. A hit here sets off nothing, so the order between players is moot.
+        /// </summary>
+        private static void AnswerLosses(DuelState s, List<DuelEvent> ev)
+        {
+            for (int p = 0; p < 2; p++)
+            {
+                foreach (int hit in s[p].InfernoDue) HitFighter(s[1 - p], 1 - p, hit, false, true, ev);
+                s[p].InfernoDue.Clear();
+            }
         }
 
         /// <summary>Necro Mastery: the HP Osty lost comes out of the opponent too.</summary>
