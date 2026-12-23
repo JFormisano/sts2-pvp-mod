@@ -116,6 +116,11 @@ public static class AutoplayScripts
         new AutoplayScenario("draw", "6 HP each; Bash+Strike kills the bot on the turn its Strike kills you", 6, Array.Empty<string>(), DuelOutcome.Draw),
         new AutoplayScenario("sudden", "Defend only until sudden death (turn 15+) ends it", 40, Array.Empty<string>(), null),
         new AutoplayScenario("timer", "Play one Strike, then let the 120 s planning timer end turn 1; then attack", 20, Array.Empty<string>(), null),
+        new AutoplayScenario("idletimeout", "Do nothing on turns 1 and 2 so the planning timer ends both with no card choice open; then attack", 20, Array.Empty<string>(), null) { Character = "SILENT" },
+        new AutoplayScenario("choicetimeout", "Play Survivor on turn 1 and leave its discard unanswered until the timer answers it; then attack", 20, Array.Empty<string>(), null)
+            { Character = "SILENT", StartCards = new[] { "SURVIVOR" } },
+        new AutoplayScenario("startchoice", "Play Tools of the Trade, then leave its turn-start discard on turn 2 unanswered until the timer answers it", 40, Array.Empty<string>(), null)
+            { Character = "SILENT", StartCards = new[] { "TOOLS_OF_THE_TRADE" } },
         new AutoplayScenario("potion", "Use a Fire Potion then Strikes on turn 1 (free, queued in order)", 40, new[] { "FIRE_POTION" }, null),
         new AutoplayScenario("relic", "Anchor + Bag of Marbles on turn 1 (needs the relic-trigger build): Anchor's 10 block absorbs the bot's Strike", 20, Array.Empty<string>(), DuelOutcome.Player0Wins) { StartRelics = new[] { "ANCHOR", "BAG_OF_MARBLES" } },
         new AutoplayScenario("defect", "Defect with orbs: Zap, Dualcast, then attacks; orb evokes and end-of-turn passives must be recorded as plays", 20, Array.Empty<string>(), null) { Character = "DEFECT" },
@@ -142,6 +147,9 @@ public static class AutoplayScripts
             "potion" when turn == 1 => new[] { "STRIKE" },
             "timer" when turn == 1 => new[] { "STRIKE" },
             "draw" => new[] { "BASH", "STRIKE" },
+            "idletimeout" when turn <= 2 => Array.Empty<string>(),
+            "choicetimeout" when turn == 1 => new[] { "SURVIVOR" },
+            "startchoice" when turn == 1 => new[] { "TOOLS_OF_THE_TRADE" },
             "defect" or "netorbs" => new[] { "ZAP", "DUALCAST", "STRIKE", "DEFEND" },
             "orichalcum" => new[] { "CHILL" },
             "orbs" when turn == 1 => new[] { "DARKNESS", "GLASSWORK", "FUSION", "CHILL", "ZAP" },
@@ -161,7 +169,8 @@ public static class AutoplayScripts
                 if (strikesCap != int.MaxValue) strikesCap--;
             }
         }
-        steps.Add(new AutoStep(sc.Name == "timer" && turn == 1 ? StepKind.WaitForTimer : StepKind.EndTurn));
+        bool wait = (sc.Name is "timer" or "choicetimeout" && turn == 1) || (sc.Name == "idletimeout" && turn <= 2);
+        steps.Add(new AutoStep(wait ? StepKind.WaitForTimer : StepKind.EndTurn));
         return steps;
     }
 
@@ -189,7 +198,7 @@ public static class AutoplayScripts
                 return new(false, "never saw the opponent's start-of-turn orbs");
             case "necro" when summons == 0:
                 return new(false, "no Osty summon was recorded");
-            case "timer" when !timerFired:
+            case "timer" or "idletimeout" or "choicetimeout" when !timerFired:
                 return new(false, "the planning timer never fired");
             case "potion":
                 if (!potionUsed) return new(false, "the potion was not used");

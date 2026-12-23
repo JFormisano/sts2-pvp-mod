@@ -33,6 +33,16 @@ public class TimerTests
     }
 
     [Fact]
+    public void Charged_time_brings_the_timer_and_the_unresponsive_deadline_forward()
+    {
+        var m = new Match().StartRunning().StartDuel();
+        m.Host.S.Charge(TimeSpan.FromSeconds(115));
+        Assert.Equal(TimeSpan.FromSeconds(5), m.Host.S.TurnTimeRemaining);
+        Run(m, TimeSpan.FromSeconds(10));
+        Assert.Equal(new[] { 1 }, m.Host.TimerExpired);
+    }
+
+    [Fact]
     public void Timer_does_not_fire_before_120_seconds()
     {
         var m = new Match().StartRunning().StartDuel();

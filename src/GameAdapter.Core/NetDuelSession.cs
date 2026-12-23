@@ -140,6 +140,7 @@ public sealed class NetDuelSession : IAdapterSession
     }
 
     public void Tick(TimeSpan elapsed) => _net.Pump();
+    public void Charge(TimeSpan spent) => _net.Charge(spent);
 
     private void OnDuelBegan(int act) { if (act == _act && !_begun) { _begun = true; BeginTurn(); } }
 
