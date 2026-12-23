@@ -11,6 +11,7 @@ public sealed record PlayItem(string Id, int HandIndex = -1, int TargetIndex = -
 [JsonDerivedType(typeof(WelcomeMsg), "welcome")]
 [JsonDerivedType(typeof(RejectMsg), "reject")]
 [JsonDerivedType(typeof(PickMsg), "pick")]
+[JsonDerivedType(typeof(RulesMsg), "rules")]
 [JsonDerivedType(typeof(ReadyMsg), "ready")]
 [JsonDerivedType(typeof(StartMsg), "start")]
 [JsonDerivedType(typeof(ProgressMsg), "progress")]
@@ -30,12 +31,14 @@ public sealed record PlayItem(string Id, int HandIndex = -1, int TargetIndex = -
 public abstract record Msg;
 
 public sealed record HelloMsg(int ProtocolVersion, string GameVersion, string ModVersion, string PlayerName, string Character = "") : Msg;
-public sealed record WelcomeMsg(string HostName, string Seed, string MatchId, string Character = "", MatchMode Mode = MatchMode.Full) : Msg;
+public sealed record WelcomeMsg(string HostName, string Seed, string MatchId, string Character = "", MatchMode Mode = MatchMode.Full, string? Rules = null, int RulesRevision = 0) : Msg;
 public sealed record RejectMsg(string Reason) : Msg;
 /// <summary>The sender's character in the lobby changed.</summary>
 public sealed record PickMsg(string Character) : Msg;
-/// <summary>The sender is ready, or has taken Ready back.</summary>
-public sealed record ReadyMsg(bool Ready = true) : Msg;
+/// <summary>The sender is ready, or has taken Ready back. <paramref name="RulesRevision"/> is the last change to the rules they had seen.</summary>
+public sealed record ReadyMsg(bool Ready = true, int RulesRevision = 0) : Msg;
+/// <summary>Host to guest: the host changed the match's settings, which takes the guest's Ready back.</summary>
+public sealed record RulesMsg(string Rules, int Revision) : Msg;
 /// <summary>Host to guest: the match starts now, with these two characters. Only the host decides this.</summary>
 public sealed record StartMsg(string HostCharacter, string GuestCharacter) : Msg;
 public sealed record ProgressMsg(int Act, int Floor) : Msg;

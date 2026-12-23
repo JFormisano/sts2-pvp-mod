@@ -27,7 +27,7 @@ public sealed class NetMatchSession : IMatchSession
     private bool _opponentCalled;
 
     /// <param name="net">A new session that has not been started. The host's <see cref="SessionOptions.Seed"/> is the match seed.</param>
-    /// <param name="pools">What each character (by id) can build from. With it, a custom duel starts only if both loadouts fit <see cref="CustomRules"/>.</param>
+    /// <param name="pools">What each character (by id) can build from. With it, a custom duel starts only if both loadouts fit <see cref="Rules"/>.</param>
     public NetMatchSession(NetSession net, DuelRules? rules = null, Func<string, LoadoutPool?>? pools = null)
     {
         _pools = pools;
@@ -47,10 +47,18 @@ public sealed class NetMatchSession : IMatchSession
     public MatchPhase Phase { get; private set; } = MatchPhase.NotStarted;
     public string? Seed => _net.Seed;
     public MatchMode Mode => _net.Mode;
+    private (string? Text, CustomDuelRules Rules) _decoded = (null, new());
+    public CustomDuelRules Rules
+    {
+        get
+        {
+            if (_decoded.Text != _net.Rules) _decoded = (_net.Rules, CustomDuelRules.Decode(_net.Rules));
+            return _decoded.Rules;
+        }
+    }
+    public bool ReadyWithdrawn => _net.ReadyWithdrawn;
     /// <summary>The act whose duel decides the match. A custom duel has only the one.</summary>
     private int FinalAct => Mode == MatchMode.CustomDuel ? 1 : 3;
-    /// <summary>The host's limits for a custom duel.</summary>
-    public CustomDuelRules CustomRules { get; init; } = new();
     public bool CanReady => Phase == MatchPhase.Lobby && _net.HandshakeComplete;
     public OpponentProgress Opponent => _net.Opponent;
     public string? OpponentName => _net.OpponentName;
@@ -88,6 +96,11 @@ public sealed class NetMatchSession : IMatchSession
     public void PickCharacter(string character)
     {
         if (Phase is MatchPhase.NotStarted or MatchPhase.Lobby) _net.SetCharacter(character);
+    }
+
+    public void SetRules(CustomDuelRules rules)
+    {
+        if (Phase is MatchPhase.NotStarted or MatchPhase.Lobby) _net.SetRules(rules.Encode());
     }
 
     public void Ready()
@@ -269,6 +282,9 @@ public sealed class NetMatchSession : IMatchSession
             Abandon(MatchEndReason.BadLoadout, refusal);
             return;
         }
+        // The host's starting health replaces each character's own, the same way on both sides.
+        if (Mode == MatchMode.CustomDuel && Rules.StartingHealth is { } health)
+            (mine, theirs) = (mine with { MaxHp = health }, theirs with { MaxHp = health });
         var (host, client) = _net.IsHost ? (mine, theirs) : (theirs, mine);
         bool final = act == FinalAct;
         Duel = new NetDuelSession(_net, act, host.ToFighter(), client.ToFighter(), _rules, tiebreakOnDraw: final);
@@ -280,7 +296,7 @@ public sealed class NetMatchSession : IMatchSession
     private string? Refusal(string whose, string? character, CustomLoadout? build)
     {
         if (_pools!(character ?? "") is not { } pool) return $"{whose} character has no cards to check against: {character}";
-        var problems = LoadoutCheck.Problems(build, pool, CustomRules);
+        var problems = LoadoutCheck.Problems(build, pool, Rules);
         return problems.Count == 0 ? null : $"{whose} loadout doesn't fit the rules. {string.Join(" ", problems)}";
     }
 

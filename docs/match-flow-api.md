@@ -10,7 +10,7 @@ match.Start();          // then call match.Tick() every frame
 
 ## Custom Duel
 
-`SessionOptions.Mode` is the host's choice. It reaches the guest in the welcome message (protocol 6), and `IMatchSession.Mode` reports it. In `CustomDuel` there is no climb: once the run is loaded the game calls `BossDefeated(1, 1, loadout, runHp)`, and that duel is the final one, so a draw goes to the tiebreaker and there is no reward or return to the run. `MatchFlow` loads the run without entering Act 1, so the opening event and the map never show.
+`SessionOptions.Mode` is the host's choice. It reaches the guest in the welcome message (protocol 6 and later), and `IMatchSession.Mode` reports it. The host's limits (`CustomDuelRules`) reach the guest the same way; the host changes them in the lobby with `SetRules`, which takes the guest's Ready back. A `StartingHealth` other than Normal replaces both loadouts' max HP when the duel is set up. In `CustomDuel` there is no climb: once the run is loaded the game calls `BossDefeated(1, 1, loadout, runHp)`, and that duel is the final one, so a draw goes to the tiebreaker and there is no reward or return to the run. `MatchFlow` loads the run without entering Act 1, so the opening event and the map never show. In a custom duel each `DuelLoadout` carries what the player built (`Build`, null for the starter deck). When both are in, each game checks both against the limits (`LoadoutCheck`, with the character data the game passes to `NetMatchSession` as `pools`), and one that breaks them ends the match with `BadLoadout` before any duel starts. Pick-up effects of relics in a build do not run.
 
 ## What the game hooks call
 

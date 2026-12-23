@@ -17,8 +17,8 @@ public class LoadoutDuelTests
         var (h, g) = LoopbackTransport.CreatePair();
         var clock = new ManualClock();
         NetMatchSession Session(ITransport t, bool host) =>
-            new(new NetSession(t, host, new SessionOptions { Seed = "S", Mode = mode, Clock = clock }), pools: _ => LoadoutCheckTests.Pool)
-            { CustomRules = rules ?? new() };
+            new(new NetSession(t, host, new SessionOptions { Seed = "S", Mode = mode, Clock = clock, Rules = host ? rules?.Encode() : null }),
+                pools: _ => LoadoutCheckTests.Pool);
         var (a, b) = (Session(h, true), Session(g, false));
         void Deliver() { for (int i = 0; i < 12; i++) { a.Tick(); b.Tick(); } }
         a.Start(); b.Start(); Deliver();

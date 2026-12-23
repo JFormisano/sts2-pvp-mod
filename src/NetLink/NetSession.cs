@@ -21,6 +21,7 @@ public sealed class NetSession : IDisposable
     // lobby
     private bool _started, _helloSent, _handshakeDone;
     private bool _awaitingRematch, _released;
+    private int _rulesRevision;
     // progress
     private int _localFinishedAct = -1;
     // duel
@@ -51,7 +52,7 @@ public sealed class NetSession : IDisposable
         _lastRecv = _lastPing = _clock.Now;
         // The link can close before this session exists. Start in the lobby anyway, so Pump reads what is left of it and reports the end.
         Phase = SessionPhase.Lobby;
-        if (isHost) { Seed = _o.Seed; Mode = _o.Mode; MatchId = Guid.NewGuid().ToString("N"); }
+        if (isHost) { Seed = _o.Seed; Mode = _o.Mode; Rules = _o.Rules; MatchId = Guid.NewGuid().ToString("N"); }
     }
 
     // ---- state ----
@@ -61,6 +62,10 @@ public sealed class NetSession : IDisposable
     public string? MatchId { get; private set; }
     /// <summary>The host's choice; on the client, valid once the handshake is done.</summary>
     public MatchMode Mode { get; private set; }
+    /// <summary>The host's settings; on the client, valid once the handshake is done.</summary>
+    public string? Rules { get; private set; }
+    /// <summary>Client: the host changed the rules while we were ready, and we have not readied again.</summary>
+    public bool ReadyWithdrawn { get; private set; }
     public string? OpponentName { get; private set; }
     public string? OpponentCharacter { get; private set; }
     /// <summary>This player's character. Final once <see cref="MatchStarted"/> is raised.</summary>
@@ -161,8 +166,22 @@ public sealed class NetSession : IDisposable
         if (!_handshakeDone) throw new InvalidOperationException("Handshake not complete.");
         if (Phase != SessionPhase.Lobby || LocalReady == ready) return;
         LocalReady = ready;
-        Send(new ReadyMsg(ready));
+        ReadyWithdrawn = false;
+        Send(new ReadyMsg(ready, _rulesRevision));
         TryStartMatch();
+    }
+
+    /// <summary>
+    /// Host only, in the lobby: change the match's settings. The guest's Ready no longer counts, including one still on
+    /// its way, so the match never starts on settings they had not seen.
+    /// </summary>
+    public void SetRules(string rules)
+    {
+        if (!IsHost || Phase != SessionPhase.Lobby || rules == Rules) return;
+        Rules = rules;
+        _rulesRevision++;
+        OpponentReady = false;
+        if (_handshakeDone) Send(new RulesMsg(rules, _rulesRevision));
     }
 
     // ---- run progress ----
@@ -305,10 +324,17 @@ public sealed class NetSession : IDisposable
             case PingMsg: break;
             case ByeMsg b: Fail("opponent left: " + b.Reason); break;
             case HelloMsg h when IsHost: OnHello(h); break;
-            case WelcomeMsg w when !IsHost: Seed = w.Seed; MatchId = w.MatchId; OpponentName = w.HostName; OpponentCharacter = w.Character; Mode = w.Mode; CompleteHandshake(); break;
+            case WelcomeMsg w when !IsHost: Seed = w.Seed; MatchId = w.MatchId; OpponentName = w.HostName; OpponentCharacter = w.Character; Mode = w.Mode; Rules = w.Rules; _rulesRevision = w.RulesRevision; CompleteHandshake(); break;
             case RejectMsg r when !IsHost: Rejected?.Invoke(r.Reason); Fail("rejected: " + r.Reason); break;
             case PickMsg p when _handshakeDone && Phase == SessionPhase.Lobby: OpponentCharacter = p.Character; break;
-            case ReadyMsg r when Phase == SessionPhase.Lobby: OpponentReady = r.Ready; TryStartMatch(); break;
+            case ReadyMsg r when Phase == SessionPhase.Lobby:
+                if (IsHost && r.Ready && r.RulesRevision != _rulesRevision) break; // readied before seeing the latest rules
+                OpponentReady = r.Ready; TryStartMatch(); break;
+            case RulesMsg r when !IsHost && _handshakeDone && Phase == SessionPhase.Lobby:
+                Rules = r.Rules;
+                _rulesRevision = r.Revision;
+                if (LocalReady) { LocalReady = false; ReadyWithdrawn = true; }
+                break;
             case StartMsg s when !IsHost && _handshakeDone && Phase == SessionPhase.Lobby:
                 // The host's word on both picks: ours may have changed since the host saw us ready.
                 if (s.GuestCharacter != LocalCharacter) DroppedCharacter = LocalCharacter;
@@ -355,7 +381,7 @@ public sealed class NetSession : IDisposable
         if (why != null) { Send(new RejectMsg(why)); Fail(why); return; }
         OpponentName = h.PlayerName;
         OpponentCharacter = h.Character;
-        Send(new WelcomeMsg(_o.PlayerName, Seed ?? "", MatchId ?? "", LocalCharacter, Mode));
+        Send(new WelcomeMsg(_o.PlayerName, Seed ?? "", MatchId ?? "", LocalCharacter, Mode, Rules, _rulesRevision));
         CompleteHandshake();
     }
 
