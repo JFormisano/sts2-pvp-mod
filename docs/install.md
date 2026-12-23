@@ -4,6 +4,8 @@ You and your friend each play your own run on the same seed, and duel after ever
 
 ## Before you start
 
+- You need two files: the zip and `INSTALL.txt` (these steps), which sits beside the zip and not inside it.
+  Whoever sends the mod must send **both** files.
 - You need Slay the Spire 2 on Steam, version **v0.111.1** (the normal version, not a beta).
   In Steam, right-click the game, choose **Properties**, then **Betas**, and pick **None**.
   If Steam has since updated the game past v0.111.1, ask whoever sent you the zip before going on.
@@ -14,7 +16,8 @@ You and your friend each play your own run on the same seed, and duel after ever
 1. In Steam, right-click Slay the Spire 2, then **Manage**, then **Browse local files**. A folder opens.
 2. Open the folder named `mods`. If there is none, make a new folder and name it `mods`.
 3. If there is already a `Sts2Pvp` folder in it, delete that folder first.
-4. Right-click the zip, choose **Extract All**, and extract into the `mods` folder.
+4. Copy the zip into the `mods` folder. Right-click it and choose **Extract All**.
+   In the Extract All box, delete the last folder name so the path ends in `\mods`, then press **Extract**.
    When you are done, this file exists: `mods\Sts2Pvp\Sts2Pvp.dll`.
    If it is one folder deeper (`mods\Sts2Pvp-…\Sts2Pvp\`), move the `Sts2Pvp` folder up into `mods`.
 5. Start the game. It asks **"Load Mods?"** the first time. Say yes, then close the game and start it again.

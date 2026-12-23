@@ -672,7 +672,7 @@ namespace Sts2Pvp.DuelCore
             return (total, overkill);
         }
 
-        /// <summary>Block absorbs first (unless unblockable). The unblocked rest goes to Osty if the damage is a powered card attack (not Unblockable or Unpowered) and the fighter has DieForYou and a live Osty (excess goes to the owner's HP), else to HP.</summary>
+        /// <summary>Block absorbs first (unless unblockable). The unblocked rest goes to Osty if the damage is a powered card attack (not Unpowered; whether it can be blocked doesn't matter) and the fighter has DieForYou and a live Osty (excess goes to the owner's HP), else to HP.</summary>
         /// <returns>Overkill: what was left of the hit after Osty or the owner died.</returns>
         private static int HitFighter(Fighter def, int idx, int dmg, bool unblockable, bool unpowered, List<DuelEvent> ev)
         {
@@ -686,7 +686,7 @@ namespace Sts2Pvp.DuelCore
                 ev.Add(new DuelEvent(EventKind.DamageBlocked, idx, absorbed, null, Phase.Chain));
             }
             if (dmg <= 0) return 0;
-            if (!unblockable && !unpowered && def.Get(Powers.DieForYou) > 0 && def.OstyAlive)
+            if (!unpowered && def.Get(Powers.DieForYou) > 0 && def.OstyAlive)
             {
                 int excess = dmg - def.OstyHp!.Value;
                 HitOsty(def, idx, dmg, ev);
