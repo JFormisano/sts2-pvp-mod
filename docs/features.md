@@ -136,7 +136,7 @@ Reach: from turn 2, if they played anything.
 Route: `duel`, the guest plays a card, then both `click "End Turn"`
 
 ### Fighters and power icons
-What: your opponent's real character opposite you on the same line, with their Osty in front. A row of icons under each fighter shows duel powers.
+What: your opponent's real character opposite you on the same line, with their Osty in front. Each fighter has one row of power icons under their health bar, the game's own first and then the duel's.
 Reach: any duel. Osty needs a Necrobinder.
 Route: `custom-duel-lobby`, then `guest click NECROBINDER` and `go ready`
 

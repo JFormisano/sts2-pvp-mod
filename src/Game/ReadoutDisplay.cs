@@ -1,5 +1,8 @@
 using Godot;
+using MegaCrit.Sts2.addons.mega_text;
+using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
@@ -10,7 +13,7 @@ using Sts2Pvp.GameAdapter;
 namespace Sts2Pvp.Game;
 
 /// <summary>
-/// The duel's read-outs: an icon row under each fighter for the duel powers the game itself does not show, the faded icons and the
+/// The duel's read-outs: icons for the duel powers the game itself does not show, at the end of each fighter's own power row, the faded icons and the
 /// damage total of your plays this turn (<see cref="TurnForecast"/>), and a list of what the opponent played last turn. The icons are pictures only. Giving the creature the real power would let the
 /// game act on it a second time (ParryPower adds Sovereign Blade's block again, DemonFormPower gives Strength again).
 /// </summary>
@@ -24,6 +27,9 @@ internal static class ReadoutDisplay
     private static TurnForecast? _forecast;
     private static object? _forecastFor;
     private static object? _drawnFor;
+
+    /// <summary>The game's own icon for this power shows an old number, so ours takes its place.</summary>
+    internal static bool Replaced(PowerModel power) => Mine.Replaces(power) || Theirs.Replaces(power);
 
     /// <summary>What is spelled out beside the fighters right now, or null.</summary>
     internal static TurnForecast? Forecast => _forecast;
@@ -99,13 +105,23 @@ internal static class ReadoutDisplay
 
     private static string PlayName(Play p) => PlayedTablet.PlayName(p) + (p.Has(PlayTraits.Potion) ? " (potion)" : "");
 
-    /// <summary>The icon row of one fighter. Rebuilt only when what it shows changes.</summary>
+    /// <summary>
+    /// The duel's icons for one fighter. They sit in the game's own power row, after its icons, so a fighter has one row.
+    /// Rebuilt only when what it shows changes; placed every frame, as the game moves its row.
+    /// </summary>
     private sealed class PowerRow
     {
-        private HFlowContainer? _row;
-        private string _shown = "", _icons = "";
+        private Control? _row;
+        private string _shown = "";
+        private string _icons = "";
+        /// <summary>The chips as built, each with its power; a faded one (still to come) takes no game icon's place.</summary>
+        private readonly List<(Control Node, string Key, bool Pending)> _chips = new();
+        private HashSet<PowerModel> _replaced = new();
+        private float _iconWidth;
 
-        public void Reset() { _row = null; _shown = ""; _icons = ""; }
+        public void Reset() { _row = null; _shown = ""; _icons = ""; _chips.Clear(); _replaced.Clear(); }
+
+        public bool Replaces(PowerModel power) => _replaced.Contains(power);
 
         /// <summary>
         /// Logs what is drawn by a fighter whenever it changes, and where each icon comes from: the game's own power icons (which can
@@ -133,26 +149,61 @@ internal static class ReadoutDisplay
             var real = HeldDisplay.AsDrawn(() => creature.Powers.GroupBy(p => Key(p.Id.Entry)).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount)));
             var powers = DuelReadout.NeedingIcon(f, name => real.TryGetValue(Key(name), out var amount) ? amount : null, foe);
             var coming = pending ?? Array.Empty<(string Power, int Amount)>();
+            var keys = powers.Select(p => Key(p.Power)).ToHashSet();
+            var replaced = creature.Powers.Where(p => keys.Contains(Key(p.Id.Entry))).ToHashSet();
+            if (!replaced.SetEquals(_replaced))
+            {
+                _replaced = replaced;
+                HeldDisplay.Redraw(); // hides the game's icons we now stand in for, and brings back the others
+            }
             var text = string.Join(",", powers.Select(p => $"{p.Power} {p.Amount}").Concat(coming.Select(p => $"{p.Power} {p.Amount:+0;-0}")));
             bool alive = _row != null && GodotObject.IsInstanceValid(_row);
-            if (text == _shown && (text.Length == 0 || alive)) return;
+            if (text == _shown && (text.Length == 0 || alive)) { Place(); return; }
             var node = NCombatRoom.Instance?.GetCreatureNode(creature);
-            if (node == null) return; // not there yet: try again next frame
+            if (node == null || Find(node) is not { } game) return; // not there yet: try again next frame
             if (!alive)
             {
-                _row = new HFlowContainer { Position = new Vector2(-150, 150), Size = new Vector2(300, 0), MouseFilter = Control.MouseFilterEnum.Ignore };
-                node.AddChild(_row);
+                _row = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+                game.AddChild(_row);
             }
             foreach (var child in _row!.GetChildren()) { _row.RemoveChild(child); child.QueueFree(); }
-            foreach (var (power, amount) in powers) _row.AddChild(Chip(power, amount.ToString()));
-            foreach (var (power, amount) in coming)
-            {
-                var chip = Chip(power, amount.ToString("+0;-0"));
-                chip.Modulate = new Color(1, 1, 1, 0.55f); // faded until the turn resolves
-                _row.AddChild(chip);
-            }
+            _chips.Clear();
+            foreach (var (power, amount) in powers) Add(power, amount.ToString(), pending: false);
+            foreach (var (power, amount) in coming) Add(power, amount.ToString("+0;-0"), pending: true);
             _shown = text;
+            Place();
             DuelBridge.Log($"duel powers on {(creature == DuelBridge.Local ? "me" : "opponent")}: {(text.Length == 0 ? "none" : text)}");
+        }
+
+        private static NPowerContainer? Find(Node parent) =>
+            parent as NPowerContainer ?? parent.GetChildren().Select(Find).FirstOrDefault(found => found != null);
+
+        private void Add(string power, string amount, bool pending)
+        {
+            var chip = Chip(power, amount, out _iconWidth);
+            if (pending) chip.Modulate = new Color(1, 1, 1, 0.55f); // faded until the turn resolves
+            _row!.AddChild(chip);
+            _chips.Add((chip, Key(power), pending));
+        }
+
+        /// <summary>A replaced game icon's chip takes its place; the rest carry on after the game's last icon.</summary>
+        private void Place()
+        {
+            if (_chips.Count == 0 || _row == null || !GodotObject.IsInstanceValid(_row) || _row.GetParent() is not NPowerContainer game) return;
+            var icons = game.GetChildren().OfType<NPower>().Where(i => !i.IsQueuedForDeletion()).ToList();
+            // An icon still waiting for the turn to resolve is hidden at the end of the row: ours may use its place.
+            int next = icons.FindLastIndex(i => i.Visible || Replaces(i.Model)) + 1;
+            float width = icons.Count > 0 ? icons[0].Size.X : _iconWidth;
+            foreach (var (chip, key, pending) in _chips)
+            {
+                if (!pending && icons.FirstOrDefault(i => Replaces(i.Model) && Key(i.Model.Id.Entry) == key) is { } old)
+                    chip.Position = old.Position;
+                else
+                {
+                    var (column, row) = DuelReadout.RowSlot(next++, width, game.Size.X, icons.Count);
+                    chip.Position = new Vector2(column * width, row * width);
+                }
+            }
         }
 
         /// <summary>The fight is over, so nothing acts on these powers any more: a relic's (Gorget) may still read its old number.</summary>
@@ -165,20 +216,27 @@ internal static class ReadoutDisplay
             }
         }
 
-        private static Control Chip(string power, string amount)
+        /// <summary>One icon, made from the game's own power icon so that both look alike.</summary>
+        private static Control Chip(string power, string amount, out float width)
         {
             var (icon, title) = Look(power);
+            var game = PreloadManager.Cache.GetScene(SceneHelper.GetScenePath("combat/power")).Instantiate<Control>();
+            var picture = game.GetNode<TextureRect>("%Icon");
+            var number = game.GetNode<MegaLabel>("%AmountLabel");
+            width = Math.Max(game.Size.X, game.CustomMinimumSize.X);
             // Nothing here may take the mouse: the row sits by the fighter and would block targeting. So no hover text either.
-            var chip = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-            if (icon != null)
-                chip.AddChild(new TextureRect
-                {
-                    Texture = icon, CustomMinimumSize = new Vector2(36, 36), MouseFilter = Control.MouseFilterEnum.Ignore,
-                    ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                });
-            var label = new Label { Text = icon == null ? $"{title} {amount}" : amount, MouseFilter = Control.MouseFilterEnum.Ignore };
-            label.AddThemeFontSizeOverride("font_size", 20);
-            chip.AddChild(label);
+            var chip = new Control { Size = new Vector2(width, width), MouseFilter = Control.MouseFilterEnum.Ignore };
+            foreach (var part in new Control[] { picture, number })
+            {
+                part.Owner = null;
+                part.GetParent().RemoveChild(part);
+                part.MouseFilter = Control.MouseFilterEnum.Ignore;
+                chip.AddChild(part);
+            }
+            game.Free();
+            picture.Texture = icon;
+            // A power with no picture in the game is named instead.
+            number.Text = icon == null ? $"{title} {amount}" : amount;
             return chip;
         }
 

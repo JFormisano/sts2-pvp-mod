@@ -261,4 +261,12 @@ public class ReadoutTests
         Assert.Null(DuelReadout.FinalAmount(f, "DIEFORYOU"));
         Assert.Null(DuelReadout.FinalAmount(f, "SURROUNDED"));
     }
+
+    [Theory]
+    [InlineData(0, 3, 0, 0)]
+    [InlineData(5, 3, 5, 0)] // the row is wide enough for six icons
+    [InlineData(6, 3, 0, 1)]
+    [InlineData(6, 16, 6, 0)] // the game has widened its own row to eight
+    public void Icons_after_the_games_follow_its_rows(int index, int gameIcons, int column, int row) =>
+        Assert.Equal((column, row), DuelReadout.RowSlot(index, 40, 230, gameIcons));
 }
