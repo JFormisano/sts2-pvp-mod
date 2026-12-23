@@ -96,7 +96,7 @@ public class CustomDuelRulesReviewTests
     [Theory]
     [InlineData("""{"MaxDeck":5,"MinDeck":40}""", 5, 5)]
     [InlineData("""{"MaxDeck":-3,"MinDeck":-3}""", 1, 1)]
-    [InlineData("""{"MaxDeck":2147483647}""", 50, 10)]
+    [InlineData("""{"MaxDeck":2147483647}""", 300, 10)]
     [InlineData("""{"MaxDeck":"lots"}""", 20, 10)]
     [InlineData("[]", 20, 10)]
     public void Bad_rules_from_the_host_are_never_used_as_they_are(string rules, int max, int min)

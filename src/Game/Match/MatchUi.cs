@@ -102,7 +102,7 @@ internal static class MatchUi
         Connect(address, seed, autoReady, mode);
         await Task.Delay(1500);
         MatchAutoplay.Shot("lobby");
-        if (LobbyCheck.Enabled && address == null) LobbyCheck.Alone();
+        if (LobbyCheck.Enabled && address == null) await LobbyCheck.Alone();
     }
 
     /// <summary>Over IP: null to host, else the host's address. The mode is the host's to choose.</summary>
