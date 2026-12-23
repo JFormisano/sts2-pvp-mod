@@ -34,8 +34,7 @@ CONSTANTS Characters,
 \* "old dropped"    until the opponent asks too, what they send is dropped
 \* "asked is kept"  the new session is told that the opponent has already asked
 \* "start picks"    the host's start message carries both characters
-\* "closed rematch" a rematch link that is closed already is still read and reported
-\* "closed new"     the same for a new link. The code does NOT have this one: bug 89
+\* "closed is read" a link that closed before the session was made is still read and reported (bug 89)
 
 VARIABLES link,
           p,           \* per side, what its game knows. See NewSession
@@ -98,7 +97,7 @@ SendAll(l, s, ms) == IF ms = << >> THEN l ELSE SendAll(LinkSend(l, s, Head(ms)),
 Open(s) ==
   /\ p[s].at = "Connecting"
   /\ LET q == [p[s] EXCEPT !.at = "Lobby",
-                           !.deaf = ~LinkConnected(link, s) /\ ~Has("closed new"),
+                           !.deaf = ~LinkConnected(link, s) /\ ~Has("closed is read"),
                            !.seed = IF s = Host THEN Seed(1) ELSE 0]
      IN /\ p' = [p EXCEPT ![s] = [q EXCEPT !.helloSent = TRUE]]
         /\ link' = SendAll(link, s, Greeting(s, q))
@@ -121,7 +120,7 @@ OpenRematch(s) ==
   /\ LET asked == p[s].wants /\ Has("asked is kept")
          new == NewSession(p[s].me, p[s].match + 1)
          q == [new EXCEPT !.awaiting = ~asked,
-                          !.deaf = ~LinkConnected(link, s) /\ ~Has("closed rematch"),
+                          !.deaf = ~LinkConnected(link, s) /\ ~Has("closed is read"),
                           !.seed = IF s = Host THEN Seed(new.match) ELSE 0]
          greets == asked \/ ~Has("greet waits")
          ask == <<[type |-> "rematch", match |-> q.match]>>
