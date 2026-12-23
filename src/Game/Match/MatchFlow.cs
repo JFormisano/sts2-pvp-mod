@@ -39,7 +39,7 @@ internal sealed class MatchFlow
 
     /// <summary>The two versions the other side must match at connect.</summary>
     private static string LinkGameVersion => ReleaseInfoManager.Instance.ReleaseInfo?.Version ?? "unknown";
-    private static string LinkModVersion => IsTestRun ? ModVersion + "-test" : ModVersion;
+    private static string LinkModVersion => (IsTestRun ? ModVersion + "-test" : ModVersion) + Verify.GameVerify.VersionMark;
     public static string BuildMarker => FriendHosts.Marker(LinkGameVersion, LinkModVersion);
 
     /// <summary>The match from the moment the link is up until its run is left. Null outside a match.</summary>

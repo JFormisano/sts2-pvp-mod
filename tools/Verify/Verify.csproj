@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <AssemblyName>verify</AssemblyName>
+    <RootNamespace>Sts2Pvp.Verify</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="standin/**" />
+    <Compile Include="../../src/GameAdapter.Core/Verify/*.cs" LinkBase="Shared" />
+    <InternalsVisibleTo Include="Verify.Tests" />
+  </ItemGroup>
+</Project>

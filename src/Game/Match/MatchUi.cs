@@ -57,6 +57,7 @@ internal static class MatchUi
     {
         MenuScreens.AddMenuLine(menu);
         Layer();
+        Verify.GameVerify.OnMainMenu();
         SteamInvites.SelfTest();
         SteamInvites.OnMainMenu();
     }
