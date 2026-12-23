@@ -28,8 +28,10 @@ public sealed class OldRunsTests : IDisposable
     [Fact] public void A_run_that_holds_something_of_the_players_stays()
     {
         var keep = new[] { Made("mod", r => r.ModInstalled = "x"), Made("open", r => r.Closed = false), Made("saves", r => r.SavesChanged = true), Made("unknown") };
+        keep = keep.Append(Made("outer")).ToArray();
         File.Delete(Path.Combine(keep[3], "run.json")); // no longer known to be ours
-        for (int i = 0; i < OldRuns.Keep; i++) Made("run" + i);
+        for (int i = 1; i < OldRuns.Keep; i++) Made("run" + i);
+        Made(Path.Combine("outer", "inner")); // one of the latest, so what is around it stays too
         OldRuns.Clear(_ => { });
         Assert.All(keep, f => Assert.True(Directory.Exists(f)));
     }

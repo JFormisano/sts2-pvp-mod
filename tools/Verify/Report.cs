@@ -26,6 +26,7 @@ internal static class Report
             run.Copies.Where(c => File.Exists(c.GameLog)).Select(c => $"[{c.Name}, everything the game wrote](logs/{Path.GetFileName(c.GameLog)})")));
         foreach (var c in run.Copies)
         {
+            if (!File.Exists(c.GameLog)) b.AppendLine().AppendLine($"**The {c.Name} wrote no game log, so its errors are not known.**");
             var errors = Sight.GameErrors(c).ToList();
             List(b, $"Errors in the {c.Name}'s game log: {errors.Count} (they do not decide the verdict; judge them)", errors.Distinct().Take(20).Select(e => "`" + e.Trim().Replace('`', '\'') + "`"));
         }

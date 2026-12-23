@@ -28,6 +28,7 @@ internal static class OldRuns
         File.WriteAllLines(ListFile, all);
     }
 
-    /// <summary>Not while it holds the only copy of something of the player's: a mod that is not back yet, or saves from before a change.</summary>
-    private static bool MayDelete(string folder) => Run.Read(folder) is { Closed: true, ModInstalled: null, SavesChanged: false } run && run.Folder == folder;
+    /// <summary>Not while it holds the only copy of something of the player's: a mod that is not back yet, or saves from before a change. Nor with another run inside.</summary>
+    private static bool MayDelete(string folder) => Run.Read(folder) is { Closed: true, ModInstalled: null, SavesChanged: false } run && run.Folder == folder
+        && Directory.EnumerateFiles(folder, "run.json", SearchOption.AllDirectories).Count() == 1;
 }
