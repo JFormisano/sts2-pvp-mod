@@ -20,6 +20,7 @@ public sealed class NetDuelSession : IAdapterSession
     private readonly bool _tiebreakOnDraw;
     private readonly Fighter _start0, _start1;
     private DuelState? _tiebreak;
+    private bool _tiebreakWaiting;
 
     /// <param name="tiebreakOnDraw">Act 3 rule: a drawn duel is followed by one more turn at max HP (<see cref="Duel.RunTiebreaker"/>).
     /// Both sides must pass the same value.</param>
@@ -58,6 +59,8 @@ public sealed class NetDuelSession : IAdapterSession
     public TimeSpan TurnTime => _net.TurnTime;
     /// <summary>The duel was drawn and <see cref="Continue"/> will start the tiebreaker turn.</summary>
     public bool TiebreakerPending => _tiebreakOnDraw && _tiebreak == null && _duel.Outcome == DuelOutcome.Draw;
+    /// <summary>Both died as the other side's extra turn started: this side has no turn to play it in yet, so it opens on the next <see cref="Continue"/>.</summary>
+    public bool TiebreakerWaiting => _tiebreakWaiting;
 
     public AdapterPhase Phase { get; private set; } = AdapterPhase.NotStarted;
     public int ActivePlayer => _me;
@@ -137,7 +140,8 @@ public sealed class NetDuelSession : IAdapterSession
     {
         if (Phase != AdapterPhase.TurnResolved) throw new InvalidOperationException("Turn is not resolved");
         if (_net.Phase is SessionPhase.Disconnected or SessionPhase.Desynced) return; // nothing left to play against
-        if (TiebreakerPending) BeginTiebreaker();
+        if (_tiebreakWaiting) OpenTiebreaker();
+        else if (TiebreakerPending) BeginTiebreaker(open: true);
         else BeginTurn();
     }
 
@@ -159,7 +163,7 @@ public sealed class NetDuelSession : IAdapterSession
         var r = _duel.BeginTurn();
         LastTurnStart = r;
         _plays.Clear();
-        if (r.Outcome == DuelOutcome.Draw && _tiebreakOnDraw) { LastResult = r; BeginTiebreaker(); return; }
+        if (r.Outcome == DuelOutcome.Draw && _tiebreakOnDraw) { LastResult = r; BeginTiebreaker(open: _duel.State.Takes(_me)); return; }
         if (r.Outcome != DuelOutcome.Ongoing) { LastResult = r; Finish(r.Outcome); return; }
         _net.StartTurn(_duel.State.Turn);
         _preview = new OpponentPreview(_duel.State, _me, _duel.Rules);
@@ -167,13 +171,20 @@ public sealed class NetDuelSession : IAdapterSession
         if (!_duel.State.Takes(_me)) EndPlanning(); // the opponent's extra turn: we have nothing to plan
     }
 
-    private void BeginTiebreaker()
+    private void BeginTiebreaker(bool open)
     {
         // One more turn on the same link: the network turn number carries on, the duel state starts over at max HP.
         _tiebreak = new DuelState(Fresh(Start(0)), Fresh(Start(1))) { Turn = 1 };
         _plays.Clear();
+        if (open) OpenTiebreaker();
+        else _tiebreakWaiting = true;
+    }
+
+    private void OpenTiebreaker()
+    {
+        _tiebreakWaiting = false;
         _net.StartTurn(_net.CurrentTurn + 1);
-        _preview = new OpponentPreview(_tiebreak, _me, _duel.Rules);
+        _preview = new OpponentPreview(_tiebreak!, _me, _duel.Rules);
         SetPhase(AdapterPhase.Planning);
     }
 
