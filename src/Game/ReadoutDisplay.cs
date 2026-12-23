@@ -27,6 +27,8 @@ internal static class ReadoutDisplay
     /// <summary>What is spelled out beside the fighters right now, or null.</summary>
     internal static TurnForecast? Forecast => _forecast;
 
+    internal static PlayedTablet? Tablet => _played?.Alive == true ? _played : null;
+
     public static void Reset()
     {
         Mine.Reset(); Theirs.Reset(); Total.Reset(); _played?.Remove(); _played = null; _shownPlays = null; _forecast = null; _forecastFor = null; _drawnFor = null;

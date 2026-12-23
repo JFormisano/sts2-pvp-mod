@@ -91,6 +91,16 @@ internal sealed class PlayedTablet : StoneSign
         _bar.SetValueNoSignal(0);
     }
 
+    public int Count => _rows.Count;
+    public int PotionLine => _rows.FindIndex(r => r.Line.Potion);
+
+    /// <summary>TEST-ONLY: moves to a line as a controller would, or off the list with -1.</summary>
+    public void FocusLine(int line)
+    {
+        if (line >= 0) _rows[line].GrabFocus();
+        else ActiveScreenContext.Instance.FocusOnDefaultControl();
+    }
+
     public void Remove()
     {
         _tree.ProcessFrame -= Frame;
