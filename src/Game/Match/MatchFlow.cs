@@ -192,7 +192,8 @@ internal sealed class MatchFlow
     internal void Tick(double delta)
     {
         Try("link", Match.Tick);
-        if (_autoReady && !Match.LocalReady && Match.CanReady && (_lobbyFor += delta) > ReadyDelay) Try("ready", Ready);
+        if (LobbyCheck.Enabled) Try("lobby check", () => LobbyCheck.Frame(this, delta, _isHost));
+        if (_autoReady && !(LobbyCheck.Enabled && LobbyCheck.HoldReady) && !Match.LocalReady && Match.CanReady && (_lobbyFor += delta) > ReadyDelay) Try("ready", Ready);
         try
         {
             MatchUi.Refresh(this);
