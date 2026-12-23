@@ -8,7 +8,7 @@ using Sts2Pvp.GameAdapter.Verify;
 namespace Sts2Pvp.Game.Verify;
 
 /// <summary>
-/// TEST-ONLY. The connection the verification CLI drives the game through (docs/verify.md). Closed unless STS2PVP_VERIFY=port:token is
+/// TEST-ONLY. The connection the verification CLI drives the game through (.claude/skills/verify). Closed unless STS2PVP_VERIFY=port:token is
 /// set. It listens on this PC only (127.0.0.1) and answers nothing without the token. Knows Godot only: what belongs to this game is
 /// added by <see cref="GameVerify"/>, so tools/Verify/standin can test all of this without the game.
 /// </summary>

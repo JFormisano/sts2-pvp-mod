@@ -96,3 +96,17 @@ Result of the first full run (build 58c22cd plus the hand-clearing fix, Jacob's 
 ### What working the numbers out showed about the rules
 * Dexterity gained by a card does not boost block played later in the same turn (the PROPOSED rule in `docs/duelcore-api.md`). The base game does. `deck-silent` expects the current engine; if the rule changes, update `DeckWants.Silent`.
 * Blight Strike's Doom equals the damage it dealt; the duel records the damage and skips it, so that Doom is 0. Not covered by a scenario until fixed.
+
+## Moving to the verification CLI
+
+New features are tested with the CLI in `tools/Verify` (see `.claude/skills/verify/SKILL.md`), not with a new script here. Jacob's rule for the scripts that exist: calling one from the CLI is not a reason to delete it. Each one goes through four steps.
+
+1. Its checks become part of the CLI (`tools/Verify/checks`).
+2. The old and the new version run the same scenario on the same build.
+3. Their results are the same.
+4. The new one has proven reliable. Only then is the script retired.
+
+| Script | Step reached |
+|---|---|
+| `run-custom-duel.ps1`, scenario `winloss` | 1: `checks/custom-duel-winloss.steps` |
+| every other scenario and script | not started |

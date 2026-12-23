@@ -1,0 +1,9 @@
+# Two copies from the main menu into the lobby of a Custom Duel, over IP on this PC.
+go pvp
+click "Host"
+wait text "What do you want to host?"
+click "Custom Duel"
+wait on "Host by IP"
+click "Host by IP"
+wait log "hosting on port"
+go join

@@ -100,12 +100,13 @@ internal static class StartStop
     private static void StartCopy(Run run, string name, string exe, StartOptions o, Dictionary<string, string> env, Action<string> say)
     {
         var copy = new GameCopy { Name = name, Port = Pc.FreePort(), Log = Path.Combine(run.Sub("logs"), name + ".log") };
-        var info = new ProcessStartInfo(exe, o.ExeArgs) { WorkingDirectory = o.GameFolder };
-        foreach (var left in info.Environment.Keys.Where(k => k.StartsWith("STS2PVP_")).ToList()) info.Environment.Remove(left);
-        foreach (var (k, v) in env) info.Environment[k] = v;
-        info.Environment["STS2PVP_LOGFILE"] = copy.Log;
-        info.Environment[DoorSetting.Variable] = new DoorSetting(copy.Port, run.Token).ToString();
-        var p = Process.Start(info)!;
+        // Set on this process, which the game takes them from. Started through the shell on Windows, the game does not hold on to
+        // our output, or whoever reads that would wait until the game closes.
+        foreach (string left in Environment.GetEnvironmentVariables().Keys.Cast<string>().Where(k => k.StartsWith("STS2PVP_")).ToList()) Environment.SetEnvironmentVariable(left, null);
+        foreach (var (k, v) in env) Environment.SetEnvironmentVariable(k, v);
+        Environment.SetEnvironmentVariable("STS2PVP_LOGFILE", copy.Log);
+        Environment.SetEnvironmentVariable(DoorSetting.Variable, new DoorSetting(copy.Port, run.Token).ToString());
+        var p = Process.Start(new ProcessStartInfo(exe, o.ExeArgs) { WorkingDirectory = o.GameFolder, UseShellExecute = OperatingSystem.IsWindows() })!;
         (copy.Pid, copy.Started) = (p.Id, p.StartTime);
         run.Copies.Add(copy);
         run.Save();

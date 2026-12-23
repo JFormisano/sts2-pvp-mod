@@ -1,0 +1,10 @@
+# The guest joins a host that is already waiting on this PC.
+guest click "PVP"
+guest wait text "Join a PVP match hosted by a friend."
+guest click "Join"
+guest wait on "Join by IP"
+guest click "Join by IP"
+wait state match.phase=Lobby
+guest wait state match.phase=Lobby
+wait on .NConfirmButton
+guest wait on .NConfirmButton

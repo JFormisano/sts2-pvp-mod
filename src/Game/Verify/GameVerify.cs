@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
 using Sts2Pvp.GameAdapter.Verify;
@@ -32,8 +33,12 @@ internal static class GameVerify
         _door = new VerifyDoor(tree, Setting);
         _door.Screen.Units.UnionWith(new[] { "NCardHolder", "NCreature" });
         _door.Screen.ClickableTypes.Add("NClickableControl");
-        _door.Screen.Name = c => c is not NCreature { Entity: { } who } ? null
-            : who == DuelBridge.Opponent ? "opponent" : who.Player != null ? "me" : null;
+        _door.Screen.Name = c => c switch
+        {
+            NCreature { Entity: { } who } => who == DuelBridge.Opponent ? "opponent" : who.Player != null ? "me" : null,
+            NCharacterSelectButton { Character: { } character } => character.Id.Entry, // the portraits have no text
+            _ => null,
+        };
         _door.On("hello", _ => Task.FromResult<object?>(new { Build = GameAdapter.BuildInfo.Id, Pid = System.Environment.ProcessId, SavedRun = SaveManager.Instance.HasRunSave || SaveManager.Instance.HasMultiplayerRunSave }));
         _door.On("state", _ => Task.FromResult<object?>(State()));
         _door.On("skip", async a => await SkipAsync(a));

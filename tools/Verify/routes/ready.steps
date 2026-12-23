@@ -1,0 +1,4 @@
+# Both press the check mark in the lobby.
+click .NConfirmButton
+wait state match.ready=true
+guest click .NConfirmButton

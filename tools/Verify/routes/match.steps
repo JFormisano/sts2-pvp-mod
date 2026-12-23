@@ -1,0 +1,7 @@
+# Two copies from the main menu into Act 1 of a full match.
+go lobby
+go ready
+wait state match.phase=InRun --within 120
+guest wait state match.phase=InRun --within 120
+wait log "run started" --within 120
+guest wait log "run started" --within 120
