@@ -139,6 +139,7 @@ public static partial class Autoplay
             if (sc.HeldDamage != null && id == "BASH") await CheckHeldAimAsync(s, me);
         }
         if (sc.HeldDamage != null) await CheckHeldPlannedAsync(s, Record);
+        if (sc.ShowsPlayedList && s.Turn == 2) await TourPlayedListAsync(me);
         record.PlannedHp = DuelBridge.Opponent?.CurrentHp;
         record.PlannedOstyHp = OpponentLook.Osty?.CurrentHp;
         // The bot's preview of this turn is already made, so this shows from the next turn on.
@@ -146,6 +147,28 @@ public static partial class Autoplay
         Shot($"turn{s.Turn}-planned", 0);
         await Task.Delay(300);
         RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(me, me.PlayerCombatState.TurnNumber));
+    }
+
+    /// <summary>Focuses lines of the opponent's played list and takes a screenshot of each, then once more under many relics.</summary>
+    private static async Task TourPlayedListAsync(Player me)
+    {
+        if (ReadoutDisplay.Tablet is not { } tablet || tablet.Count == 0) { NoteFault("no played list on screen"); return; }
+        async Task Look(int line, string name)
+        {
+            tablet.FocusLine(line);
+            await Task.Delay(1200);
+            Shot(name, 0);
+        }
+        await Look(0, "list-first");
+        if (tablet.PotionLine is var potion and >= 0) await Look(potion, "list-potion");
+        await Look(tablet.Count - 1, "list-last");
+        // Icons only: added this way no relic does anything on being obtained, and they are gone before the turn ends.
+        var extra = ModelDb.AllRelics.Where(r => me.Relics.All(m => m.Id != r.Id)).Take(34).Select(r => r.ToMutable()).ToList();
+        foreach (var relic in extra) me.AddRelicInternal(relic);
+        await Task.Delay(1500);
+        await Look(0, "list-under-relics");
+        foreach (var relic in extra) me.RemoveRelicInternal(relic);
+        tablet.FocusLine(-1);
     }
 
     private static void FinishScript(DuelOutcome? outcome)
