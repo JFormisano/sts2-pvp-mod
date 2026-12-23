@@ -177,7 +177,6 @@ internal static class MatchUi
     private static void ShowLobby(LobbyScreen.Side waiting, string status)
     {
         CloseModal();
-        GameLoadouts.ForgetDrafts();
         _lobby = new LobbyScreen(Layer(), waiting, status, () => MatchFlow.Current?.Ready(), BackFromLobby);
         _layer!.MoveChild(_noticeBack!, -1); // notices stay on top
     }

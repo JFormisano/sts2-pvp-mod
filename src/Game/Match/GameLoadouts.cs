@@ -23,7 +23,7 @@ internal static class GameLoadouts
     private static readonly Dictionary<string, LoadoutDraft> Drafts = new();
     private static Dictionary<string, CardModel>? _byId;
 
-    /// <summary>The deck being built for this character in this lobby; the starter deck until it is changed. Each
+    /// <summary>The deck being built for this character against this opponent; the starter deck until it is changed. Each
     /// character keeps its own, so looking at another one loses nothing. Null for an id the game does not know.</summary>
     public static LoadoutDraft? Draft(string characterId)
     {
@@ -32,7 +32,7 @@ internal static class GameLoadouts
         return draft;
     }
 
-    /// <summary>A new lobby starts over.</summary>
+    /// <summary>A new connection starts over. A rematch over the same one does not.</summary>
     public static void ForgetDrafts() => Drafts.Clear();
 
     public static CardModel? Card(string id)

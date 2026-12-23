@@ -160,6 +160,59 @@ public class CustomDuelTests
     }
 
     [Fact]
+    public void Custom_duel_rematches_in_a_row_after_a_win_a_loss_and_a_draw()
+    {
+        var clock = new ManualClock();
+        var (h, g) = LoopbackTransport.CreatePair();
+        NetMatchSession Session(ITransport t, bool host, RematchStart rematch = RematchStart.None) =>
+            new(new NetSession(t, host, new SessionOptions { Seed = "S", Mode = MatchMode.CustomDuel, Rematch = rematch, Clock = clock }));
+        var host = Session(h, true);
+        var guest = Session(g, false);
+        void Deliver()
+        {
+            for (int i = 0; i < 12; i++)
+                foreach (var s in new[] { host, guest })
+                {
+                    s.Tick();
+                    if (s.Phase == MatchPhase.DuelStarting) s.StartDuel();
+                    if (s.Phase == MatchPhase.Dueling && s.Duel!.Phase == AdapterPhase.TurnResolved) s.Duel.Continue();
+                }
+        }
+        void Turn(Sts2Pvp.DuelCore.Play hostPlay, Sts2Pvp.DuelCore.Play guestPlay)
+        {
+            host.Duel!.AddPlay(hostPlay); guest.Duel!.AddPlay(guestPlay);
+            host.Duel.EndPlanning(); guest.Duel.EndPlanning();
+            Deliver();
+        }
+
+        MatchVerdict[] wanted = { MatchVerdict.Win, MatchVerdict.Loss, MatchVerdict.Draw, MatchVerdict.Win };
+        for (int n = 0; n < wanted.Length; n++)
+        {
+            host.Start(); guest.Start(); Deliver();
+            var rules = new CustomDuelRules(MaxRelics: n + 1);
+            host.SetRules(rules); Deliver();
+            Assert.Equal(rules, guest.Rules);
+            host.Ready(); guest.Ready(); Deliver();
+            host.BossDefeated(1, 1, new DuelLoadout(80), 80);
+            guest.BossDefeated(1, 1, new DuelLoadout(80), 80);
+            Deliver();
+            if (wanted[n] == MatchVerdict.Win) Turn(Drive.Kill, Drive.Hit(1));
+            else if (wanted[n] == MatchVerdict.Loss) Turn(Drive.Hit(1), Drive.Kill);
+            else
+            {
+                Turn(Drive.Kill, Drive.Kill); // both die: a tiebreaker, where equal hits draw
+                Assert.True(host.Duel!.IsTiebreaker);
+                Turn(Drive.Hit(5), Drive.Hit(5));
+            }
+            Assert.Equal(wanted[n], host.Result!.Verdict);
+            var (hostLink, guestLink) = (host.TakeRematchLink()!, guest.TakeRematchLink()!);
+            host.Dispose(); guest.Dispose();
+            host = Session(hostLink.Transport, true, hostLink.Start);
+            guest = Session(guestLink.Transport, false, guestLink.Start);
+        }
+    }
+
+    [Fact]
     public void A_rematch_after_a_custom_duel_is_one_duel_again()
     {
         var clock = new ManualClock();
