@@ -2,6 +2,7 @@ using Godot;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using Sts2Pvp.GameAdapter;
 using Sts2Pvp.NetLink;
 
 namespace Sts2Pvp.Game;
@@ -24,6 +25,10 @@ internal sealed class LobbyScreen
     private readonly Control _art, _info;
     private Control? _background;
     private readonly PortraitRow _portraits;
+    private RulesPanel? _rules;
+    // For the test driver.
+    public RulesPanel? Rules => _rules;
+    public string Status => _status.Text;
     private CharacterModel? _opponent;
     private readonly NConfirmButton _confirm;
     private Button? _sideButton;
@@ -140,7 +145,19 @@ internal sealed class LobbyScreen
     }
 
     /// <summary>A full match is the usual thing and says nothing.</summary>
-    public void ShowMode(MatchMode mode) => _mode.Visible = _modeBack.Visible = mode == MatchMode.CustomDuel;
+    public void ShowMode(MatchMode mode)
+    {
+        _mode.Visible = _modeBack.Visible = mode == MatchMode.CustomDuel;
+        if (_rules != null) _rules.Root.Visible = _mode.Visible;
+    }
+
+    /// <summary>The custom duel's limits: the host can change them, the guest reads them. Does nothing in a full match.</summary>
+    public void ShowRules(CustomDuelRules rules, bool host)
+    {
+        if (!_mode.Visible) return;
+        _rules ??= new RulesPanel(Root, host);
+        _rules.Show(rules);
+    }
 
     public void ShowSeed(string? seed) => _seed.Text = seed == null ? "" : "Seed " + seed;
 

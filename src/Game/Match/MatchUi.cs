@@ -24,6 +24,8 @@ internal static class MatchUi
     private static OpponentSign? _opponentSign;
     private static Popup? _popup;
     private static LobbyScreen? _lobby;
+    /// <summary>For the test driver.</summary>
+    public static LobbyScreen? Lobby => _lobby;
     private static Func<string>? _liveText;
     private static Action? _watch;
     private static double _noticeUntil;
@@ -100,6 +102,7 @@ internal static class MatchUi
         Connect(address, seed, autoReady, mode);
         await Task.Delay(1500);
         MatchAutoplay.Shot("lobby");
+        if (LobbyCheck.Enabled && address == null) await LobbyCheck.Alone();
     }
 
     /// <summary>Over IP: null to host, else the host's address. The mode is the host's to choose.</summary>
@@ -113,6 +116,7 @@ internal static class MatchUi
         _ = MatchFlow.ConnectAsync(address, seed, autoReady, mode);
         _lobby?.ShowSeed(MatchFlow.HostSeed);
         _lobby?.ShowMode(mode);
+        if (address == null) _lobby?.ShowRules(MatchFlow.HostRules, host: true);
     }
 
     public static void HostSteam(string? seed, MatchMode mode)
@@ -123,6 +127,7 @@ internal static class MatchUi
         _ = MatchFlow.ConnectSteamAsync(null, seed, mode);
         _lobby?.ShowSeed(MatchFlow.HostSeed);
         _lobby?.ShowMode(mode);
+        _lobby?.ShowRules(MatchFlow.HostRules, host: true);
     }
 
     /// <summary>Over Steam, to a friend we picked from the list or whose invite we accepted.</summary>
@@ -180,7 +185,11 @@ internal static class MatchUi
     public static void ShowRematchLobby(string? friend, MatchMode? mode)
     {
         ShowLobby(new(friend ?? "Opponent", "Not back yet"), $"Waiting for {friend ?? "your opponent"} to rematch.");
-        if (mode is { } m) _lobby!.ShowMode(m); // a guest hears it again once the host is back
+        if (mode is { } m) // a guest hears it again once the host is back
+        {
+            _lobby!.ShowMode(m);
+            _lobby.ShowRules(MatchFlow.HostRules, host: true); // only the host passes a mode
+        }
     }
 
     public static void ShowLobbySeed(string? seed) => _lobby?.ShowSeed(seed);
@@ -382,11 +391,13 @@ internal static class MatchUi
         bool ready = f.Match.LocalReady;
         var status = ready && f.Match.OpponentReady ? "Starting the match."
             : ready ? $"Waiting for {other}. Go back to change your pick."
+            : f.Match.ReadyWithdrawn ? $"{name} changed the rules. Check them, then confirm again."
             : f.Match.OpponentReady ? $"{name} is ready. Pick a character, then confirm."
             : _attempt.Host ? $"{name} joined. Pick a character, then confirm."
             : $"Connected to {other}. Pick a character, then confirm.";
         _lobby!.Show(status, f.FriendName ?? "Opponent", PortraitRow.ById(f.Match.OpponentCharacter), ready, f.Match.OpponentReady, f.Match.Seed);
         _lobby.ShowMode(f.Match.Mode);
+        _lobby.ShowRules(_attempt.Host ? MatchFlow.HostRules : f.Match.Rules, _attempt.Host);
     }
 
     private static string Opponent(IMatchSession m) => OpponentText.For(m.Opponent);

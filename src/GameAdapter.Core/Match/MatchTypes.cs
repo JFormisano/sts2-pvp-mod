@@ -70,6 +70,10 @@ public interface IMatchSession : IDisposable
     /// <summary>What the host is hosting. On the client, valid after the handshake. A custom duel is played by calling
     /// <see cref="BossDefeated"/> for act 1 as soon as the run is loaded: its duel is the whole match.</summary>
     MatchMode Mode { get; }
+    /// <summary>The host's limits for a custom duel. On the client, valid after the handshake.</summary>
+    CustomDuelRules Rules { get; }
+    /// <summary>Guest: the host changed the rules while we were ready, so we are not any more.</summary>
+    bool ReadyWithdrawn { get; }
     bool CanReady { get; }
     OpponentProgress Opponent { get; }
     /// <summary>The other player's name and character id as their game sent them; null before the handshake.</summary>
@@ -92,6 +96,8 @@ public interface IMatchSession : IDisposable
     void Start();
     /// <summary>Change character in the lobby. Does nothing while ready.</summary>
     void PickCharacter(string character);
+    /// <summary>Host, in the lobby: change the limits. Takes the guest's Ready back.</summary>
+    void SetRules(CustomDuelRules rules);
     void Ready();
     /// <summary>Take Ready back. Does nothing once the other player is ready too.</summary>
     void Unready();
