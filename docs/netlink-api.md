@@ -39,6 +39,8 @@ Events: `PhaseChanged, HandshakeCompleted, Rejected(reason), MatchStarted, Oppon
 7. **Timer.** If `TurnTime` passes in `DuelPlanning`: `TurnTimerExpired(turn)` fires, then NetLink auto-ends the turn with `PendingPlays` (keep them current via `SetPlays`). If we ended and the opponent has not committed by `TurnTime + TurnGrace`: `OpponentUnresponsive(turn)` (adapter decides, e.g. forfeit).
 8. **Disconnect.** Closed socket, `Bye`, malformed frame or `LinkTimeout` of silence -> `Disconnected(reason)`, phase `Disconnected`. No auto-reconnect in v1.
 
+**Watched.** After a turn resolves, each side sends `watched` once it has seen (or skipped) the turn play out (`SendWatched`, `OpponentWatched`). The adapter starts the next turn and its timer only once both have.
+
 **Rematch.** Once a match is over, `ReleaseForRematch()` hands the open link to a new `NetSession` (`SessionOptions.Rematch` set from the result), and the old session stops reading, writing and closing it. The new session's `Start()` sends `rematch`. The side that asked first drops everything except `rematch`, `bye` and pings until the other asks too, then the handshake above runs again. The link is ordered, so nothing left over from the last match arrives after `rematch`.
 
 ## Messages

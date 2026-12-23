@@ -29,6 +29,16 @@ internal static class HeldDisplay
     /// <summary>Your block when the attacks start, once it has been worked out.</summary>
     public static int? MyBlock { get; set; }
 
+    /// <summary>A resolved turn is being played out (<see cref="PlaybackView"/>): everything drawn comes from it, on both sides.</summary>
+    public static bool Playing { get; private set; }
+
+    /// <summary>Draws both fighters as given, until the creatures get the truth (<see cref="Release"/>).</summary>
+    public static void ShowPlayback(Fighter me, Fighter opp)
+    {
+        (_me, _opp, MyBlock, Playing) = (me, opp, null, true);
+        Redraw();
+    }
+
     public static Fighter? Me => _me;
     public static Fighter? Opponent => _opp;
 
@@ -46,10 +56,11 @@ internal static class HeldDisplay
         if (_opp == null && MyBlock == null) return;
         _me = _opp = null;
         MyBlock = null;
+        Playing = false;
         Redraw();
     }
 
-    public static void Reset() { _me = _opp = null; MyBlock = null; }
+    public static void Reset() { _me = _opp = null; MyBlock = null; Playing = false; }
 
     /// <summary>The powers <see cref="StateSync"/> puts on a creature, which are the ones a preview can move.</summary>
     private static string? Synced(PowerModel p) => p switch
@@ -90,15 +101,27 @@ internal static class HeldDisplay
         if (_depth++ > 0 || _opp is not { } opp || _me is not { } me) return;
         if (DuelBridge.Local is not { } local || DuelBridge.Opponent is not { } enemy) return;
         // A preview never kills, and before a tiebreaker both can be at 0 HP while the fight goes on.
-        Swap(CurrentHp, enemy, Math.Max(1, opp.Hp));
+        Swap(CurrentHp, enemy, Math.Max(Playing ? 0 : 1, opp.Hp));
         Swap(MaxHp, enemy, opp.MaxHp);
         Swap(Block, enemy, opp.Block);
         SwapPowers(enemy, opp);
         SwapPowers(local, me);
         if (MyBlock is { } block) Swap(Block, local, block);
-        if (OpponentLook.Osty is { } osty && opp.OstyAlive)
+        if (Playing)
         {
-            Swap(CurrentHp, osty, opp.OstyHp!.Value);
+            // Your own side is live while you plan; in a playback it goes hit by hit too.
+            Swap(CurrentHp, local, me.Hp);
+            Swap(MaxHp, local, me.MaxHp);
+            Swap(Block, local, me.Block);
+            if (local.Player?.Osty is { } mine && me.OstyHp is { } hp)
+            {
+                Swap(CurrentHp, mine, hp);
+                Swap(MaxHp, mine, me.OstyMaxHp);
+            }
+        }
+        if (OpponentLook.Osty is { } osty && (opp.OstyAlive || Playing))
+        {
+            Swap(CurrentHp, osty, opp.OstyHp ?? 0);
             Swap(MaxHp, osty, opp.OstyMaxHp);
         }
     }

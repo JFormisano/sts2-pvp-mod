@@ -258,12 +258,34 @@ public static class DuelBridge
         LostHpLastTurn |= DuelSignals.LostHp(s.LastResult!, Me);
         KillRewards.AddRange(DuelSignals.KillRewards(s.LastResult!, Me)); // before the fight ends, which is when the match reads it
         if (Autoplay.Enabled) Autoplay.OnResolved(s.State, s.LastResult!);
+        await PlaybackView.PlayAsync(s);
+        if (Aborted) { AbortDuel(); return false; }
+        if (Session != s) return false;
         // The combat must already be ending when a fighter is shown at 0 HP.
         if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
         await StateSync.ApplyTruthAsync(s.State);
         ReadoutDisplay.Update(s); // the frame hook stops once the duel is over, so the last turn is shown from here
         // Told during the enemy's turn, as their hits are in the base game.
         if (s.Phase != AdapterPhase.Over) await CombatFacts.LostHpAsync(Local!, _losses.Resolved(s.LastResult!, Me));
+        return await BothWatchedAsync(s);
+    }
+
+    /// <summary>
+    /// The next turn and its timer start once both players have watched or skipped this one. A lost link ends the match, and an
+    /// opponent who never says so is not waited for longer than a playback can run.
+    /// </summary>
+    private static async Task<bool> BothWatchedAsync(IAdapterSession s)
+    {
+        s.ReportWatched();
+        if (s.Phase == AdapterPhase.Over || s.OpponentWatched) return true;
+        MatchUi.Notice("Waiting for your opponent to finish watching...");
+        for (var until = Godot.Time.GetTicksMsec() + 45_000; !s.OpponentWatched && Godot.Time.GetTicksMsec() < until;)
+        {
+            if (Aborted) { AbortDuel(); return false; }
+            if (Session != s) return false;
+            await Task.Delay(50);
+        }
+        if (!s.OpponentWatched) Log("opponent still watching: going on");
         return true;
     }
 
@@ -455,7 +477,7 @@ public sealed class BotOpponent
     {
         if (s.Phase == AdapterPhase.Handoff) s.ConfirmHandoff();
         if (s.Phase != AdapterPhase.Planning) return;
-        s.AddPlay(Cards.Strike()); s.AddPlay(Cards.Defend());
+        s.AddPlay(Cards.Strike() with { CardId = "STRIKE_DEFECT" }); s.AddPlay(Cards.Defend() with { CardId = "DEFEND_DEFECT" });
         if (Autoplay.Scenario is { } scenario && scenario.BotSummonsOnTurn == s.Turn) s.AddPlay(new Play("Bodyguard", new SummonOsty(5)));
         s.EndPlanning();
     }
