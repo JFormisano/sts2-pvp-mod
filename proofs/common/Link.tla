@@ -17,7 +17,11 @@ Other(s) == 3 - s
 (* wire:  sent by a side, not arrived yet.                                *)
 (* inbox: arrived for a side, not read by its Pump yet.                   *)
 (* open:  the side has not closed its end.                                *)
-(* cut:   the network failed. Neither end is told.                        *)
+(* cut:   the network failed. Neither end is told at that moment. In the  *)
+(*        code each side finds out later, on its own (NetSession.Pump's   *)
+(*        link timeout, or the transport giving up) and closes its end. A *)
+(*        model writes that as its own action, enabled by cut, which does *)
+(*        LinkClose for that side. Without it a side waits for ever.      *)
 NewLink == [wire |-> <<<< >>, << >>>>, inbox |-> <<<< >>, << >>>>,
             open |-> <<TRUE, TRUE>>, cut |-> FALSE]
 

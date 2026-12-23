@@ -1,0 +1,2 @@
+# Git Bash on Windows needs these files with LF line endings.
+* text eol=lf

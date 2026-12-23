@@ -49,7 +49,7 @@ A `.fails.cfg` is used for two things: to show that a rule can really catch some
 
 ## Drift
 
-`covers.txt` holds the git hash of each covered file as it was when the model was last compared with it. After any change to one of them, `proofs/run.sh drift` prints `CHANGED` and fails. Read the change, update the model if the behavior is different, run it, then run `accept`. Do not `accept` without reading the change.
+`covers.txt` holds the git hash of each covered file as it was when the model was last compared with it. To start one, write a line `0 <path from the repo root>` for each file and run `accept`. After any change to one of them, `proofs/run.sh drift` prints `CHANGED` and fails. Read the change, update the model if the behavior is different, run it, then run `accept`. Do not `accept` without reading the change.
 
 ## Not modeled
 

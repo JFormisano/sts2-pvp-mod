@@ -38,7 +38,11 @@ accept() {
     local file="proofs/$1/covers.txt" out hash path
     [ -f "$file" ] || { echo "no $file" >&2; exit 2; }
     out=$(while read -r hash path || [ -n "$hash" ]; do
-        case "$hash" in ''|'#'*) echo "$hash${path:+ $path}" ;; *) echo "$(git hash-object "$path") $path" ;; esac
+        case "$hash" in
+            ''|'#'*) echo "$hash${path:+ $path}" ;;
+            *) hash=$(git hash-object "$path") || { echo "$file lists a file that is not there; fix that line" >&2; exit 2; }
+               echo "$hash $path" ;;
+        esac
     done < "$file")
     printf '%s\n' "$out" > "$file"
     echo "updated $file"
