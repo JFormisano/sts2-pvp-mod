@@ -127,6 +127,7 @@ public static partial class Autoplay
                 potion.EnqueueManualUse(potion.TargetType == TargetType.AnyEnemy ? DuelBridge.Opponent : me.Creature);
             else
             {
+                if (sc.HeldDamage != null && id == "BASH") await CheckHeldCardTipAsync(s, me);
                 var card = InHand(me, id);
                 if (card == null) { NoteFault($"{id} is not in hand on turn {s.Turn}"); continue; }
                 if (!card.TryManualPlay(card.TargetType != TargetType.AnyEnemy ? null : sc.AimAtOsty ? OpponentLook.Osty : DuelBridge.Opponent)) { NoteFault($"could not play {id} on turn {s.Turn}"); continue; }

@@ -136,10 +136,11 @@ internal static class HeldDisplay
 
     /// <summary>A debuff or buff the creature only has in the preview: its icon waits until the turn resolves.</summary>
     internal static bool NotYetThere(PowerModel power) =>
-        _opp != null && Synced(power) != null && power.Amount == 0 && (power.Owner == DuelBridge.Local || power.Owner == DuelBridge.Opponent);
+        // The game's shared models, which card tooltips read, have no owner: asking one for it throws.
+        power.IsMutable && _opp != null && Synced(power) != null && power.Amount == 0 && (power.Owner == DuelBridge.Local || power.Owner == DuelBridge.Opponent);
 
     internal static bool IsHeld(PowerModel power) =>
-        _opp != null && Synced(power) != null && (power.Owner == DuelBridge.Local || power.Owner == DuelBridge.Opponent);
+        power.IsMutable && _opp != null && Synced(power) != null && (power.Owner == DuelBridge.Local || power.Owner == DuelBridge.Opponent);
 
     private static readonly System.Reflection.MethodInfo RefreshAmount = AccessTools.Method(typeof(NPower), "RefreshAmount");
 
