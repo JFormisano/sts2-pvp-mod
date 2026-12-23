@@ -230,11 +230,20 @@ public class OstyTests
         Assert.Equal(74, d.A().Hp); Assert.Equal(20, d.A().OstyHp);
     }
 
+    // Base game DieForYouPower asks only whether the hit is a powered attack, not whether it can be blocked.
     [Fact]
-    public void Unblockable_damage_aimed_at_the_owner_is_not_soaked()
+    public void Unblockable_powered_damage_skips_block_and_is_soaked_by_Osty()
     {
-        var d = WithOsty(); Resolve(d, None, L(new Play("Pierce", new Damage(7, Unblockable: true))));
-        Assert.Equal(73, d.A().Hp);
+        var d = WithOsty(); Resolve(d, L(Defend), L(new Play("Pierce", new Damage(7, Unblockable: true))));
+        Assert.Equal(80, d.A().Hp); Assert.Equal(13, d.A().OstyHp);
+    }
+
+    // Capture Spirit: unblockable and unpowered.
+    [Fact]
+    public void Unblockable_unpowered_card_damage_is_not_soaked()
+    {
+        var d = WithOsty(); Resolve(d, None, L(new Play("Capture Spirit", new Damage(3, Unblockable: true, Unpowered: true))));
+        Assert.Equal(77, d.A().Hp); Assert.Equal(20, d.A().OstyHp);
     }
 
     [Fact]

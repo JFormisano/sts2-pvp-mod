@@ -50,7 +50,7 @@ Project: `C:\Users\ftopi\SLS2\sts2-pvp-mod` (uncommitted, not pushed).
 
 ### (c) Osty and damage redirection
 - Osty is a `MonsterModel` summoned by `OstyCmd.Summon` on the player's side as a pet (`Creature.PetOwner` is the player). He gets `DieForYouPower` when first created.
-- `DieForYouPower.ModifyUnblockedDamageTarget` redirects damage aimed at the owner player to Osty, if Osty is alive and the damage is a powered attack (`ValueProp` Move, not Unpowered/Unblockable... via `IsPoweredAttack`). `CreatureCmd.Damage` calls `Hook.ModifyUnblockedDamageTarget` after block is applied to the original target, so Osty absorbs the HP part. Comments say this is the only redirect source in the game and that results can contain several `DamageResult`s.
+- `DieForYouPower.ModifyUnblockedDamageTarget` redirects damage aimed at the owner player to Osty, if Osty is alive and the damage is a powered attack (`ValueProp` Move and not Unpowered, via `IsPoweredAttack`; Unblockable is not checked). `CreatureCmd.Damage` calls `Hook.ModifyUnblockedDamageTarget` after block is applied to the original target, so Osty absorbs the HP part. Comments say this is the only redirect source in the game and that results can contain several `DamageResult`s.
 - Osty's attacks come from `AttackCommand.FromOsty`. When Osty dies, the pet is kept and revived by `Summon`.
 
 ### (d) Targeting and putting a player on the enemy side
