@@ -30,6 +30,13 @@ public sealed record AutoplayScenario(string Name, string Description, int Hp, s
     public bool AimAtOsty { get; init; }
     /// <summary>The bot duel's opponent also summons a 5 HP Osty on this turn.</summary>
     public int BotSummonsOnTurn { get; init; }
+    /// <summary>
+    /// Set for the held-display check: the damage total each turn must show. The game layer then also watches what the health bars
+    /// and power icons draw while each turn is planned.
+    /// </summary>
+    public int[]? HeldDamage { get; init; }
+    /// <summary>Strength the bot gets as turn 1 ends, so that it starts turn 2 with it.</summary>
+    public int BotStrength { get; init; }
 }
 
 public sealed record AutoVerdict(bool Pass, string Reason);
@@ -101,6 +108,18 @@ public static class AutoplayScripts
         {
             OpponentCharacter = "NECROBINDER", AimAtOsty = true, BotSummonsOnTurn = 2, Verify = AutoplayChecks.OstyCycle,
             Script = new[] { All_("STRIKE_IRONCLAD STRIKE_IRONCLAD STRIKE_IRONCLAD"), ScriptTurn.Pass, All_("STRIKE_IRONCLAD STRIKE_IRONCLAD"), ScriptTurn.Pass },
+        },
+        // Turn 1: Bash 8 (+2 Vulnerable), Bully (4 + 2x2) x1.5 = 12, Dismantle 12 twice = 24, No Escape 10 Doom,
+        // Time's Up 10 x1.5 = 15, Rend (10 + 5 x 3 debuffs) x1.5 = 37: 96. Turn 2: Strike 6 x1.5 = 9.
+        new AutoplayScenario("heldpreview", "Single run only. Bars and icons hold still while a turn is planned, with the damage total, block number and faded icons beside them; screenshots after every card (set STS2PVP_SHOTS)", 200, Array.Empty<string>(), null)
+        {
+            Character = "DEFECT", StartRelics = new[] { "CLOAK_CLASP" }, RemoveRelics = new[] { "CRACKED_CORE" }, OpponentCharacter = "NECROBINDER",
+            HeldDamage = new[] { 96, 9 }, BotStrength = 9, Verify = r => r.Mismatches.FirstOrDefault(),
+            Script = new[]
+            {
+                All_("STONE_ARMOR CHILL DEFEND_DEFECT BASH BULLY DISMANTLE DEADLY_POISON NO_ESCAPE TIMES_UP REND"),
+                All_("DARK_SHACKLES STRIKE_DEFECT"),
+            },
         },
         new AutoplayScenario("ostydebuffs", "Random and all-enemy cards against an opponent with Osty: every debuff and hit goes to the player", 200, Array.Empty<string>(), null)
         {

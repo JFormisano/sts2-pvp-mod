@@ -40,6 +40,7 @@ public static partial class Autoplay
             Log($"patched {what}: {patched.ToString().ToLowerInvariant()}");
             if (!patched) NoteFault(what + " is not patched");
         }
+        CheckHeldPatches();
     }
 
     /// <summary>"STRIKE_IRONCLAD+" is the upgraded card.</summary>
@@ -133,9 +134,13 @@ public static partial class Autoplay
             if (!await Until(() => s.PendingPlays(DuelBridge.Me).Count > before, 8)) { NoteFault($"{id} never queued on turn {s.Turn}"); continue; }
             await Task.Delay(800); // draws and channels finish
             if (potion == null) record.Hand.Add((id, me.PlayerCombatState.Hand.Cards.Count - hand));
+            if (sc.HeldDamage != null) { CheckHeldIcons(s, Record, id); Shot($"turn{s.Turn}-after-{id}", 0); }
         }
+        if (sc.HeldDamage != null) await CheckHeldPlannedAsync(s, Record);
         record.PlannedHp = DuelBridge.Opponent?.CurrentHp;
         record.PlannedOstyHp = OpponentLook.Osty?.CurrentHp;
+        // The bot's preview of this turn is already made, so this shows from the next turn on.
+        if (s.Turn == 1 && sc.BotStrength > 0) s.State[1 - DuelBridge.Me].AddPower(Powers.Strength, sc.BotStrength);
         Shot($"turn{s.Turn}-planned", 0);
         await Task.Delay(300);
         RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(me, me.PlayerCombatState.TurnNumber));

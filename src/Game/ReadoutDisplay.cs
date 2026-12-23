@@ -23,6 +23,9 @@ internal static class ReadoutDisplay
     private static object? _forecastFor;
     private static object? _drawnFor;
 
+    /// <summary>What is spelled out beside the fighters right now, or null.</summary>
+    internal static TurnForecast? Forecast => _forecast;
+
     public static void Reset()
     {
         Mine.Reset(); Theirs.Reset(); Total.Reset(); _played = null; _shownPlays = null; _forecast = null; _forecastFor = null; _drawnFor = null;
@@ -114,9 +117,8 @@ internal static class ReadoutDisplay
         public void LogIcons(Creature creature)
         {
             if (NCombatRoom.Instance?.GetCreatureNode(creature) is not { } node) return;
-            HeldDisplay.Begin(); // log the numbers as they are drawn
-            var game = Drawn(node).Where(i => i.Visible).Select(i => $"{i.Model.Id.Entry} {i.Model.Amount}{(creature.Powers.Contains(i.Model) ? "" : " (left over, not on the creature)")}").ToList();
-            HeldDisplay.End();
+            // As drawn, not the preview underneath.
+            var game = HeldDisplay.AsDrawn(() => Drawn(node).Where(i => i.Visible).Select(i => $"{i.Model.Id.Entry} {i.Model.Amount}{(creature.Powers.Contains(i.Model) ? "" : " (left over, not on the creature)")}").ToList());
             var text = $"game [{string.Join(", ", game)}], duel [{_shown}]";
             if (text == _icons) return;
             _icons = text;
@@ -130,9 +132,8 @@ internal static class ReadoutDisplay
         {
             if (over) SettleGameIcons(creature, f);
             // Powers the creature really has (StateSync's, or one the game applied itself) already have an icon.
-            HeldDisplay.Begin(); // compare with what the game's icons read, not the preview underneath them
-            var real = creature.Powers.GroupBy(p => Key(p.Id.Entry)).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
-            HeldDisplay.End();
+            // Compare with what the game's icons read, not the preview underneath them.
+            var real = HeldDisplay.AsDrawn(() => creature.Powers.GroupBy(p => Key(p.Id.Entry)).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount)));
             var powers = DuelReadout.NeedingIcon(f, name => real.TryGetValue(Key(name), out var amount) ? amount : null, foe);
             var coming = pending ?? Array.Empty<(string Power, int Amount)>();
             var text = string.Join(",", powers.Select(p => $"{p.Power} {p.Amount}").Concat(coming.Select(p => $"{p.Power} {p.Amount:+0;-0}")));

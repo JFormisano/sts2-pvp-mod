@@ -53,6 +53,7 @@ internal static class StateSync
     {
         await apply;
         HeldDisplay.Release();
+        HeldDisplay.DropEmptied();
     }
 
     /// <summary>
@@ -122,7 +123,10 @@ internal static class StateSync
     {
         int have = c.GetPowerAmount<T>();
         int want = f.Get(name);
-        if (have != want)
+        if (have == want) return;
+        // Taking it off would take its icon, and play the removal, before the turn has resolved.
+        if (want == 0 && c.GetPower<T>() is { } power && HeldDisplay.Keeps(c, name)) power.SetAmount(0, silent: true);
+        else
             await PowerCmd.Apply<T>(new ThrowingPlayerChoiceContext(), c, want - have, c, null, silent: true);
     }
 }

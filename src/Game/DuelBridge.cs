@@ -257,7 +257,7 @@ public static class DuelBridge
         Log(ResolutionLog.Defenses(s.State, s.LastResult!));
         LostHpLastTurn |= DuelSignals.LostHp(s.LastResult!, Me);
         KillRewards.AddRange(DuelSignals.KillRewards(s.LastResult!, Me)); // before the fight ends, which is when the match reads it
-        if (Autoplay.Enabled) Autoplay.OnResolved(s.State);
+        if (Autoplay.Enabled) Autoplay.OnResolved(s.State, s.LastResult!);
         // The combat must already be ending when a fighter is shown at 0 HP.
         if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
         await StateSync.ApplyTruthAsync(s.State);

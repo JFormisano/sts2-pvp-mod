@@ -111,6 +111,28 @@ internal static class HeldDisplay
         _restore.Clear();
     }
 
+    /// <summary>Runs <paramref name="read"/> with the numbers as they are drawn.</summary>
+    public static T AsDrawn<T>(Func<T> read)
+    {
+        try { Begin(); return read(); }
+        finally { End(); }
+    }
+
+    /// <summary>
+    /// The creature had this power when the turn started, so its icon stays even if the preview takes it down to 0
+    /// (<see cref="DropEmptied"/> removes it once the turn has resolved).
+    /// </summary>
+    public static bool Keeps(Creature c, string power) =>
+        ((c == DuelBridge.Local ? _me : c == DuelBridge.Opponent ? _opp : null)?.Get(power) ?? 0) != 0;
+
+    /// <summary>Removes the powers kept at 0 for their icon's sake.</summary>
+    public static void DropEmptied()
+    {
+        foreach (var creature in new[] { DuelBridge.Local, DuelBridge.Opponent })
+            foreach (var power in creature?.Powers.Where(p => Synced(p) != null && p.Amount == 0).ToList() ?? new List<PowerModel>())
+                power.RemoveInternal();
+    }
+
     /// <summary>A debuff or buff the creature only has in the preview: its icon waits until the turn resolves.</summary>
     internal static bool NotYetThere(PowerModel power) =>
         _opp != null && Synced(power) != null && power.Amount == 0 && (power.Owner == DuelBridge.Local || power.Owner == DuelBridge.Opponent);
@@ -145,7 +167,7 @@ internal static class HeldDisplay
 [HarmonyPatch]
 internal static class HeldDrawPatch
 {
-    static IEnumerable<System.Reflection.MethodBase> TargetMethods() => new[]
+    internal static IEnumerable<System.Reflection.MethodBase> TargetMethods() => new[]
     {
         AccessTools.Method(typeof(NHealthBar), nameof(NHealthBar.RefreshValues)),
         AccessTools.Method(typeof(NHealthBar), nameof(NHealthBar.SetCreature)),
@@ -154,6 +176,9 @@ internal static class HeldDrawPatch
         AccessTools.Method(typeof(NPower), "OnHovered"),
         AccessTools.Method(typeof(NPower), "ShowPowerHoverTips"),
         AccessTools.Method(typeof(NCreatureStateDisplay), "OnHovered"),
+        // Hovering the creature lists its powers' texts too.
+        AccessTools.Method(typeof(NCreature), "OnFocus"),
+        AccessTools.Method(typeof(NCreature), "ShowCreatureHoverTips"),
     };
 
     static void Prefix() => HeldDisplay.Begin();
