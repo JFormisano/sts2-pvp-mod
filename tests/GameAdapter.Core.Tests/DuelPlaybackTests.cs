@@ -122,4 +122,128 @@ public class DuelPlaybackTests
             hs.Continue(); cs.Continue(); Pump();
         }
     }
+
+    /// <summary>Any mix of effects must leave the last beat on the result's numbers. Left out, as known gaps: what only the
+    /// end of a turn does (Demise, The Bomb, Regen), and deaths that raise no event (Sacrifice, The Gambit).</summary>
+    [Fact]
+    public void Random_turns_end_on_the_truth()
+    {
+        var skip = new[] { Powers.Demise, Powers.TheBomb, Powers.Regen, Powers.TheGambit };
+        var powers = typeof(Powers).GetFields().Select(f => (string)f.GetRawConstantValue()!).Where(x => !skip.Contains(x)).ToArray();
+        int checkedTurns = 0;
+        for (int seed = 0; seed < 5000; seed++)
+        {
+            var r = new Random(seed);
+            Effect Any() => r.Next(7) switch
+            {
+                0 => new Damage(r.Next(1, 12), r.Next(1, 3), r.Next(5) == 0 ? DamageTarget.OpponentOsty : DamageTarget.Opponent),
+                1 => new GainBlock(r.Next(1, 9)),
+                2 => new ApplyPower(r.Next(2) == 0 ? PowerTarget.Self : PowerTarget.Opponent, powers[r.Next(powers.Length)], r.Next(1, 4)),
+                3 => new LoseHp(r.Next(1, 4)), 4 => new Heal(r.Next(1, 9)), 5 => new SummonOsty(r.Next(1, 6)),
+                _ => new HealOsty(r.Next(1, 4)),
+            };
+            Play[] Turn() => Enumerable.Range(0, r.Next(0, 4))
+                .Select(i => new Play("c" + i, Enumerable.Range(0, r.Next(1, 3)).Select(_ => Any()).ToArray())
+                    { Traits = r.Next(2) == 0 ? PlayTraits.Attack : PlayTraits.None }).ToArray();
+            var a = new Fighter(60, r.Next(2) == 0 ? 5 : null); var b = new Fighter(60, r.Next(2) == 0 ? 5 : null);
+            foreach (var f in new[] { a, b }) for (int i = r.Next(0, 3); i > 0; i--) f.Set(powers[r.Next(powers.Length)], r.Next(1, 4));
+            a.Hp = r.Next(3, 61); b.Hp = r.Next(3, 61);
+            var duel = new Duel(a, b); duel.BeginTurn();
+            if (duel.State.Outcome != DuelOutcome.Ongoing) continue;
+            var res = duel.ResolveTurn(Turn(), Turn());
+            if (res.Events.Any(e => e.Kind is EventKind.DoomKill or EventKind.SuddenDeathHpLoss)) continue;
+            var p = DuelPlayback.For(res, duel.State, 0)!;
+            if (p.Phases.Count == 0) continue;
+            EndsOnTheTruth(p, duel.State);
+            checkedTurns++;
+        }
+        Assert.True(checkedTurns > 4000, $"only {checkedTurns} turns checked");
+    }
+
+    private static (NetSession Host, NetSession Client, NetDuelSession HostDuel, NetDuelSession ClientDuel, Action Pump) NetDuel(bool tiebreak, int hp)
+    {
+        var clock = new ManualClock();
+        var (a, b) = LoopbackTransport.CreatePair();
+        SessionOptions O(string n) => new() { PlayerName = n, Seed = "S", Clock = clock };
+        var h = new NetSession(a, true, O("h")); var c = new NetSession(b, false, O("c"));
+        void Pump() { for (int i = 0; i < 10; i++) { h.Pump(); c.Pump(); } }
+        c.Start(); h.Start(); Pump(); h.SetReady(); c.SetReady(); Pump(); h.FinishAct(3, 48); c.FinishAct(3, 48); Pump();
+        var hs = new NetDuelSession(h, 3, new Fighter(hp), new Fighter(hp), tiebreakOnDraw: tiebreak);
+        var cs = new NetDuelSession(c, 3, new Fighter(hp), new Fighter(hp), tiebreakOnDraw: tiebreak);
+        hs.Start(); cs.Start(); Pump();
+        return (h, c, hs, cs, Pump);
+    }
+
+    private static void BothWatch(NetDuelSession hs, NetDuelSession cs, Action pump)
+    {
+        Assert.False(hs.OpponentWatched); Assert.False(cs.OpponentWatched);
+        hs.ReportWatched(); cs.ReportWatched(); pump();
+        Assert.True(hs.OpponentWatched); Assert.True(cs.OpponentWatched);
+    }
+
+    [Fact]
+    public void A_drawn_duel_waits_for_both_before_the_tiebreaker_and_the_tiebreaker_plays_back_to_its_hp()
+    {
+        var (_, _, hs, cs, pump) = NetDuel(tiebreak: true, hp: 6);
+        hs.AddPlay(Cards.Strike()); cs.AddPlay(Cards.Strike()); hs.EndPlanning(); cs.EndPlanning(); pump();
+        Assert.True(hs.TiebreakerPending);
+        BothWatch(hs, cs, pump);
+
+        hs.Continue(); cs.Continue(); pump();
+        hs.AddPlay(Cards.Strike(2)); hs.EndPlanning(); cs.EndPlanning(); pump();
+        var p = DuelPlayback.For(hs.LastResult!, hs.State, 0)!;
+        var last = p.Phases[^1].Beats[^1].After;
+        Assert.Equal((hs.State[0].Hp, hs.State[1].Hp), (last[0].Hp, last[1].Hp));
+        BothWatch(hs, cs, pump); // a new network turn, so the last turn's messages do not count
+    }
+
+    [Fact]
+    public void An_extra_turn_is_watched_by_both_like_any_other()
+    {
+        var (_, _, hs, cs, pump) = NetDuel(tiebreak: false, hp: 50);
+        hs.AddPlay(new Play("Ambergris", new ApplyPower(PowerTarget.Self, Powers.ExtraTurnLater, 1)) { Traits = PlayTraits.Potion });
+        hs.EndPlanning(); cs.EndPlanning(); pump();
+        BothWatch(hs, cs, pump);
+        hs.Continue(); cs.Continue(); pump();
+        Assert.Equal(AdapterPhase.Planning, hs.Phase);
+        hs.AddPlay(Cards.Strike()); hs.EndPlanning(); pump(); // the other side sits this one out
+        Assert.Equal(AdapterPhase.TurnResolved, cs.Phase);
+        BothWatch(hs, cs, pump);
+    }
+
+    [Fact]
+    public void An_opponent_who_leaves_while_you_watch_is_reported_not_waited_for()
+    {
+        var (_, c, hs, cs, pump) = NetDuel(tiebreak: false, hp: 50);
+        string? fault = null;
+        hs.Faulted += why => fault = why;
+        hs.EndPlanning(); cs.EndPlanning(); pump();
+        hs.ReportWatched();
+        c.Dispose(); pump();
+        Assert.False(hs.OpponentWatched);
+        Assert.NotNull(fault);
+    }
+
+    [Fact]
+    public void Sacrifice_drops_Osty_in_its_own_step()
+    {
+        var (p, end, _) = Play(new[] { Cards.Strike() }, new[] { new Play("Sacrifice", new KillOsty()) }, ostyHp: 7);
+        Assert.Equal(0, Stage(p, Phase.SelfPower).Beats[^1].After[1].OstyHp);
+        EndsOnTheTruth(p, end);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 25)]
+    public void The_Gambit_drops_the_bar_on_the_hit_that_kills(bool lizardTail, int hp)
+    {
+        var (p, end, _) = Play(new[] { Cards.Strike() }, Array.Empty<Play>(), them: f =>
+        {
+            f.Set(Powers.TheGambit, 1);
+            f.Set(Powers.BeatingRemnant, 1); // caps hits, not this
+            if (lizardTail) f.Set(Powers.LizardTail, 1);
+        });
+        Assert.Equal(hp, Stage(p, Phase.Chain).Beats[^1].After[1].Hp);
+        EndsOnTheTruth(p, end);
+    }
 }
