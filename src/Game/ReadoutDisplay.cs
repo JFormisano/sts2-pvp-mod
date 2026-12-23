@@ -47,14 +47,15 @@ internal static class ReadoutDisplay
         if (room == null) return;
         if (!alive)
         {
-            _played = new Label { Position = new Vector2(1560, 220), MouseFilter = Control.MouseFilterEnum.Ignore };
-            _played.AddThemeFontSizeOverride("font_size", 22);
+            // A narrow column on the right edge: the opponent, mirroring the player, can reach x = 1735 on a 1920 wide screen.
+            _played = new Label { AnchorLeft = 1, AnchorRight = 1, OffsetLeft = -176, OffsetRight = -4, OffsetTop = 220, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
+            _played.AddThemeFontSizeOverride("font_size", 18);
             room.AddChild(_played);
         }
         const int max = 15;
         var lines = plays.Take(max).Select(PlayName).ToList();
         if (plays.Count > max) lines.Add($"+{plays.Count - max} more");
-        _played!.Text = "Opponent played last turn:\n" + (lines.Count == 0 ? "nothing" : string.Join("\n", lines));
+        _played!.Text = "Opponent played\nlast turn:\n" + (lines.Count == 0 ? "nothing" : string.Join("\n", lines));
         _shownPlays = plays;
         DuelBridge.Log("opponent played: " + (plays.Count == 0 ? "nothing" : string.Join(", ", plays.Select(PlayName))));
     }

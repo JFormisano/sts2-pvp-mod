@@ -50,15 +50,16 @@ internal static class OpponentLook
     }
 
     /// <summary>
-    /// Stands the opponent on the local player's floor line, keeping its distance to the side. The game puts it wherever the fight's
-    /// first enemy stood, which is higher in some fights. Health bar, icons and hitbox are children of the node, so they follow,
-    /// and <see cref="Place"/> measures Osty from here.
+    /// Stands the opponent as the local player's mirror image: on the same floor line, as far right of the middle of the screen as
+    /// the player is left of it. The game puts it wherever the fight's first enemy stood. Health bar, icons and hitbox are children
+    /// of the node, so they follow, and <see cref="Place"/> measures Osty from here.
     /// </summary>
-    public static void StandLevel(NCreature opponent, NCreature local)
+    public static void StandOpposite(NCreature opponent, NCreature local)
     {
-        float before = opponent.GlobalPosition.Y;
-        opponent.GlobalPosition = new Vector2(opponent.GlobalPosition.X, local.GlobalPosition.Y);
-        DuelBridge.Log($"opponent stood level with the player: y {before:0} -> {opponent.GlobalPosition.Y:0}");
+        var before = opponent.GlobalPosition;
+        float middle = local.GetParent<Control>().GlobalPosition.X; // the game places players leftwards from here
+        opponent.GlobalPosition = new Vector2(2f * middle - local.GlobalPosition.X, local.GlobalPosition.Y);
+        DuelBridge.Log($"opponent stood opposite the player at {local.GlobalPosition.X:0}, middle {middle:0}: ({before.X:0}, {before.Y:0}) -> ({opponent.GlobalPosition.X:0}, {opponent.GlobalPosition.Y:0})");
     }
 
     /// <summary>Adds, updates or removes the opponent's Osty to match <paramref name="opponent"/>.</summary>
