@@ -34,7 +34,7 @@ With mods on, the game uses a separate save profile. Your normal progress comes 
 
 - Each duel starts at full max HP.
 - Winning the Act 1 or Act 2 duel earns an elite reward: gold, a relic and a card choice. The Act 3 duel decides the match.
-- A drawn Act 3 duel goes to a one-turn tiebreaker: your whole deck in hand, and the player left with more HP wins.
+- A drawn Act 3 duel goes to a one-turn tiebreaker: your whole deck in hand (30 random cards of a bigger Custom Duel deck), and the player left with more HP wins.
 
 **Turns**
 
