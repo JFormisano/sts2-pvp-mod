@@ -142,6 +142,9 @@ public sealed class NetDuelSession : IAdapterSession
     }
 
     public void Tick(TimeSpan elapsed) => _net.Pump();
+    // By the network turn, which keeps counting through the tiebreaker.
+    public void ReportWatched() => _net.SendWatched(_net.CurrentTurn);
+    public bool OpponentWatched => _net.OpponentWatched(_net.CurrentTurn);
     public void Charge(TimeSpan spent) => _net.Charge(spent);
 
     private void OnDuelBegan(int act) { if (act == _act && !_begun) { _begun = true; BeginTurn(); } }

@@ -1,4 +1,4 @@
-# NetLink API (v1, protocol 4)
+# NetLink API (v1, protocol 5)
 
 Project: `src/NetLink/NetLink.csproj` (net8.0, no game DLLs). Assembly `Sts2Pvp.NetLink`, namespace `Sts2Pvp.NetLink` (+ `.Transport`).
 Branch: `claude/project-thread-85j2bm`.

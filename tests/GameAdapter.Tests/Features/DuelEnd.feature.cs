@@ -26,8 +26,8 @@ namespace GameAdapter.Tests.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Ending a duel", "  A duel ends in a win, a loss or a draw. Duels start at full max HP and\n  nothin" +
-                "g that happens in them carries back into the run.", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new System.Globalization.CultureInfo("en-US"), "Features", "Ending a duel", ("  A duel ends in a win, a loss or a draw. Duels start at full max HP and\r\n  nothi" +
+                "ng that happens in them carries back into the run."), global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         
@@ -112,8 +112,8 @@ namespace GameAdapter.Tests.Features
             {
                 await this.ScenarioStartAsync();
 #line 6
-    await testRunner.GivenAsync("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
-                        "x HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+    await testRunner.GivenAsync(("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
+                        "x HP"), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
 #line 7
     await testRunner.AndAsync("Bob has 6 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
@@ -150,8 +150,8 @@ namespace GameAdapter.Tests.Features
             {
                 await this.ScenarioStartAsync();
 #line 13
-    await testRunner.GivenAsync("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
-                        "x HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+    await testRunner.GivenAsync(("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
+                        "x HP"), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
 #line 14
     await testRunner.AndAsync("Alice has 6 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
@@ -185,8 +185,8 @@ namespace GameAdapter.Tests.Features
             {
                 await this.ScenarioStartAsync();
 #line 19
-    await testRunner.GivenAsync("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
-                        "x HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+    await testRunner.GivenAsync(("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
+                        "x HP"), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
 #line 20
     await testRunner.AndAsync("Alice has 6 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
@@ -226,8 +226,8 @@ namespace GameAdapter.Tests.Features
             {
                 await this.ScenarioStartAsync();
 #line 27
-    await testRunner.GivenAsync("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
-                        "x HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+    await testRunner.GivenAsync(("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
+                        "x HP"), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
 #line 28
     await testRunner.AndAsync("Bob has 20 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
@@ -261,8 +261,8 @@ namespace GameAdapter.Tests.Features
             {
                 await this.ScenarioStartAsync();
 #line 33
-    await testRunner.GivenAsync("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
-                        "x HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+    await testRunner.GivenAsync(("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
+                        "x HP"), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
 #line 34
     await testRunner.AndAsync("Bob has 6 HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
@@ -299,8 +299,8 @@ namespace GameAdapter.Tests.Features
             {
                 await this.ScenarioStartAsync();
 #line 40
-    await testRunner.GivenAsync("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
-                        "x HP", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+    await testRunner.GivenAsync(("a same-screen duel between Alice the Ironclad and Bob the Silent, each with 80 ma" +
+                        "x HP"), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
 #line 41
     await testRunner.ThenAsync("the duel started with 80 HP for Alice", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
