@@ -513,8 +513,8 @@ AResultIsKept == \A s \in Sides :
     \/ Did("abort", Other(s)) /\ R(s).who = Nobody
     \/ MayDesync
 
-(* Two games that computed different duels never name a winner. Only a cut *)
-(* can prevent this (known limit c).                                      *)
+(* Two games that computed different duels never name a winner. Holds     *)
+(* when nothing else goes wrong; with a cut both can win (known limit c). *)
 ADesyncIsNoResult ==
   fate[Host] /= fate[Guest] => \A s \in Sides : R(s).who \in {Nobody, Ongoing}
 
