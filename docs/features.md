@@ -49,9 +49,34 @@ Reach: Host, Full match; both ready.
 Route: `match`. For a boss: `skip boss`, then `skip enemies` and win the fight.
 
 ### Custom Duel
-What: one duel and no climb.
+What: one duel and no climb. Both build a deck, relics and potions within limits the host sets.
 Reach: Host, Custom Duel; both ready.
-Route: `duel`
+Route: `duel` (both keep the starter deck)
+
+### Duel rules
+What: the host's limits on deck size, copies, upgrades, relics and potions, and the starting health. The guest only reads them, and a change takes the guest's Ready back.
+Reach: in a Custom Duel's lobby, on the right. Minus and plus (hold to go faster), or click the health and type it.
+Route: `custom-duel-lobby`
+
+### Build your loadout: cards
+What: pick cards of your character and colorless ones, with search and filters. Your deck is on the right, where a card is removed or upgraded.
+Reach: in a Custom Duel's lobby, press Build your loadout.
+Route: `custom-duel-lobby`, then `click "Build your loadout"`
+
+### Build your loadout: relics and potions
+What: two more tabs in the builder, for any relic and potion. Your starting relic is free.
+Reach: in the builder, press Relics or Potions.
+Route: `custom-duel-lobby`, then `click "Build your loadout"` and `click "Relics"`
+
+### Loadout that breaks the rules
+What: the builder says in red what does not fit, and the lobby's check mark is dimmed until it does. Nothing is removed for you.
+Reach: go over a limit in the builder, or the host lowers one.
+Route: `custom-duel-lobby`, then the host changes a limit
+
+### Relics with a pick-up effect
+What: relics that do something when you get them, such as a card choice, do it before the duel starts.
+Reach: put one in your loadout; both ready.
+Route: `custom-duel-lobby`, pick the relic, then `go ready`
 
 ### Opponent sign
 What: a stone sign with your opponent's act and floor. Hidden on the map and in duels.
@@ -74,7 +99,7 @@ Reach: die in a normal fight of a full match.
 Route: `match`, then `skip hp 1` in a fight and `click "End Turn"`
 
 ### Result and Rematch
-What: Victory, Defeat, Draw or No result, and why. Rematch brings both back to the lobby.
+What: Victory, Defeat, Draw or No result, and why. Rematch brings both back to the lobby, and in a Custom Duel keeps each loadout.
 Reach: finish a match.
 Route: `duel`, then play it out
 
