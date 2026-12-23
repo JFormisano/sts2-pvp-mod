@@ -351,7 +351,12 @@ internal static class MatchUi
     /// <summary>A popup or the lobby is over the game.</summary>
     public static bool Covering => _popup != null || _lobby != null;
 
-    public static void FocusPadButton() => _popup?.FocusPadButton();
+    /// <summary>A direction was pressed on a controller: give it something to move from, popup first.</summary>
+    public static void FocusPadButton()
+    {
+        if (_popup != null) _popup.FocusPadButton();
+        else _lobby?.FocusForPad();
+    }
 
     /// <summary>The run is starting: let the lobby fade away as the game's own screen goes black under it.</summary>
     public static void FadeOutLobby()
@@ -394,7 +399,10 @@ internal static class CoveredFocusPatch
     }
 }
 
-/// <summary>A controller reaches Forfeit only by asking: the first direction press gives it focus.</summary>
+/// <summary>
+/// A direction press on a controller. A popup's Forfeit is reached only this way, and so are the lobby's portraits for a
+/// controller picked up while the lobby is already open, when nothing in it has focus.
+/// </summary>
 [HarmonyPatch(typeof(NControllerManager), nameof(NControllerManager._Input))]
 internal static class PadDirectionPatch
 {

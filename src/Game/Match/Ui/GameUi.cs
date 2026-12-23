@@ -2,6 +2,7 @@ using Godot;
 using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 
@@ -116,6 +117,27 @@ internal static class GameUi
 
     // ---------------------------------------------------------------- controls
 
+    /// <summary>
+    /// A controller's A, and Space in the game's keyboard-only mode, reach a button as the game's select action. The game
+    /// leaves Godot's own ui_accept with no keys, so a Godot button takes neither for a press. Like the game's own buttons,
+    /// this one acts on release.
+    /// </summary>
+    private static void PressOnSelect(Button b)
+    {
+        bool down = false;
+        b.FocusExited += () => down = false;
+        b.GuiInput += e =>
+        {
+            if (b.Disabled || e is not InputEventAction || !UsingController) return;
+            if (e.IsActionPressed(MegaInput.select)) down = true;
+            else if (down && e.IsActionReleased(MegaInput.select))
+            {
+                down = false;
+                b.EmitSignal(BaseButton.SignalName.Pressed);
+            }
+        };
+    }
+
     public static Button TealButton(string text, Action onPressed)
     {
         var b = new Button { Text = text, FocusMode = Control.FocusModeEnum.All };
@@ -136,6 +158,7 @@ internal static class GameUi
         b.AddThemeStyleboxOverride("disabled", Flat(new(new Color("2A7472"), 0.4f), new(new Color("174746"), 0.4f), 5, 8));
         b.MouseEntered += () => SfxCmd.Play("event:/sfx/ui/clicks/ui_hover");
         b.Pressed += () => { SfxCmd.Play("event:/sfx/ui/clicks/ui_click"); Press(onPressed); };
+        PressOnSelect(b);
         return b;
     }
 

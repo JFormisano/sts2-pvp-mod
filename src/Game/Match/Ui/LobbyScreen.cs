@@ -81,6 +81,12 @@ internal sealed class LobbyScreen
         if (waiting.ButtonText == null) _portraits.FocusForController();
     }
 
+    public void FocusForPad()
+    {
+        var focused = Root.GetViewport().GuiGetFocusOwner();
+        if (focused == null || !Root.IsAncestorOf(focused)) _portraits.FocusForController();
+    }
+
     private void Pick(CharacterModel character)
     {
         MatchFlow.Pick(character);
