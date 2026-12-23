@@ -35,6 +35,8 @@ public sealed record AutoplayScenario(string Name, string Description, int Hp, s
     /// and power icons draw while each turn is planned.
     /// </summary>
     public int[]? HeldDamage { get; init; }
+    /// <summary>On turn 2 the game layer walks the opponent's played list and takes screenshots of it.</summary>
+    public bool ShowsPlayedList { get; init; }
     /// <summary>Strength the bot gets as turn 1 ends, so that it starts turn 2 with it.</summary>
     public int BotStrength { get; init; }
 }
@@ -119,6 +121,18 @@ public static class AutoplayScripts
             {
                 All_("STONE_ARMOR CHILL DEFEND_DEFECT BASH BULLY DISMANTLE DEADLY_POISON NO_ESCAPE TIMES_UP REND"),
                 All_("DARK_SHACKLES STRIKE_DEFECT"),
+            },
+        },
+        // Net only: the bot's cards carry no card id, so they have no card to show.
+        new AutoplayScenario("playedlist", "Two copies only. Turn 1 plays a potion and cards that make more lines than the tablet holds; turn 2 walks the list with screenshots, then again under a long relic row (set STS2PVP_SHOTS)", 200, new[] { "FIRE_POTION" }, null)
+        {
+            ShowsPlayedList = true, Verify = r => r.Mismatches.FirstOrDefault(),
+            Script = new[]
+            {
+                new ScriptTurn(
+                    "STRIKE_IRONCLAD STRIKE_IRONCLAD STRIKE_IRONCLAD DEFEND_IRONCLAD+ BASH INFLAME SHRUG_IT_OFF DEFEND_IRONCLAD STRIKE_IRONCLAD+".Split(' '),
+                    "STRIKE_IRONCLAD STRIKE_IRONCLAD STRIKE_IRONCLAD DEFEND_IRONCLAD+ FIRE_POTION BASH INFLAME SHRUG_IT_OFF DEFEND_IRONCLAD STRIKE_IRONCLAD+".Split(' '), 0),
+                ScriptTurn.Pass,
             },
         },
         new AutoplayScenario("ostydebuffs", "Random and all-enemy cards against an opponent with Osty: every debuff and hit goes to the player", 200, Array.Empty<string>(), null)
