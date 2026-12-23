@@ -454,6 +454,8 @@ internal sealed class MatchFlow
     private async Task ShowResultAsync(MatchResult r)
     {
         if (r.Reason is MatchEndReason.FinalDuel or MatchEndReason.Tiebreaker) await Task.Delay(1500); // let the last turn be seen
+        for (var until = Godot.Time.GetTicksMsec() + 40_000; HeldDisplay.Playing && !_closed && Godot.Time.GetTicksMsec() < until;)
+            await Task.Delay(50);
         if (_closed) return;
         if (_runStarted) MatchUi.ShowMatchResult(this, r, () => _ = LeaveAsync(), () => _ = RematchAsync());
         else { var friend = FriendName; Close(); MatchUi.ShowNotStarted(r.Detail, friend); }

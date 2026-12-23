@@ -170,8 +170,8 @@ namespace NetLink.Specs.Features
         [Xunit.SkippableTheoryAttribute(DisplayName="Mismatched versions are refused")]
         [Xunit.TraitAttribute("FeatureTitle", "Connecting two players")]
         [Xunit.TraitAttribute("Description", "Mismatched versions are refused")]
-        [Xunit.InlineDataAttribute("1.0", "0.1", "1.1", "0.1", "game version", new string[0])]
-        [Xunit.InlineDataAttribute("1.0", "0.1", "1.0", "0.2", "mod version", new string[0])]
+        [Xunit.InlineDataAttribute("1.0", "0.1", "1.1", "0.1", "game versions", new string[0])]
+        [Xunit.InlineDataAttribute("1.0", "0.1", "1.0", "0.2", "mod builds", new string[0])]
         public async System.Threading.Tasks.Task MismatchedVersionsAreRefused(string hostGame, string hostMod, string clientGame, string clientMod, string reason, string[] exampleTags)
         {
             string[] tagsOfScenario = exampleTags;
@@ -203,6 +203,40 @@ namespace NetLink.Specs.Features
 #line hidden
 #line 22
     await testRunner.AndAsync("both players are disconnected", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [Xunit.SkippableFactAttribute(DisplayName="A build from before the \"watched\" message is refused")]
+        [Xunit.TraitAttribute("FeatureTitle", "Connecting two players")]
+        [Xunit.TraitAttribute("Description", "A build from before the \"watched\" message is refused")]
+        public async System.Threading.Tasks.Task ABuildFromBeforeTheWatchedMessageIsRefused()
+        {
+            string[] tagsOfScenario = ((string[])(null));
+            System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new System.Collections.Specialized.OrderedDictionary();
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A build from before the \"watched\" message is refused", null, tagsOfScenario, argumentsOfScenario, featureTags);
+#line 29
+  this.ScenarioInitialize(scenarioInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                testRunner.SkipScenario();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 30
+    await testRunner.GivenAsync("a host waiting on game \"1.0\" mod \"0.1\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 31
+    await testRunner.WhenAsync("a guest on protocol 4 with the same versions says hello", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 32
+    await testRunner.ThenAsync("the guest is told the mod builds don\'t match", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 33
+    await testRunner.AndAsync("the host has disconnected", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();

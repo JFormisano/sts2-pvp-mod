@@ -148,6 +148,8 @@ namespace Sts2Pvp.DuelCore
         public Play(string label, params Effect[] effects) : this(label, (IReadOnlyList<Effect>)effects) { }
         /// <summary>A turn-start trigger (relic): its self effects apply before the block step.</summary>
         public bool TurnStart { get; init; }
+        /// <summary>The game's id of the card or potion, for showing it on screen; null for a play made by hand. Not part of the duel state.</summary>
+        public string? CardId { get; init; }
         public PlayTraits Traits { get; init; }
         public bool Has(PlayTraits t) => (Traits & t) != 0;
         /// <summary>
