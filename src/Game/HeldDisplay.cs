@@ -5,7 +5,9 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.sts2.Core.Nodes.TopBar;
 using Sts2Pvp.DuelCore;
 
 namespace Sts2Pvp.Game;
@@ -14,7 +16,8 @@ namespace Sts2Pvp.Game;
 /// Keeps the health bars and power icons at the start-of-turn numbers until the turn resolves. The creatures underneath still hold
 /// the preview (<see cref="StateSync.ApplyPreviewAsync"/>), which is what cards read; only while a bar or icon is being drawn are
 /// the held numbers swapped in, without events or hooks. Held: the opponent's HP, max HP, block and powers, their Osty's HP, and
-/// your powers. Your own HP stays live, and your block reads what you will have when the attacks start.
+/// your powers. Your own HP stays live, and your block reads what you will have when the attacks start. A playback moves your HP
+/// too, on your bar and in the top bar.
 /// </summary>
 internal static class HeldDisplay
 {
@@ -167,6 +170,8 @@ internal static class HeldDisplay
 
     private static readonly System.Reflection.MethodInfo RefreshAmount = AccessTools.Method(typeof(NPower), "RefreshAmount");
 
+    private static readonly System.Reflection.MethodInfo UpdateTopBar = AccessTools.Method(typeof(NTopBarHp), "UpdateHealth");
+
     /// <summary>Draws both sides' health bars and power icons again; nothing else would, as their creatures didn't change.</summary>
     public static void Redraw()
     {
@@ -176,6 +181,8 @@ internal static class HeldDisplay
             foreach (var creature in new[] { DuelBridge.Local, DuelBridge.Opponent, DuelBridge.Local?.Player?.Osty, OpponentLook.Osty })
                 if (creature != null && room.GetCreatureNode(creature) is { } node)
                     Redraw(node);
+            // Your HP is in the top bar too, which only draws when the creature's changes.
+            if (NRun.Instance?.GlobalUi?.TopBar?.Hp is { } top && top.IsNodeReady()) UpdateTopBar.Invoke(top, new object[] { 0, 0 });
         }
         catch (Exception e) { ModEntry.Log.Error("[duel] held display: " + e.Message); }
     }
@@ -188,13 +195,14 @@ internal static class HeldDisplay
     }
 }
 
-/// <summary>Everything that draws a health bar's numbers, and the power hover texts, reads the held numbers.</summary>
+/// <summary>Everything that draws a health bar's numbers (the top bar's too), and the power hover texts, reads the held numbers.</summary>
 [HarmonyPatch]
 internal static class HeldDrawPatch
 {
     internal static IEnumerable<System.Reflection.MethodBase> TargetMethods() => new[]
     {
         AccessTools.Method(typeof(NHealthBar), nameof(NHealthBar.RefreshValues)),
+        AccessTools.Method(typeof(NTopBarHp), "UpdateHealth"),
         AccessTools.Method(typeof(NHealthBar), nameof(NHealthBar.SetCreature)),
         AccessTools.Method(typeof(NHealthBar), "SetHpBarContainerSizeWithOffsetsImmediately"),
         AccessTools.Method(typeof(NHealthBar), nameof(NHealthBar.UpdateWidthRelativeToReferenceValue)),

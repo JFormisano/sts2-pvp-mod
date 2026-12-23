@@ -50,6 +50,11 @@ internal sealed class RulesPanel
         return GameUi.OnScreen(Root, button, x, y, 44, 44);
     }
 
+    // For the test driver.
+    public Button? Button(RuleId id, int direction) => _rows.Where(r => r.Id == id).Select(r => direction < 0 ? r.Minus : r.Plus).FirstOrDefault();
+    public int ButtonCount => _rows.Sum(r => (r.Minus != null ? 1 : 0) + (r.Plus != null ? 1 : 0));
+    public string Values => string.Join(" ", _rows.Select(r => r.Value.Text));
+
     public void Show(CustomDuelRules rules)
     {
         _rules = rules;
