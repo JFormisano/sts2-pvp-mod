@@ -24,7 +24,7 @@ internal static partial class ReadoutDisplay
     private static TurnForecast? _forecast;
     /// <summary>The preview, its number of plays and the end-of-turn plays the forecast was worked out from.</summary>
     private static (OpponentPreview? Preview, int Plays, IReadOnlyList<Play> TurnEnd) _forecastFor;
-    private static ((OpponentPreview?, int, IReadOnlyList<Play>), int, int, Creature?) _drawnFor;
+    private static ((OpponentPreview?, int, IReadOnlyList<Play>), int, int, Creature?)? _drawnFor;
 
     /// <summary>The game's own icon for this power shows an old number, so ours takes its place.</summary>
     internal static bool Replaced(PowerModel power) => Mine.Replaces(power) || Theirs.Replaces(power);
