@@ -38,6 +38,8 @@ Exact cards turn by turn (`ScriptTurn`), checked against the duel state and the 
 
 All of these but `ostytank` passed in the game on game version 0.111.1, on a test build of this branch merged with the power icons change. `ostytank` passed later as a single run, on combined build 430ab2f.
 
+With `STS2PVP_TIMING=1`, the log also gets `[duel] TIMING readout ...` lines: what the duel screen's per-frame update costs (average, worst, memory).
+
 Log lines: `[autoplay] turn N plan: ...`, `[duel] RESOLVED turn=N hp0=.. hp1=.. hash=.. outcome=..` (one per turn), and finally `[autoplay] RESULT scenario=.. pass=true|false outcome=.. turns=.. reason=..`. The game then quits (`STS2PVP_AUTOPLAY_QUIT=0` keeps it open; exit code 0 = pass, 1 = fail). A 240 s watchdog fails a stalled duel (the `timer` scenario's first turn idles 120 s by design, under the watchdog).
 
 Run all: `powershell -File tests\autoplay\run-autoplay.ps1` (add `-Net` for two instances). The script copies each run's log to `tests\autoplay\out\`.
