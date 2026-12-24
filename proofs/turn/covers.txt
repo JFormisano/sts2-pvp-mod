@@ -3,5 +3,5 @@
 af02c92ffcf9147672c02f0ee77bf1d743ee0527 src/NetLink/Abstractions.cs
 ce368990b463deccf623084bb697b3cd5ea45cfe src/GameAdapter.Core/NetDuelSession.cs
 ff26de93d3f25792a15312e65792a30e27e89ed7 src/GameAdapter.Core/ChoiceTimeout.cs
-0228a787e2c08d6b3f762b92704fc2813c60a6d1 src/Game/DuelBridge.cs
+4e4457f2167d1d3250acb536ac4efbd637afa28e src/Game/DuelBridge.cs
 49758a0ff88735b8a0ba86d8274a4779ac258a0c src/Game/PlaybackView.cs
