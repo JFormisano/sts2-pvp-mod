@@ -50,7 +50,7 @@ public sealed class RealAdapter : IAdapterSession
 
     HotSeatSession session = null!; SessionSetup setup = null!; Random rng = null!;
     List<string>[] hand = null!, draw = null!, discard = null!; int[] energy = null!; List<string>[] queued = null!;
-    bool started; ResolutionLog? last; int turnStartedFor;
+    bool started; ResolutionLog? last;
     readonly CoreMapper realCore = new();
 
     public void Start(SessionSetup s)

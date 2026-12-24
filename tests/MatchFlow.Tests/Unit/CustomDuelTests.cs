@@ -219,8 +219,8 @@ public class CustomDuelTests
         var (h, g) = LoopbackTransport.CreatePair();
         NetMatchSession Session(ITransport t, bool host, RematchStart rematch = RematchStart.None) =>
             new(new NetSession(t, host, new SessionOptions { Seed = "S", Mode = host ? MatchMode.CustomDuel : MatchMode.Full, Rematch = rematch, Clock = clock }));
-        var host = Session(h, true);
-        var guest = Session(g, false);
+        NetMatchSession host = Session(h, true);
+        NetMatchSession guest = Session(g, false);
         void Deliver()
         {
             for (int i = 0; i < 12; i++)
