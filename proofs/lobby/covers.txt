@@ -5,6 +5,6 @@ d6cd951b6e051dd6f516a01a00bb42858b357835 src/NetLink/NetSession.Duel.cs
 230570f16025c3ebd112c068b1e27d71a4a269ad src/GameAdapter.Core/Match/NetMatchSession.cs
 ed8c5be65bf6ed9f31235ff6a8e763fdf4b9e789 src/GameAdapter.Core/Match/NetMatchSession.Link.cs
 61867aba565701633eeaea15a2af2f15cce32d67 src/GameAdapter.Core/Match/NetMatchSession.Result.cs
-c69bcb28ae0109ec914c2431855646d7e48d4768 src/Game/Match/MatchFlow.cs
+2b4b292b4efa7b716043bd4828aecf407eda6d4d src/Game/Match/MatchFlow.cs
 01cf3433dc6d9e68b1d6f8aeb8ad6f09d159d93d src/Game/Match/MatchFlow.Lobby.cs
 ab1866dbec5aaf713547ad9866c4eb320479bced src/Game/Match/MatchFlow.Ending.cs

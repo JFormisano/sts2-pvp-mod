@@ -75,10 +75,10 @@ internal sealed partial class MatchFlow
     /// <summary>The only place that pumps the link during a match. Runs on loading screens too.</summary>
     internal void Tick(double delta)
     {
-        Try("link", Match.Tick);
-        if (LobbyCheck.Enabled) Try("lobby check", () => LobbyCheck.Frame(this, delta, _isHost));
-        if (BuilderCheck.Enabled) Try("builder check", () => BuilderCheck.Frame(this, delta, _isHost));
-        if (RematchCheck.Enabled) Try("rematch check", () => RematchCheck.Frame(this, delta, _isHost));
+        // Every frame: written out so that an ordinary frame allocates nothing here.
+        try { Match.Tick(); }
+        catch (Exception e) { Fail("link", e); }
+        if (LobbyCheck.Enabled || BuilderCheck.Enabled || RematchCheck.Enabled) RunChecks(delta);
         if (_autoReady && !(RematchCheck.Enabled && RematchCheck.HoldReady) && !(LobbyCheck.Enabled && LobbyCheck.HoldReady) && !(BuilderCheck.Enabled && BuilderCheck.HoldReady) && !Match.LocalReady && Match.CanReady && (_lobbyFor += delta) > ReadyDelay) Try("ready", Ready);
         try
         {
@@ -87,6 +87,14 @@ internal sealed partial class MatchFlow
             if (MatchAutoplay.Enabled) MatchAutoplay.Frame(this, delta);
         }
         catch (Exception e) { ModEntry.Log.Error("[match] frame: " + e); } // display and test code only: the match goes on
+    }
+
+    /// <summary>TEST: the in-game checks. Apart from <see cref="Tick"/>, whose frames would otherwise all pay for their lambdas.</summary>
+    private void RunChecks(double delta)
+    {
+        if (LobbyCheck.Enabled) Try("lobby check", () => LobbyCheck.Frame(this, delta, _isHost));
+        if (BuilderCheck.Enabled) Try("builder check", () => BuilderCheck.Frame(this, delta, _isHost));
+        if (RematchCheck.Enabled) Try("rematch check", () => RematchCheck.Frame(this, delta, _isHost));
     }
 
     /// <summary>Between leaving the act boss's rewards and the start of the next act.</summary>
