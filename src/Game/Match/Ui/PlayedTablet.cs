@@ -1,6 +1,5 @@
 using Godot;
 using MegaCrit.Sts2.Core.Helpers;
-using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -16,7 +15,7 @@ namespace Sts2Pvp.Game;
 /// moving to it with a controller, shows the card (<see cref="PlayedHover"/>). It hangs where the signs hang, under the
 /// relics and every screen, and lives only as long as the combat room it was made for.
 /// </summary>
-internal sealed class PlayedTablet : StoneSign
+internal sealed partial class PlayedTablet : StoneSign
 {
     private const float ListLeft = 8, BarX = 153, BarY = 76, BarWidth = 10;
     private const int NameSize = 20, CountSize = 19, SmallestName = 11;
@@ -35,7 +34,7 @@ internal sealed class PlayedTablet : StoneSign
     private readonly NCombatRoom _room;
     private readonly SceneTree _tree;
     private PlayedRow? _selected;
-    private bool _hidVersion, _blocked;
+    private bool _hidVersion, _blocked, _removed;
 
     public PlayedTablet(NGlobalUi ui, NCombatRoom room) : base(PlayedList.Width, PlayedList.Height(1))
     {
@@ -103,8 +102,11 @@ internal sealed class PlayedTablet : StoneSign
         else ActiveScreenContext.Instance.FocusOnDefaultControl();
     }
 
+    /// <summary>Safe to call again: the frame hook removes a tablet whose room is gone, and so does the next duel's reset.</summary>
     public void Remove()
     {
+        if (_removed) return;
+        _removed = true;
         _tree.ProcessFrame -= Frame;
         RestoreVersion();
         _hover.Free();
@@ -222,7 +224,7 @@ internal sealed class PlayedTablet : StoneSign
     internal static string PlayName(Play p)
     {
         if (!p.Has(PlayTraits.Potion)) return p.Label;
-        return ModelDb.AllPotions.FirstOrDefault(m => m.Id.Entry == p.Label)?.Title.GetFormattedText() ?? p.Label;
+        return PlayedModels.Potion(p.Label)?.Title.GetFormattedText() ?? p.Label;
     }
 
     private void Heading(string text, int size, Color color, float y)
@@ -275,37 +277,5 @@ internal sealed class PlayedTablet : StoneSign
         // The carved line under the heading.
         Art.DrawLine(new Vector2(14, 69), new Vector2(w - 14, 69), GameUi.DarkBox, 3, true);
         Art.DrawLine(new Vector2(14, 71.5f), new Vector2(w - 14, 71.5f), new Color("41616F"), 2, true);
-    }
-
-    /// <summary>One line: its highlight, and the flask that marks a potion.</summary>
-    private sealed class PlayedRow : Control
-    {
-        public PlayedLine Line { get; }
-        private bool _selected;
-
-        public PlayedRow(PlayedLine line)
-        {
-            Line = line;
-            Draw += DrawRow;
-        }
-
-        public bool Selected
-        {
-            set { _selected = value; QueueRedraw(); }
-        }
-
-        private void DrawRow()
-        {
-            if (_selected)
-            {
-                var box = new Rect2(1, 1, Size.X - 2, Size.Y - 2);
-                DrawRect(box, new Color("41616F"));
-                DrawRect(box, GameUi.Gold, filled: false, width: 2);
-            }
-            if (!Line.Potion) return;
-            Vector2[] flask = { new(11, 9), new(17, 9), new(17, 15), new(22, 25), new(20, 27), new(8, 27), new(6, 25), new(11, 15) };
-            DrawColoredPolygon(flask, GameUi.Gold);
-            DrawLine(new Vector2(9, 8), new Vector2(19, 8), GameUi.Gold, 2);
-        }
     }
 }

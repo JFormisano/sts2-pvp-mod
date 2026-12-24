@@ -46,7 +46,7 @@ internal sealed class PlayedHover
             float screen = _root.GetViewportRect().Size.X;
             if (line.Potion)
             {
-                if (ModelDb.AllPotions.FirstOrDefault(m => m.Id.Entry == line.Play.Label) is { } potion)
+                if (PlayedModels.Potion(line.Play.Label) is { } potion)
                     Tips(potion.HoverTips, new Vector2(tabletLeft - TipWide - 6, lineTop));
                 return;
             }
@@ -79,11 +79,8 @@ internal sealed class PlayedHover
 
     private static CardModel? Card(PlayedLine line)
     {
-        var id = line.Play.CardId;
-        var card = id == null ? null : ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == id)?.ToMutable();
-        if (card == null || !line.Upgraded || !card.IsUpgradable) return card;
-        card.UpgradeInternal();
-        card.FinalizeUpgradeInternal();
+        var card = line.Play.CardId is { } id ? PlayedModels.Card(id) : null;
+        if (card != null && line.Upgraded && card.IsUpgradable) PlayedModels.Upgrade(card);
         return card;
     }
 

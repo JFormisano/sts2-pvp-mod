@@ -11,6 +11,20 @@ public static class DuelReadout
     /// </summary>
     private static readonly HashSet<string> NotShown = new(StringComparer.Ordinal) { Powers.DieForYou, Powers.ToricToughnessLater, Powers.BeltBuckle };
 
+    /// <summary>
+    /// Adds to <paramref name="hash"/> everything the icon answers below read from the two fighters: while it comes out the same,
+    /// so do <see cref="NeedingIcon"/>, <see cref="NotYetShown"/> and <see cref="FinalAmount"/>. The screen asks every frame and
+    /// redraws only on a change, so a rule here that reads something new has to add it.
+    /// </summary>
+    public static void AddInputs(ref HashCode hash, Fighter f, Fighter foe)
+    {
+        hash.Add(f.Hp);
+        hash.Add(f.MaxHp);
+        foreach (var (power, stacks) in f.Powers) { hash.Add(power); hash.Add(stacks); }
+        hash.Add(foe.Hp);
+        hash.Add(foe.Doom);
+    }
+
     /// <param name="foe">The other fighter; Undying Sigil depends on them.</param>
     public static IReadOnlyList<(string Power, int Amount)> ShownPowers(Fighter f, Fighter? foe = null) =>
         f.Powers.Where(p => !NotShown.Contains(p.Key) && !Idle(p.Key, f, foe))

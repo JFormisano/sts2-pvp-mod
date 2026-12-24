@@ -6,4 +6,4 @@ bc36f6acfb43e139ea5171f322e45f60c74da32a src/NetLink/NetSession.Lobby.cs
 ce368990b463deccf623084bb697b3cd5ea45cfe src/GameAdapter.Core/NetDuelSession.cs
 ff26de93d3f25792a15312e65792a30e27e89ed7 src/GameAdapter.Core/ChoiceTimeout.cs
 4e4457f2167d1d3250acb536ac4efbd637afa28e src/Game/DuelBridge.cs
-49758a0ff88735b8a0ba86d8274a4779ac258a0c src/Game/PlaybackView.cs
+faa88f2c4119372d4821c2599724ee316c69a36c src/Game/PlaybackView.cs

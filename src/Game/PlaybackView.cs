@@ -218,7 +218,7 @@ internal static class PlaybackView
             if (play?.CardId is not { } id) return;
             if (play.Has(PlayTraits.Potion))
             {
-                if (ModelDb.AllPotions.FirstOrDefault(p => p.Id.Entry == id) is not { } potion) return;
+                if (PlayedModels.Potion(id) is not { } potion) return;
                 var box = new VBoxContainer { Position = new Vector2(960, 380), MouseFilter = Control.MouseFilterEnum.Ignore };
                 box.AddChild(new TextureRect
                 {
@@ -230,13 +230,8 @@ internal static class PlaybackView
                 _shown = box;
                 return;
             }
-            if (ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == id) is not { } model) return;
-            var card = model.ToMutable();
-            if (play.Has(PlayTraits.Upgraded))
-            {
-                card.UpgradeInternal();
-                card.FinalizeUpgradeInternal();
-            }
+            if (PlayedModels.Card(id) is not { } card) return;
+            if (play.Has(PlayTraits.Upgraded)) PlayedModels.Upgrade(card);
             if (NCard.Create(card) is not { } node) return;
             _root.AddChild(node);
             node.UpdateVisuals(PileType.None, CardPreviewMode.Normal);
