@@ -27,15 +27,25 @@ internal static class CardPlayPatch
             ? DuelBridge.Begin(card: __instance, aimedAtOsty: !isAutoPlay && target != null && target == OpponentLook.Osty) : null;
     }
 
-    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
-    {
-        if (__state != null) __result = Recorder.Finish(__state, __result);
-    }
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result) => __result = Recorder.Finish(__state, __result);
 }
 
 internal static class Recorder
 {
-    public static async Task Finish(DuelBridge.RecordFrame frame, Task inner)
+    /// <summary>A hook on a relic or power of yours: recorded as its own play, unless a play is already being recorded.</summary>
+    public static DuelBridge.RecordFrame? BeginHook(object source, bool? orbTurnEnd = null)
+    {
+        var owner = source is RelicModel relic ? relic.Owner?.Creature : (source as PowerModel)?.Owner;
+        if (!DuelBridge.Active || DuelBridge.Recording != null || owner != DuelBridge.Local) return null;
+        var frame = DuelBridge.Begin(orbTurnEnd: orbTurnEnd);
+        if (Autoplay.Enabled) Autoplay.NoteHook(source.GetType().Name);
+        return frame;
+    }
+
+    /// <summary>The game's task, which ends the recording when it finishes. Unchanged if nothing was being recorded.</summary>
+    public static Task Finish(DuelBridge.RecordFrame? frame, Task inner) => frame == null ? inner : FinishAsync(frame, inner);
+
+    private static async Task FinishAsync(DuelBridge.RecordFrame frame, Task inner)
     {
         try { await inner; }
         finally { DuelBridge.End(frame); }
@@ -52,10 +62,7 @@ internal static class PotionUsePatch
             ? DuelBridge.Begin(potion: __instance, aimedAtOsty: target != null && target == OpponentLook.Osty) : null;
     }
 
-    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
-    {
-        if (__state != null) __result = Recorder.Finish(__state, __result);
-    }
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result) => __result = Recorder.Finish(__state, __result);
 }
 
 /// <summary>
@@ -76,17 +83,9 @@ internal static class OutsidePlayTriggerPatch
         }
     }
 
-    static void Prefix(object __instance, out DuelBridge.RecordFrame? __state)
-    {
-        var owner = __instance is RelicModel relic ? relic.Owner?.Creature : (__instance as PowerModel)?.Owner;
-        __state = DuelBridge.Active && DuelBridge.Recording == null && owner == DuelBridge.Local ? DuelBridge.Begin() : null;
-        if (__state != null && Autoplay.Enabled) Autoplay.NoteHook(__instance.GetType().Name);
-    }
+    static void Prefix(object __instance, out DuelBridge.RecordFrame? __state) => __state = Recorder.BeginHook(__instance);
 
-    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
-    {
-        if (__state != null) __result = Recorder.Finish(__state, __result);
-    }
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result) => __result = Recorder.Finish(__state, __result);
 }
 
 /// <summary>
@@ -99,7 +98,7 @@ internal static class OrbTurnEndPatch
 {
     static void Prefix(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue __instance, out DuelBridge.RecordFrame? __state) =>
         __state = OrbScope.IsLocal(__instance) ? DuelBridge.Begin(orbTurnEnd: true) : null;
-    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result) { if (__state != null) __result = Recorder.Finish(__state, __result); }
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result) => __result = Recorder.Finish(__state, __result);
 }
 
 [HarmonyPatch(typeof(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue), nameof(MegaCrit.Sts2.Core.Entities.Orbs.OrbQueue.AfterTurnStart))]

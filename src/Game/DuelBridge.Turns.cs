@@ -54,11 +54,17 @@ public static partial class DuelBridge
         s.Continue();
         while (s.Phase == AdapterPhase.TurnResolved && ReferenceEquals(s.LastResult, shown))
         {
-            if (Aborted) { AbortDuel(); return false; }
-            if (Session != s) return false;
+            if (!StillRunning(s)) return false;
             await Task.Delay(50);
         }
         return true;
+    }
+
+    /// <summary>False: the match ended (the fight is ended here) or the run was left, so whoever is waiting must stop.</summary>
+    private static bool StillRunning(IAdapterSession s)
+    {
+        if (Aborted) { AbortDuel(); return false; }
+        return Session == s;
     }
 
     /// <summary>Waits for the turn's result and shows it. False: the match ended or the run was left, so stop.</summary>
@@ -67,8 +73,7 @@ public static partial class DuelBridge
         // The frame hook pumps the link; here we only wait.
         while (s.Phase is AdapterPhase.WaitingForOpponent or AdapterPhase.Planning or AdapterPhase.Handoff)
         {
-            if (Aborted) { AbortDuel(); return false; }
-            if (Session != s) return false;
+            if (!StillRunning(s)) return false;
             if (s.Phase != AdapterPhase.WaitingForOpponent && s is HotSeatSession) Bot!.PlayTurn(s);
             await Task.Delay(50);
         }
@@ -79,8 +84,7 @@ public static partial class DuelBridge
         if (Autoplay.Enabled) Autoplay.OnResolved(s.State, s.LastResult!);
         await PlaybackView.PlayAsync(s);
         ReadoutDisplay.Watched(s.LastResult);
-        if (Aborted) { AbortDuel(); return false; }
-        if (Session != s) return false;
+        if (!StillRunning(s)) return false;
         // The combat must already be ending when a fighter is shown at 0 HP.
         if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
         await StateSync.ApplyTruthAsync(s.State);
@@ -104,8 +108,7 @@ public static partial class DuelBridge
         {
             for (var until = Godot.Time.GetTicksMsec() + 45_000; !s.OpponentWatched && Godot.Time.GetTicksMsec() < until;)
             {
-                if (Aborted) { AbortDuel(); return false; }
-                if (Session != s) return false;
+                if (!StillRunning(s)) return false;
                 await Task.Delay(50);
             }
         }
@@ -147,8 +150,7 @@ public static partial class DuelBridge
         if (s.Phase == AdapterPhase.Handoff && Bot != null) s.ConfirmHandoff(); // bot duel: no cover screen needed
         while (s.Phase == AdapterPhase.NotStarted || s.Phase == AdapterPhase.WaitingForOpponent)
         {
-            if (Aborted) { AbortDuel(); return; }
-            if (Session != s) return;
+            if (!StillRunning(s)) return;
             await Task.Delay(50);
         }
         // Not "did it start just now": a tiebreaker that waited out the opponent's extra turn was already on when this turn began.

@@ -17,6 +17,13 @@ using Sts2Pvp.GameAdapter;
 
 namespace Sts2Pvp.Game;
 
+internal static class DuelSide
+{
+    /// <summary>Which fighter of the duel a creature is; null for anything else (your own Osty, a creature already gone).</summary>
+    public static CommandTarget? Of(Creature creature) =>
+        creature == DuelBridge.Local ? CommandTarget.Self : creature == DuelBridge.Opponent ? CommandTarget.Opponent : null;
+}
+
 /// <summary>2a. Record damage a card deals instead of dealing it.</summary>
 [HarmonyPatch]
 internal static class RecordDamagePatch
@@ -49,7 +56,7 @@ internal static class RecordDamagePatch
                     Unblockable: props.HasFlag(ValueProp.Unblockable), Unpowered: props.HasFlag(ValueProp.Unpowered)));
                 continue;
             }
-            var target = t == DuelBridge.Opponent ? CommandTarget.Opponent : t == DuelBridge.Local ? CommandTarget.Self : (CommandTarget?)null;
+            var target = DuelSide.Of(t);
             if (target == null) continue; // your own Osty and anything else: not part of the duel board
             bool unblockable = props.HasFlag(ValueProp.Unblockable);
             DuelBridge.Recording!.Add(target == CommandTarget.Self
@@ -108,7 +115,7 @@ internal static class RecordPowerPatch
         }
         // Own hand/energy/deck powers (EnergyNextTurn, RetainHand...) are "now": let the game apply them.
         if (target == DuelBridge.Local && CommandMapper.IsPassThroughPower(power.Id.Entry)) return true;
-        var who = target == DuelBridge.Local ? CommandTarget.Self : target == DuelBridge.Opponent ? CommandTarget.Opponent : (CommandTarget?)null;
+        var who = DuelSide.Of(target);
         if (target == DuelBridge.Local && CommandMapper.IsAlsoAppliedInGame(power.Id.Entry))
         {
             // Stacks on a power we already have go on to ModifyAmount, which records them (2c').
@@ -134,7 +141,7 @@ internal static class RecordPowerStacksPatch
         if (!DuelBridge.IsRecordingFor(cardSource)
             || !CommandFilters.IsAddedStack(DuelBridge.Mapper, power.Id.Entry, (int)offset, applier != null || cardSource != null)) return true;
         var target = power.Owner;
-        var who = target == DuelBridge.Local ? CommandTarget.Self : target == DuelBridge.Opponent ? CommandTarget.Opponent : (CommandTarget?)null;
+        var who = DuelSide.Of(target);
         if (who == null) return true;
         DuelBridge.Recording!.Add(new GameCommand(CommandKind.ApplyPower, (int)offset, Target: who.Value, PowerId: power.Id.Entry));
         if (who == CommandTarget.Self && CommandMapper.IsAlsoAppliedInGame(power.Id.Entry)) return true;
