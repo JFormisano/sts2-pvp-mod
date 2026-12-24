@@ -81,22 +81,23 @@ namespace Sts2Pvp.DuelCore
                 int summon = f.Get(Powers.SummonNextTurn);
                 if (summon > 0) { ApplySelf(State, p, new SummonOsty(summon), ev); f.Set(Powers.SummonNextTurn, 0); }
             }
+            var gains = new int[2]; // block gains, for Juggernaut
             for (int p = 0; p < 2; p++)
             {
                 if (!State.Takes(p)) continue;
                 var f = State[p];
                 int start = f.Get(Powers.BlockNextTurn);
-                if (start > 0) { f.Block += start; ev.Add(new DuelEvent(EventKind.GainBlock, p, start)); }
+                if (start > 0) { f.Block += start; ev.Add(new DuelEvent(EventKind.GainBlock, p, start)); gains[p]++; }
                 f.Set(Powers.BlockNextTurn, 0);
                 int toric = f.Get(Powers.ToricToughness);
-                if (toric > 0) { f.Block += toric; ev.Add(new DuelEvent(EventKind.GainBlock, p, toric)); }
+                if (toric > 0) { f.Block += toric; ev.Add(new DuelEvent(EventKind.GainBlock, p, toric)); gains[p]++; }
                 f.Set(Powers.ToricToughness, f.Get(Powers.ToricToughnessLater));
                 f.Set(Powers.ToricToughnessLater, 0);
                 f.TongueUsed = false;
-                if (f.Get(Powers.CrimsonMantle) > 0) f.Block += f.Get(Powers.CrimsonMantle);
+                if (f.Get(Powers.CrimsonMantle) > 0) { f.Block += f.Get(Powers.CrimsonMantle); gains[p]++; }
                 // Shroud answers each of this turn start's Doom (Countdown's and Neurosurge's).
-                if (f.Get(Powers.Countdown) > 0) f.Block += f.Get(Powers.Shroud);
-                if (f.Get(Powers.Neurosurge) > 0) f.Block += f.Get(Powers.Shroud);
+                if (f.Get(Powers.Countdown) > 0 && f.Get(Powers.Shroud) > 0) { f.Block += f.Get(Powers.Shroud); gains[p]++; }
+                if (f.Get(Powers.Neurosurge) > 0 && f.Get(Powers.Shroud) > 0) { f.Block += f.Get(Powers.Shroud); gains[p]++; }
             }
             for (int p = 0; p < 2; p++)
             {
@@ -130,7 +131,8 @@ namespace Sts2Pvp.DuelCore
                 if (f.Get(Powers.Inferno) > 0) LoseHpNow(State, p, 1, true, ev); // the loss sets off the hit
                 if (f.Get(Powers.ShadowStep) > 0) { f.AddPower(Powers.DoubleDamage, f.Get(Powers.ShadowStep)); f.Set(Powers.ShadowStep, 0); }
             }
-            // Hits: what the HP lost above set off, then Rolling Boulder.
+            // Hits: Juggernaut for the block above, what the HP lost above set off, then Rolling Boulder.
+            JuggernautHits(State, gains, ev);
             AnswerLosses(State, ev);
             for (int p = 0; p < 2; p++)
             {
@@ -338,7 +340,7 @@ namespace Sts2Pvp.DuelCore
                 if (s[p].Get(Powers.Plating) > 0) s[p].AddPower(Powers.Plating, -1);
             }
             Mark(ev, from, Phase.Block);
-            // Juggernaut answers the block gains made so far. Shroud's block below sets none off, but is in before the hits.
+            // Juggernaut answers every block gain; its hits wait until Shroud's block below is in too.
             var gains = new int[2];
             for (int p = 0; p < 2; p++) gains[p] = ev.Count(x => x.Kind == EventKind.GainBlock && x.Player == p && x.Amount > 0 && x.Phase == Phase.Block);
             // Shroud: the block for this turn's Doom is there before either chain, so neither player goes first.
@@ -348,12 +350,11 @@ namespace Sts2Pvp.DuelCore
                     + Enumerable.Range(0, plays[p].Count).Count(i => Measured(p, i, DamageRider.Doom) > 0);
                 int shroud = applications * s[p].Get(Powers.Shroud);
                 s[p].Block += shroud;
-                if (shroud > 0) ev.Add(new DuelEvent(EventKind.GainBlock, p, shroud, null, Phase.Block) { Stage = Phase.Block });
+                if (shroud > 0) { ev.Add(new DuelEvent(EventKind.GainBlock, p, shroud, null, Phase.Block) { Stage = Phase.Block }); gains[p] += applications; }
             }
             // Juggernaut and Inferno are hits, so they wait until all block is in.
             from = ev.Count;
-            for (int p = 0; p < 2; p++)
-                for (int g = 0; g < gains[p] && s[p].Get(Powers.Juggernaut) > 0; g++) HitFighter(s[1 - p], 1 - p, s[p].Get(Powers.Juggernaut), false, true, ev);
+            JuggernautHits(s, gains, ev);
             AnswerLosses(s, ev);
             Mark(ev, from, Phase.Chain);
             for (int p = 0; p < 2; p++)
@@ -585,6 +586,12 @@ namespace Sts2Pvp.DuelCore
                 foreach (int hit in s[p].InfernoDue) HitFighter(s[1 - p], 1 - p, hit, false, true, ev);
                 s[p].InfernoDue.Clear();
             }
+        }
+
+        private static void JuggernautHits(DuelState s, int[] gains, List<DuelEvent> ev)
+        {
+            for (int p = 0; p < 2; p++)
+                for (int g = 0; g < gains[p] && s[p].Get(Powers.Juggernaut) > 0; g++) HitFighter(s[1 - p], 1 - p, s[p].Get(Powers.Juggernaut), false, true, ev);
         }
 
         /// <summary>Necro Mastery: the HP Osty lost comes out of the opponent too.</summary>
