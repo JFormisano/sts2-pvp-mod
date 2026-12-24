@@ -318,7 +318,7 @@ namespace Sts2Pvp.DuelCore
                         Mark(ev, mark, Phase.SelfPower, p, i);
                     }
 
-            // Step 3: attack chains. Juggernaut goes first: all block is in by now, so the order between players doesn't matter. Offense (Strength, Weak) and Body Slam block are read once, now: debuffs the opponent applies
+            // Step 3: attack chains. Juggernaut goes first, once all block is in, so the order between players doesn't matter. Offense (Strength, Weak) and Body Slam block are read once, now: debuffs the opponent applies
             // this turn only bite from next turn, and the two chains don't affect each other, so they can run one after the other.
             var offense = new Offense[2];
             for (int p = 0; p < 2; p++) offense[p] = new Offense { Str = s[p].Strength, Weak = s[p].Weak, Block = s[p].Block, Vulnerable = s[p].Vulnerable, Debilitate = s[p].Get(Powers.Debilitate), Shrink = s[p].Get(Powers.Shrink) };
@@ -339,13 +339,9 @@ namespace Sts2Pvp.DuelCore
                 if (s[p].Get(Powers.Plating) > 0) s[p].AddPower(Powers.Plating, -1);
             }
             Mark(ev, from, Phase.Block);
-            from = ev.Count;
-            for (int p = 0; p < 2; p++)
-            {
-                int gains = ev.Count(x => x.Kind == EventKind.GainBlock && x.Player == p && x.Amount > 0 && x.Phase == Phase.Block);
-                for (int g = 0; g < gains && s[p].Get(Powers.Juggernaut) > 0; g++) HitFighter(s[1 - p], 1 - p, s[p].Get(Powers.Juggernaut), false, true, ev);
-            }
-            Mark(ev, from, Phase.Chain);
+            // Juggernaut answers the block gains made so far. Shroud's block below sets none off, but is in before the hits.
+            var gains = new int[2];
+            for (int p = 0; p < 2; p++) gains[p] = ev.Count(x => x.Kind == EventKind.GainBlock && x.Player == p && x.Amount > 0 && x.Phase == Phase.Block);
             // Shroud: the block for this turn's Doom is there before either chain, so neither player goes first.
             for (int p = 0; p < 2; p++)
             {
@@ -355,8 +351,10 @@ namespace Sts2Pvp.DuelCore
                 s[p].Block += shroud;
                 if (shroud > 0) ev.Add(new DuelEvent(EventKind.GainBlock, p, shroud, null, Phase.Block) { Stage = Phase.Block });
             }
-            // Inferno answering the HP lost so far is a hit, so it waits until all block is in.
+            // Juggernaut and Inferno are hits, so they wait until all block is in.
             from = ev.Count;
+            for (int p = 0; p < 2; p++)
+                for (int g = 0; g < gains[p] && s[p].Get(Powers.Juggernaut) > 0; g++) HitFighter(s[1 - p], 1 - p, s[p].Get(Powers.Juggernaut), false, true, ev);
             AnswerLosses(s, ev);
             Mark(ev, from, Phase.Chain);
             for (int p = 0; p < 2; p++)
