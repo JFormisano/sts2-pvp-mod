@@ -20,6 +20,7 @@ internal sealed class RulesPanel
     public Control Root { get; } = GameUi.Full();
     private readonly List<(RuleId Id, Label Value, Button? Minus, Button? Plus)> _rows = new();
     private CustomDuelRules _rules = new();
+    private CustomDuelRules? _shown;
     private LineEdit? _health;
     private readonly Action _changed;
 
@@ -118,6 +119,8 @@ internal sealed class RulesPanel
     public void Show(CustomDuelRules rules)
     {
         _rules = rules;
+        if (rules == _shown) return; // called every frame in the lobby
+        _shown = rules;
         foreach (var (id, value, minus, plus) in _rows)
         {
             var text = rules.Text(id);

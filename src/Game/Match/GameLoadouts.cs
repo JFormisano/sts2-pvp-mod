@@ -90,7 +90,7 @@ internal static class GameLoadouts
         }
         foreach (var wanted in build.Cards)
         {
-            if (ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == wanted.Id) is not { } model) { Skip("card", wanted.Id); continue; }
+            if (Card(wanted.Id) is not { } model) { Skip("card", wanted.Id); continue; }
             var card = state.CreateCard(model, player);
             if (wanted.Upgraded) CardCmd.Upgrade(card, CardPreviewStyle.None);
             player.Deck.AddInternal(card);
@@ -99,7 +99,7 @@ internal static class GameLoadouts
         if (rules.MaxPotions > player.MaxPotionCount) player.AddToMaxPotionCount(rules.MaxPotions - player.MaxPotionCount);
         foreach (var id in build.Potions)
         {
-            if (ModelDb.AllPotions.FirstOrDefault(p => p.Id.Entry == id) is not { } model) { Skip("potion", id); continue; }
+            if (Potion(id) is not { } model) { Skip("potion", id); continue; }
             if (!player.AddPotionInternal(model.ToMutable()).success) Skip("potion (no slot)", id);
         }
     }
