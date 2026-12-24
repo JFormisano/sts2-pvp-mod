@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
@@ -68,13 +69,13 @@ public sealed class TcpTransport : ITransport
     {
         try
         {
-            var header = new byte[4];
             foreach (var frame in _outbox.GetConsumingEnumerable())
             {
-                header[0] = (byte)(frame.Length >> 24); header[1] = (byte)(frame.Length >> 16);
-                header[2] = (byte)(frame.Length >> 8); header[3] = (byte)frame.Length;
-                _stream.Write(header, 0, 4);
-                _stream.Write(frame, 0, frame.Length);
+                // One write: with NoDelay, a separate header would go out in a packet of its own.
+                var packet = new byte[4 + frame.Length];
+                BinaryPrimitives.WriteInt32BigEndian(packet, frame.Length);
+                frame.CopyTo(packet, 4);
+                _stream.Write(packet);
             }
         }
         catch { /* socket gone: the reader finds out too, once it has read what still came in */ }
@@ -87,27 +88,16 @@ public sealed class TcpTransport : ITransport
             var header = new byte[4];
             while (true) // also after our own Close, see there
             {
-                ReadExactly(header, 4);
-                int len = (header[0] << 24) | (header[1] << 16) | (header[2] << 8) | header[3];
+                _stream.ReadExactly(header);
+                int len = BinaryPrimitives.ReadInt32BigEndian(header);
                 if (len < 0 || len > MaxFrameBytes) break; // protocol violation: drop the link
                 var buf = new byte[len];
-                ReadExactly(buf, len);
+                _stream.ReadExactly(buf);
                 if (!_closed) _inbox.Enqueue(buf);
             }
         }
         catch { /* socket gone */ }
         finally { Close(); }
-    }
-
-    private void ReadExactly(byte[] buf, int count)
-    {
-        int off = 0;
-        while (off < count)
-        {
-            int n = _stream.Read(buf, off, count - off);
-            if (n <= 0) throw new EndOfStreamException();
-            off += n;
-        }
     }
 
     public void Close()

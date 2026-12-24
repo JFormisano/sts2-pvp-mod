@@ -1,7 +1,7 @@
 ------------------------------- MODULE Lobby -------------------------------
 (* The lobby and Rematch: from the moment there is a link until both games *)
 (* start their run, again and again over the same link.                    *)
-(* It follows NetSession.cs (lobby, Handle, ReleaseForRematch),            *)
+(* It follows NetSession (Lobby.cs; Handle and ReleaseForRematch),         *)
 (* NetMatchSession.cs (Ready, Unready, TakeRematchLink, Dispose) and       *)
 (* MatchFlow.cs (ConnectAsync, CancelLobby, LeaveAsync, RematchAsync).     *)
 (*                                                                         *)

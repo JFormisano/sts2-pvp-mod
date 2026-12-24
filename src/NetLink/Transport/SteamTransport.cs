@@ -15,6 +15,7 @@ public sealed class SteamTransport : ITransport
     private readonly ISteamSockets _steam;
     private readonly TimeSpan _listenLinger;
     private readonly Queue<byte[]> _inbox = new();
+    private readonly Action<byte[]> _deliver; // made once: Drain runs on every frame
     private readonly TaskCompletionSource _connected = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly bool _isHost;
     private uint _listen, _connection;
@@ -23,6 +24,7 @@ public sealed class SteamTransport : ITransport
     private SteamTransport(ISteamSockets steam, bool isHost, TimeSpan? listenLinger)
     {
         _steam = steam;
+        _deliver = _inbox.Enqueue;
         _isHost = isHost;
         _listenLinger = listenLinger ?? TimeSpan.FromSeconds(1);
         _steam.Changed += OnChanged;
@@ -103,7 +105,7 @@ public sealed class SteamTransport : ITransport
 
     private void Drain()
     {
-        if (_connection != 0) _steam.Receive(_connection, _inbox.Enqueue);
+        if (_connection != 0) _steam.Receive(_connection, _deliver);
     }
 
     public bool Send(byte[] frame) => IsConnected && frame.Length <= MaxFrameBytes && _steam.Send(_connection, frame);

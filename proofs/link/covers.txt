@@ -1,4 +1,4 @@
 # Code this model describes, with the version it was last compared with (proofs/run.sh accept link).
 e7bc0fde6ce9d30f96bbbf458133d7fe18fa5efc src/NetLink/Transport/ITransport.cs
-c2678a95758649850ad428fc45d43f4e9f88c9f1 src/NetLink/Transport/TcpTransport.cs
-b81e2a2244c18a2ca71933fe98d9a26c31679c47 src/NetLink/Transport/SteamTransport.cs
+260292ee97e84148f0bf25de2a1ec883236eaa54 src/NetLink/Transport/TcpTransport.cs
+2501817029a664d0c0d759236c75c4a9dec4c270 src/NetLink/Transport/SteamTransport.cs
