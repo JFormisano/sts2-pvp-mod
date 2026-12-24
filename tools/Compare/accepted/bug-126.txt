@@ -1,4 +1,4 @@
-# Bug 126: Reflect sets off Rupture and the like, and power hits set off Self-Forming Clay (Jacob, 12-24). A duel that a later fix also changes stays listed here. One line per random duel, written by 'against'.
+# Bug 126: Reflect sets off Rupture and the like, power hits set off Self-Forming Clay (Jacob, 12-24), and a Thorns kill that Lizard Tail answers sets off Rupture, Inferno and Demon Tongue with the HP taken. A duel that a later fix also changes stays listed here. One line per random duel, written by 'against'.
 engine 10058 7525417b047d57ee 916cfb23a1fc7cf0
 engine 10106 5606e9e13a078f5d 4fbd4665c91fac3f
 engine 10107 7e97a53a1e43b924 2a38f7f169c79ad0

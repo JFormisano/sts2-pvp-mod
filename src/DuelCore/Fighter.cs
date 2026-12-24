@@ -28,12 +28,16 @@ namespace Sts2Pvp.DuelCore
         public bool LizardTailUsed { get; private set; }
 
         /// <summary>
-        /// Takes HP away and returns what the powers that answer lost HP go by: the amount, less what Beating Remnant stopped.
+        /// Takes HP away and returns what the powers that answer lost HP go by: the amount, less what Beating Remnant stopped or, when Lizard Tail revives, what there was no HP for.
         /// </summary>
         internal int Lose(int amount)
         {
             int through = Get(DuelCore.Powers.BeatingRemnant) > 0 ? Math.Min(amount, Math.Max(0, 20 - LostThisTurn)) : amount;
+            int before = _hp;
+            bool tailBefore = LizardTailUsed;
             Hp = Math.Max(0, Hp - amount);
+            // A revived fighter is healed by what answers this loss, so the overkill must not count.
+            if (LizardTailUsed && !tailBefore) through = Math.Min(through, before);
             return through;
         }
 
