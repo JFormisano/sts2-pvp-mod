@@ -11,7 +11,7 @@ public sealed partial class NetSession
     private string? _localDuelHash, _remoteDuelHash;
     private List<PlayItem> _plays = new();
     private string? _myJson, _myNonce; // set once we have ended the turn
-    private bool _revealed;
+    private TimeSpan? _revealedAt; // when we sent our plays
     private readonly Dictionary<(int, int), string> _oppCommit = new();
     private readonly Dictionary<(int, int), TurnRevealMsg> _oppReveal = new();
     private readonly Dictionary<(int, int), string> _oppHash = new(), _myHash = new();
@@ -55,7 +55,7 @@ public sealed partial class NetSession
     public event Action<DesyncInfo>? DesyncDetected;
     /// <summary>Local timer hit zero. NetLink auto-ends the turn with <see cref="PendingPlays"/> right after this event.</summary>
     public event Action<int>? TurnTimerExpired;
-    /// <summary>We ended turn but opponent hasn't, TurnTime + TurnGrace passed. Adapter decides (e.g. forfeit).</summary>
+    /// <summary>TurnTime + TurnGrace passed and the opponent has not ended their turn, or has not sent its plays. Adapter decides.</summary>
     public event Action<int>? OpponentUnresponsive;
     public event Action<int, string>? DuelResultAgreed;
     /// <summary>The opponent has worked out who won the match.</summary>
@@ -77,7 +77,7 @@ public sealed partial class NetSession
         if (turn != _turn + 1) throw new ArgumentException($"Expected turn {_turn + 1}.", nameof(turn));
         _turn = turn;
         _plays = new();
-        _revealed = false;
+        _revealedAt = null;
         _myJson = _myNonce = null;
         _turnStart = _clock.Now;
         _timerFired = _unresponsiveFired = false;
@@ -149,8 +149,10 @@ public sealed partial class NetSession
             TurnTimerExpired?.Invoke(t);
             if (Phase == SessionPhase.DuelPlanning && _turn == t) EndTurn();
         }
-        if (Phase == SessionPhase.DuelWaitingForOpponent && !_unresponsiveFired && !_oppCommit.ContainsKey((_act, _turn))
-            && now - _turnStart >= _o.TurnTime + _o.TurnGrace)
+        // Still waiting means that the opponent's commitment or plays are missing. Plays are due once ours have gone out,
+        // so an opponent who ended at the last moment gets the grace to send them.
+        if (Phase == SessionPhase.DuelWaitingForOpponent && !_unresponsiveFired && now - _turnStart >= _o.TurnTime + _o.TurnGrace
+            && (_revealedAt is not { } revealedAt || now - revealedAt >= _o.TurnGrace))
         {
             _unresponsiveFired = true;
             OpponentUnresponsive?.Invoke(_turn);
@@ -176,12 +178,12 @@ public sealed partial class NetSession
     {
         var key = (_act, _turn);
         if (_myJson == null) return;
-        if (!_revealed && _oppCommit.ContainsKey(key))
+        if (_revealedAt == null && _oppCommit.ContainsKey(key))
         {
-            _revealed = true;
+            _revealedAt = _clock.Now;
             Send(new TurnRevealMsg(_act, _turn, _myJson, _myNonce!));
         }
-        if (_revealed && _oppReveal.TryGetValue(key, out var rv) && Phase == SessionPhase.DuelWaitingForOpponent)
+        if (_revealedAt != null && _oppReveal.TryGetValue(key, out var rv) && Phase == SessionPhase.DuelWaitingForOpponent)
         {
             if (Commit(rv.Act, rv.Turn, rv.Nonce, rv.PlaysJson) != _oppCommit[key]) { Desync(_act, _turn, "", "", "opponent reveal does not match commitment"); return; }
             var theirs = Codec.DecodePlays(rv.PlaysJson);
@@ -212,7 +214,7 @@ public sealed partial class NetSession
     private void ResetDuel()
     {
         _turn = 0; _localDuelHash = _remoteDuelHash = null;
-        _plays = new(); _revealed = false; _myJson = _myNonce = null;
+        _plays = new(); _revealedAt = null; _myJson = _myNonce = null;
         _oppCommit.Clear(); _oppReveal.Clear(); _oppHash.Clear(); _myHash.Clear(); _oppWatched.Clear();
         _myResult = _oppResult = null; _opponentResultsCompared = false;
     }
