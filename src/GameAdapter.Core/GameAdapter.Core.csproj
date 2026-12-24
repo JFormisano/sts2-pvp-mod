@@ -12,7 +12,4 @@
     <ProjectReference Include="..\DuelCore\DuelCore.csproj" />
     <ProjectReference Include="..\NetLink\NetLink.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="..\..\docs\data\v0.111.1-effects.json" LogicalName="sts2pvp.effects.json" />
-  </ItemGroup>
 </Project>
