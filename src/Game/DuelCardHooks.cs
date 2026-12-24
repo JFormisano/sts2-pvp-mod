@@ -28,18 +28,10 @@ internal static class TurnHookPatch
         AccessTools.Method(typeof(ConsumingShadowPower), nameof(ConsumingShadowPower.AfterSideTurnEnd)),
     };
 
-    static void Prefix(object __instance, MethodBase __originalMethod, out DuelBridge.RecordFrame? __state)
-    {
-        var owner = __instance is RelicModel relic ? relic.Owner?.Creature : (__instance as PowerModel)?.Owner;
-        __state = DuelBridge.Active && DuelBridge.Recording == null && owner == DuelBridge.Local
-            ? DuelBridge.Begin(orbTurnEnd: __originalMethod.Name.EndsWith("TurnEnd")) : null;
-        if (__state != null && Autoplay.Enabled) Autoplay.NoteHook(__instance.GetType().Name);
-    }
+    static void Prefix(object __instance, MethodBase __originalMethod, out DuelBridge.RecordFrame? __state) =>
+        __state = Recorder.BeginHook(__instance, orbTurnEnd: __originalMethod.Name.EndsWith("TurnEnd"));
 
-    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
-    {
-        if (__state != null) __result = Recorder.Finish(__state, __result);
-    }
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result) => __result = Recorder.Finish(__state, __result);
 }
 
 /// <summary>
@@ -55,10 +47,7 @@ internal static class OrbChannelPatch
         if (__state != null && Autoplay.Enabled) Autoplay.NoteHook("Channel");
     }
 
-    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result)
-    {
-        if (__state != null) __result = Recorder.Finish(__state, __result);
-    }
+    static void Postfix(DuelBridge.RecordFrame? __state, ref Task __result) => __result = Recorder.Finish(__state, __result);
 }
 
 /// <summary>Showing the duel's Vulnerable on our own creature is not us applying it: Vicious must not draw for it.</summary>
