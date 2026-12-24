@@ -714,16 +714,18 @@ namespace Sts2Pvp.DuelCore
                 if (d.Target == DamageTarget.Opponent || d.Target == DamageTarget.Both)
                 {
                     int hpBefore = def.Hp, blockBefore = def.Block, ostyBefore = def.OstyHp ?? 0;
+                    bool tailBefore = def.LizardTailUsed;
                     overkill += HitFighter(def, defIdx, dmg, d.Unblockable, d.Unpowered, ev);
-                    total += blockBefore - def.Block + ostyBefore - (def.OstyHp ?? 0) + hpBefore - def.Hp;
+                    int hurt = HpTaken(def, hpBefore, tailBefore);
+                    total += blockBefore - def.Block + ostyBefore - (def.OstyHp ?? 0) + hurt;
                     // Breaking block counts whatever did it, relic damage included.
                     if (blockBefore > 0 && def.Block == 0 && atk.Get(Powers.HandDrill) > 0) ApplyPowerTo(def, defIdx, Powers.Vulnerable, 2, ev, Phase.Chain);
-                    if (d.Unpowered) OnHpLost(s, defIdx, hpBefore - def.Hp, ownTurn: false, ev);
+                    if (d.Unpowered) OnHpLost(s, defIdx, hurt, ownTurn: false, ev);
                     if (!d.Unpowered)
                     {
-                        int blocked = blockBefore - def.Block, hurt = hpBefore - def.Hp, dealt = hurt + ostyBefore - (def.OstyHp ?? 0);
+                        int blocked = blockBefore - def.Block, dealt = hurt + ostyBefore - (def.OstyHp ?? 0);
                         if (blocked > 0 && def.Get(Powers.Reflect) > 0) later.Add(() => HitFighter(atk, attackerIdx, blocked, false, true, ev));
-                        if (hurt > 0 && def.Get(Powers.TheGambit) > 0 && def.Hp > 0)
+                        if (def.Hp < hpBefore && def.Get(Powers.TheGambit) > 0 && def.Hp > 0)
                         {
                             def.Kill();
                             ev.Add(new DuelEvent(EventKind.Felled, defIdx, def.Hp, null, Phase.Chain));
@@ -737,15 +739,16 @@ namespace Sts2Pvp.DuelCore
                             def.Fresh[Powers.StrengthSap] = (def.Fresh.TryGetValue(Powers.StrengthSap, out var had) ? had : 0) + n;
                         }
                     }
-                    if (!d.Unpowered && def.Hp < hpBefore && atk.Get(Powers.Envenom) > 0)
+                    if (!d.Unpowered && hurt > 0 && atk.Get(Powers.Envenom) > 0)
                         ApplyPowerTo(def, defIdx, Powers.Poison, atk.Get(Powers.Envenom), ev, Phase.Chain);
                     int thorns = def.Get(Powers.Thorns) + def.Get(Powers.FlameBarrier);
                     if (thorns > 0 && dmg > 0 && !d.Unblockable && !d.Unpowered)
                         later.Add(() =>
                         {
                             int before = atk.Hp;
+                            bool tail = atk.LizardTailUsed;
                             HitFighter(atk, attackerIdx, thorns, false, true, ev);
-                            OnHpLost(s, attackerIdx, before - atk.Hp, ownTurn: true, ev);
+                            OnHpLost(s, attackerIdx, HpTaken(atk, before, tail), ownTurn: true, ev);
                         });
                 }
                 if (d.Target == DamageTarget.OpponentOsty) def.Incoming += dmg;
@@ -761,6 +764,10 @@ namespace Sts2Pvp.DuelCore
             }
             return (total, overkill);
         }
+
+        /// <summary>The HP one hit took. Lizard Tail leaves more than the hit found, so then it is all there was.</summary>
+        private static int HpTaken(Fighter f, int hpBefore, bool tailUsedBefore) =>
+            f.LizardTailUsed && !tailUsedBefore ? hpBefore : hpBefore - f.Hp;
 
         /// <summary>Block absorbs first (unless unblockable). The unblocked rest goes to Osty if the damage is a powered card attack (not Unpowered; whether it can be blocked doesn't matter) and the fighter has DieForYou and a live Osty (excess goes to the owner's HP), else to HP.</summary>
         /// <returns>Overkill: what was left of the hit after Osty or the owner died.</returns>
