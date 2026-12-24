@@ -3,7 +3,7 @@
 (* start their run, again and again over the same link.                    *)
 (* It follows NetSession (Lobby.cs; Handle and ReleaseForRematch),         *)
 (* NetMatchSession.cs (Ready, Unready, TakeRematchLink, Dispose) and       *)
-(* MatchFlow.cs (ConnectAsync, CancelLobby, LeaveAsync, RematchAsync).     *)
+(* MatchFlow (ConnectAsync, CancelLobby, LeaveAsync, RematchAsync).        *)
 (*                                                                         *)
 (* Left out:                                                               *)
 (* - The match itself. A side decides the result once, may send one more   *)
