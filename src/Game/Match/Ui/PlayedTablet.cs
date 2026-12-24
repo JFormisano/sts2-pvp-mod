@@ -35,7 +35,7 @@ internal sealed class PlayedTablet : StoneSign
     private readonly NCombatRoom _room;
     private readonly SceneTree _tree;
     private PlayedRow? _selected;
-    private bool _hidVersion, _blocked;
+    private bool _hidVersion, _blocked, _removed;
 
     public PlayedTablet(NGlobalUi ui, NCombatRoom room) : base(PlayedList.Width, PlayedList.Height(1))
     {
@@ -103,8 +103,11 @@ internal sealed class PlayedTablet : StoneSign
         else ActiveScreenContext.Instance.FocusOnDefaultControl();
     }
 
+    /// <summary>Safe to call again: the frame hook removes a tablet whose room is gone, and so does the next duel's reset.</summary>
     public void Remove()
     {
+        if (_removed) return;
+        _removed = true;
         _tree.ProcessFrame -= Frame;
         RestoreVersion();
         _hover.Free();
