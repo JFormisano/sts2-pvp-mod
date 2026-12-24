@@ -34,7 +34,8 @@ internal sealed class FakeSteam(FakeNetwork net, ulong id) : ISteamSockets
 
     public event Action<SteamLinkChange>? Changed;
     public bool Listening => _listen != 0;
-    public bool RefuseListen, RefuseAccept;
+    public bool RefuseListen { get; set; }
+    public bool RefuseAccept { get; set; }
     public int OpenConnections => _ends.Count;
     public void Drop()
     {
