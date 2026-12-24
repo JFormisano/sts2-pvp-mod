@@ -9,6 +9,8 @@ public sealed class LoadoutDraft
     private readonly List<LoadoutCard> _cards = new();
     private readonly List<string> _relics = new();
     private readonly List<string> _potions = new();
+    // The lobby asks every frame whether the build fits, so the answer is kept until the build or the rules change.
+    private (CustomDuelRules Rules, Func<string, string>? Name, IReadOnlyList<string> Problems)? _checked;
 
     public LoadoutDraft(LoadoutPool pool)
     {
@@ -34,8 +36,14 @@ public sealed class LoadoutDraft
     public CustomLoadout? Loadout => IsStarter && _relics.Count == 0 && _potions.Count == 0
         ? null : new CustomLoadout(_cards.ToList(), _relics.ToList(), _potions.ToList());
 
-    public IReadOnlyList<string> Problems(CustomDuelRules rules, Func<string, string>? name = null) =>
-        LoadoutCheck.Problems(Loadout, Pool, rules, name);
+    public IReadOnlyList<string> Problems(CustomDuelRules rules, Func<string, string>? name = null)
+    {
+        if (_checked is not { } last || last.Rules != rules || last.Name != name)
+            _checked = last = (rules, name, LoadoutCheck.Problems(Loadout, Pool, rules, name));
+        return last.Problems;
+    }
+
+    private void Changed() => _checked = null;
 
     public IReadOnlyList<string> CardProblems(CustomDuelRules rules, Func<string, string>? name = null) =>
         LoadoutCheck.CardProblems(_cards, Pool, rules, name);
@@ -49,29 +57,45 @@ public sealed class LoadoutDraft
     /// <summary>Drops the relic if it is picked, else picks it. False if it can't be picked.</summary>
     public bool ToggleRelic(string id, CustomDuelRules rules)
     {
-        if (_relics.Remove(id)) return true;
+        if (_relics.Remove(id)) { Changed(); return true; }
         if (!Pool.Relics.Contains(id) || Pool.StartingRelics.Contains(id) || _relics.Count >= rules.MaxRelics) return false;
         _relics.Add(id);
+        Changed();
         return true;
     }
 
-    public void ClearRelics() => _relics.Clear();
+    public void ClearRelics()
+    {
+        _relics.Clear();
+        Changed();
+    }
 
     public bool AddPotion(string id, CustomDuelRules rules)
     {
         if (!Pool.Potions.Contains(id) || _potions.Count >= rules.MaxPotions) return false;
         _potions.Add(id);
+        Changed();
         return true;
     }
 
-    public void RemovePotionAt(int index) => _potions.RemoveAt(index);
-    public void ClearPotions() => _potions.Clear();
+    public void RemovePotionAt(int index)
+    {
+        _potions.RemoveAt(index);
+        Changed();
+    }
+
+    public void ClearPotions()
+    {
+        _potions.Clear();
+        Changed();
+    }
 
     /// <summary>Puts the starter deck back. Relics and potions are left as they are.</summary>
     public void Reset()
     {
         _cards.Clear();
         _cards.AddRange(Pool.StarterDeck.Select(id => new LoadoutCard(id)));
+        Changed();
     }
 
     /// <summary>One more copy, not upgraded. False if the card or the deck is at its limit.</summary>
@@ -79,10 +103,16 @@ public sealed class LoadoutDraft
     {
         if (!Pool.Cards.ContainsKey(id) || _cards.Count >= rules.MaxDeck || Copies(id) >= Pool.CopyLimit(id, rules)) return false;
         _cards.Add(new LoadoutCard(id));
+        Changed();
         return true;
     }
 
-    public bool Remove(LoadoutCard card) => _cards.Remove(card);
+    public bool Remove(LoadoutCard card)
+    {
+        if (!_cards.Remove(card)) return false;
+        Changed();
+        return true;
+    }
 
     public bool CanUpgrade(string id, CustomDuelRules rules) =>
         Upgrades < rules.MaxUpgrades && Pool.Cards.GetValueOrDefault(id) && _cards.Contains(new LoadoutCard(id));
@@ -96,6 +126,7 @@ public sealed class LoadoutDraft
         int at = _cards.IndexOf(card);
         if (at < 0) return false;
         _cards[at] = card with { Upgraded = upgraded };
+        Changed();
         return true;
     }
 }

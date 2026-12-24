@@ -1,8 +1,4 @@
 using Godot;
-using MegaCrit.Sts2.Core.Entities.Potions;
-using MegaCrit.Sts2.Core.Entities.Relics;
-using MegaCrit.Sts2.Core.Helpers;
-using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using Sts2Pvp.GameAdapter;
 
@@ -32,15 +28,12 @@ internal sealed class ItemPage : BuilderPage
         public required Label BadgeText;
     }
 
-    private sealed record Item(string Id, int Group, string Name, string Text, bool Own, Texture2D Icon, Texture2D? Outline,
-        Color OutlineColor, Func<IEnumerable<IHoverTip>> Tips);
-
     private readonly bool _relics;
     private readonly LoadoutDraft _draft;
     private readonly string[] _groups;
     private readonly List<Cell> _cells = new();
     private readonly List<(int Group, Label Heading)> _headings = new();
-    private readonly Dictionary<string, Item> _items = new();
+    private readonly Dictionary<string, ItemCatalog.Item> _items = new();
     private List<List<Cell>> _lines = new();
     private readonly HashSet<int> _rarityFilter = new();
     private bool _ownOnly;
@@ -51,10 +44,8 @@ internal sealed class ItemPage : BuilderPage
     {
         _relics = relics;
         _draft = builder.Draft;
-        var items = relics ? Relics(builder.Character, _draft.Pool) : Potions(builder.Character, _draft.Pool);
-        _groups = relics
-            ? new[] { "Common", "Uncommon", "Rare", "Shop", "Event", "Ancient", "Starter" }
-            : new[] { "Common", "Uncommon", "Rare", "Event", "Token" };
+        var items = relics ? ItemCatalog.Relics(builder.Character, _draft.Pool) : ItemCatalog.Potions(builder.Character, _draft.Pool);
+        _groups = ItemCatalog.Headings(relics);
         for (int g = 0; g < _groups.Length; g++)
         {
             var heading = GameUi.Text(_groups[g], 28, bold: true, color: GameUi.Gold, centered: false);
@@ -70,61 +61,6 @@ internal sealed class ItemPage : BuilderPage
         AddFilters(items.Select(i => i.Group).ToHashSet());
     }
 
-    // ---------------------------------------------------------------- what there is
-
-    private static readonly RelicRarity[] RelicGroups =
-    {
-        RelicRarity.Common, RelicRarity.Uncommon, RelicRarity.Rare, RelicRarity.Shop, RelicRarity.Event, RelicRarity.Ancient, RelicRarity.Starter,
-    };
-
-    private static readonly PotionRarity[] PotionGroups =
-        { PotionRarity.Common, PotionRarity.Uncommon, PotionRarity.Rare, PotionRarity.Event, PotionRarity.Token };
-
-    private static List<Item> Relics(CharacterModel character, LoadoutPool pool)
-    {
-        var own = character.RelicPool.AllRelicIds.ToHashSet();
-        return pool.Relics.Where(id => !pool.StartingRelics.Contains(id))
-            .Select(GameLoadouts.Relic).OfType<RelicModel>()
-            .Select(r =>
-            {
-                var color = ModelDb.AllCharacterRelicPools.FirstOrDefault(p => p.AllRelicIds.Contains(r.Id))?.LabOutlineColor;
-                return new Item(r.Id.Entry, Array.IndexOf(RelicGroups, r.Rarity), r.Title.GetFormattedText(),
-                    Plain(() => r.DynamicDescription.GetFormattedText()), own.Contains(r.Id), r.Icon, r.IconOutline,
-                    Outline(color), () => RelicTips(r));
-            }).Where(i => i.Group >= 0).ToList();
-    }
-
-    private static List<Item> Potions(CharacterModel character, LoadoutPool pool)
-    {
-        var own = character.PotionPool.AllPotionIds.ToHashSet();
-        return pool.Potions.Select(GameLoadouts.Potion).OfType<PotionModel>()
-            .Select(p =>
-            {
-                var color = ModelDb.AllCharacterPotionPools.FirstOrDefault(c => c.AllPotionIds.Contains(p.Id))?.LabOutlineColor;
-                return new Item(p.Id.Entry, Array.IndexOf(PotionGroups, p.Rarity), p.Title.GetFormattedText(),
-                    Plain(() => p.DynamicDescription.GetFormattedText()), own.Contains(p.Id), p.Image, p.Outline,
-                    Outline(color), () => p.HoverTips);
-            }).Where(i => i.Group >= 0).ToList();
-    }
-
-    private static Color Outline(Color? pool) => pool is { } c ? new Color(c, 0.66f) : new Color(0, 0, 0, 0.5f);
-
-    /// <summary>For the search. A description that needs more than the model has is left out of it.</summary>
-    private static string Plain(Func<string> text)
-    {
-        try { return text().StripBbCode(); }
-        catch (Exception e) { MatchFlow.Log($"loadout: no description to search: {e.Message}"); return ""; }
-    }
-
-    /// <summary>The game's own tips, with a green line on a relic whose pick-up effect runs before the duel.</summary>
-    private static IEnumerable<IHoverTip> RelicTips(RelicModel relic)
-    {
-        if (!PickUps.HasPickUp(relic)) return relic.HoverTips;
-        var tip = new HoverTip(relic.Title, relic.DynamicDescription.GetFormattedText() + "\n[green]This happens right before the fight.[/green]");
-        tip.SetCanonicalModel(relic);
-        return relic.HoverTipsExcludingRelic.Prepend(tip);
-    }
-
     // ---------------------------------------------------------------- the grid
 
     private static TextureRect Picture(Texture2D? texture) => new()
@@ -133,7 +69,7 @@ internal sealed class ItemPage : BuilderPage
         StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = Control.MouseFilterEnum.Ignore,
     };
 
-    private static void AddPictures(Control parent, Item item, float x, float y, float size)
+    private static void AddPictures(Control parent, ItemCatalog.Item item, float x, float y, float size)
     {
         var outline = Picture(item.Outline);
         outline.Modulate = item.OutlineColor;
@@ -141,7 +77,7 @@ internal sealed class ItemPage : BuilderPage
         GameUi.Place(parent, Picture(item.Icon), x, y, size, size);
     }
 
-    private Cell AddCell(Item item)
+    private Cell AddCell(ItemCatalog.Item item)
     {
         var root = new Control { MouseFilter = Control.MouseFilterEnum.Pass, Size = new Vector2(Tile, Tile) };
         var back = new Panel { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -177,13 +113,7 @@ internal sealed class ItemPage : BuilderPage
             if (_relics) _draft.ToggleRelic(item.Id, Builder.Rules);
             else _draft.AddPotion(item.Id, Builder.Rules);
         }));
-        button.FocusEntered += () => GameUi.Press(() => Tip(cell));
-        button.MouseEntered += () => GameUi.Press(() => Tip(cell));
-        button.FocusExited += () => GameUi.Press(() => Builder.ClearTip(cell.Button));
-        button.MouseExited += () => GameUi.Press(() => Builder.ClearTip(cell.Button));
-        KeepInView(button, button);
-        Builder.HookShoulders(button);
-        Content.AddChild(root);
+        AddTile(root, button, button, () => Tip(cell));
         return cell;
     }
 

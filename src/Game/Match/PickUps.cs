@@ -31,7 +31,7 @@ internal static class PickUps
         var relics = new List<RelicModel>();
         foreach (var id in ids)
         {
-            if (ModelDb.AllRelics.FirstOrDefault(r => r.Id.Entry == id) is { } model) relics.Add(model.ToMutable());
+            if (GameLoadouts.Relic(id) is { } model) relics.Add(model.ToMutable());
             else MatchFlow.Log($"loadout: left out relic {id}");
         }
         // All out of the grab bags first: a relic that hands out random relics must not hand out a chosen one.
