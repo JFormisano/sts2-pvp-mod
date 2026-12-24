@@ -320,7 +320,7 @@ namespace Sts2Pvp.DuelCore
 
         public Fighter Clone()
         {
-            var c = new Fighter(MaxHp, OstyHp) { Hp = Hp, Block = Block, OstyMaxHp = OstyMaxHp, LostThisTurn = LostThisTurn, LizardTailUsed = LizardTailUsed };
+            var c = new Fighter(MaxHp, OstyHp) { Hp = Hp, Block = Block, OstyMaxHp = OstyMaxHp, LostThisTurn = LostThisTurn, TongueUsed = TongueUsed, LizardTailUsed = LizardTailUsed };
             foreach (var kv in Powers) c.Powers[kv.Key] = kv.Value;
             foreach (var kv in Fresh) c.Fresh[kv.Key] = kv.Value;
             return c;

@@ -245,7 +245,6 @@ namespace Sts2Pvp.DuelCore
             for (int p = 0; p < 2; p++)
             {
                 var f = s[p];
-                f.TongueUsed = false;
                 int cardBlocks = 0;
                 for (int i = 0; i < plays[p].Count; i++)
                 {
