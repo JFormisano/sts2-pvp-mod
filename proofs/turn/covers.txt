@@ -6,5 +6,6 @@ bc36f6acfb43e139ea5171f322e45f60c74da32a src/NetLink/NetSession.Lobby.cs
 ce368990b463deccf623084bb697b3cd5ea45cfe src/GameAdapter.Core/NetDuelSession.cs
 ff26de93d3f25792a15312e65792a30e27e89ed7 src/GameAdapter.Core/ChoiceTimeout.cs
 37d4991654de647a27079e9a2aa7566adc389c0d src/Game/DuelBridge.cs
+6a85ae14e88cfc6b065fcc61abf3afa40f91c068 src/Game/DuelBridge.Recording.cs
 012ba46b2f1bc745853f7b53e8263bd3967bf676 src/Game/DuelBridge.Turns.cs
 faa88f2c4119372d4821c2599724ee316c69a36c src/Game/PlaybackView.cs
