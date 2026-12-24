@@ -48,7 +48,9 @@ A `Play` is one card or potion: `new Play("Bash", new Damage(8), new ApplyPower(
 4. **Death check**: HP <= 0. Both dead = `Draw`; one dead = other wins; the duel ends here.
 5. **End of turn** (only if both alive): Doom kills anyone with `Doom > 0 && Hp <= Doom` (block ignored), then sudden-death HP loss, then Demise for both, then hits (Inferno answering it, The Bomb), then Weak/Vulnerable/Frail/Shrink/Debilitate count down 1 (stacks applied this turn don't count down yet), then final death check.
 
-`BeginTurn` takes each step for both players before the next: block clears (unless Barricade) and turn-start block arrives (next-turn block, Toric Toughness, Crimson Mantle, Shroud), Poison deals its stacks as unblockable HP loss and drops by 1, self powers and their HP loss, hits (Inferno, Rolling Boulder), then death check.
+`BeginTurn` takes each step for both players before the next: block clears (unless Barricade) and turn-start block arrives (next-turn block, Toric Toughness, Crimson Mantle, Shroud), Poison deals its stacks as unblockable HP loss and drops by 1, self powers and their HP loss, hits (Juggernaut, Inferno, Rolling Boulder), then death check.
+
+**Answering lost HP.** A power's or relic's hit, like any HP loss from it, sets off Self-Forming Clay (sudden-death HP loss does not). On your own turn (your cards and powers, Poison, and the opponent's Thorns and Reflect) Rupture, Inferno and Demon Tongue answer too; Demon Tongue once a turn. They go by the HP really lost: not what Beating Remnant stopped, and all of it when Lizard Tail revives.
 
 **Seat fairness.** Swapping the two players must swap the result (`SeatFairnessTests`). Anything that touches the other player waits until both sides' own effects of that step are in.
 
