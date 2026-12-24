@@ -357,7 +357,7 @@ public sealed class NetSession : IDisposable
             case DuelStartMsg ds:
                 if (ds.Act != _act) { Desync(ds.Act, 0, "", ds.StateHash, "duel start for unexpected act"); break; }
                 _remoteDuelHash = ds.StateHash; CheckDuelStart(); break;
-            case TurnCommitMsg c: _oppCommit[(c.Act, c.Turn)] = c.Commitment; AdvanceTurn(); break;
+            case TurnCommitMsg c: _oppCommit.TryAdd((c.Act, c.Turn), c.Commitment); AdvanceTurn(); break; // the first one binds
             case TurnRevealMsg r: _oppReveal[(r.Act, r.Turn)] = r; AdvanceTurn(); break;
             case OrbsMsg ob: _oppOrbs[(ob.Act, ob.Turn)] = ob.Orbs; OpponentOrbsReceived?.Invoke(ob.Turn); break;
             case WatchedMsg w: _oppWatched.Add((w.Act, w.Turn)); break;
