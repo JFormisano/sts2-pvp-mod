@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Godot;
 using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Assets;
@@ -25,8 +26,9 @@ internal static class ReadoutDisplay
     private static TurnResult? _watched;
     private static readonly DamageTotal Total = new();
     private static TurnForecast? _forecast;
-    private static object? _forecastFor;
-    private static object? _drawnFor;
+    /// <summary>The preview, its number of plays and the end-of-turn plays the forecast was worked out from.</summary>
+    private static (OpponentPreview? Preview, int Plays, IReadOnlyList<Play> TurnEnd) _forecastFor;
+    private static ((OpponentPreview?, int, IReadOnlyList<Play>), int, int, Creature?) _drawnFor;
 
     /// <summary>The game's own icon for this power shows an old number, so ours takes its place.</summary>
     internal static bool Replaced(PowerModel power) => Mine.Replaces(power) || Theirs.Replaces(power);
@@ -39,7 +41,7 @@ internal static class ReadoutDisplay
     public static void Reset()
     {
         FrameTiming.Flush();
-        Mine.Reset(); Theirs.Reset(); Total.Reset(); _played?.Remove(); _played = null; _shownPlays = null; _watched = null; _forecast = null; _forecastFor = null; _drawnFor = null;
+        Mine.Reset(); Theirs.Reset(); Total.Reset(); _played?.Remove(); _played = null; _shownPlays = null; _watched = null; _forecast = null; _forecastFor = default; _drawnFor = default;
     }
 
     /// <summary>The playback of this result is over or was skipped: the played list may show its turn.</summary>
@@ -55,11 +57,9 @@ internal static class ReadoutDisplay
             var self = HeldDisplay.Me ?? s.State[DuelBridge.Me];
             var opp = HeldDisplay.Opponent ?? s.State[1 - DuelBridge.Me];
             bool over = s.Phase == AdapterPhase.Over && !HeldDisplay.Playing;
-            Mine.Show(DuelBridge.Local!, self, opp, over, _forecast?.Mine, _forecast?.FromTurnStart);
-            Theirs.Show(DuelBridge.Opponent!, opp, self, over, _forecast?.Theirs);
+            Mine.Update(DuelBridge.Local!, self, opp, over, _forecast?.Mine, _forecast?.FromTurnStart);
+            Theirs.Update(DuelBridge.Opponent!, opp, self, over, _forecast?.Theirs);
             Total.Show(_forecast?.Damage ?? 0);
-            Mine.LogIcons(DuelBridge.Local!);
-            Theirs.LogIcons(DuelBridge.Opponent!);
             // Not before the playback has shown them.
             // A net duel's result arrives some frames before its playback starts.
             if (!HeldDisplay.Playing && ReferenceEquals(s.LastResult, _watched)) ShowPlayed(s.LastPlayedAgainst(DuelBridge.Me));
@@ -71,23 +71,31 @@ internal static class ReadoutDisplay
     /// <summary>Works the forecast out again after a play; it stays up while we wait for the opponent.</summary>
     private static void UpdateForecast(IAdapterSession s)
     {
-        if (HeldDisplay.Opponent == null || HeldDisplay.Playing) { _forecast = null; _forecastFor = null; }
+        if (HeldDisplay.Opponent == null || HeldDisplay.Playing) { _forecast = null; _forecastFor = default; }
         else if (s.Phase == AdapterPhase.Planning && s.ActivePlayer == DuelBridge.Me && s.Preview is { } preview)
         {
             var turnEnd = DuelBridge.TurnEndForecast();
-            var key = (preview, preview.Plays.Count, string.Join(";", turnEnd.Select(p => string.Join(",", p.Effects))));
-            if (!key.Equals(_forecastFor) || HeldDisplay.MyBlock == null)
+            if (preview != _forecastFor.Preview || preview.Plays.Count != _forecastFor.Plays || !SameEffects(turnEnd, _forecastFor.TurnEnd)
+                || HeldDisplay.MyBlock == null)
             {
-                _forecastFor = key;
+                _forecastFor = (preview, preview.Plays.Count, turnEnd);
                 _forecast = TurnForecast.For(s, DuelBridge.Me, turnEnd);
                 HeldDisplay.MyBlock = _forecast?.Block;
                 if (_forecast != null) DuelBridge.Log($"preview: damage {_forecast.Damage}, block {_forecast.Block}");
             }
         }
         var drawn = (_forecastFor, DuelBridge.Local!.Powers.Count, DuelBridge.Opponent!.Powers.Count, OpponentLook.Osty);
-        if (drawn.Equals(_drawnFor)) return;
+        if (drawn == _drawnFor) return;
         _drawnFor = drawn;
         HeldDisplay.Redraw();
+    }
+
+    private static bool SameEffects(IReadOnlyList<Play> now, IReadOnlyList<Play> before)
+    {
+        if (now.Count != before.Count) return false;
+        for (int i = 0; i < now.Count; i++)
+            if (!now[i].Effects.SequenceEqual(before[i].Effects)) return false;
+        return true;
     }
 
     private static void ShowPlayed(IReadOnlyList<Play>? plays)
@@ -110,11 +118,14 @@ internal static class ReadoutDisplay
 
     /// <summary>
     /// The duel's icons for one fighter. They sit in the game's own power row, after its icons, so a fighter has one row.
-    /// Rebuilt only when what it shows changes; placed every frame, as the game moves its row.
+    /// Worked out again only when something it reads changes; placed every frame, as the game moves its row.
     /// </summary>
     private sealed class PowerRow
     {
         private Control? _row;
+        private NPowerContainer? _game;
+        /// <summary><see cref="Inputs"/> as they were when the row was last worked out.</summary>
+        private int? _workedOutFor;
         private string _shown = "";
         private string _icons = "";
         /// <summary>The chips as built, each with its power; a faded one (still to come) takes no game icon's place.</summary>
@@ -122,15 +133,57 @@ internal static class ReadoutDisplay
         private HashSet<PowerModel> _replaced = new();
         private float _iconWidth;
 
-        public void Reset() { _row = null; _shown = ""; _icons = ""; _chips.Clear(); _replaced.Clear(); }
+        public void Reset() { _row = null; _game = null; _workedOutFor = null; _shown = ""; _icons = ""; _chips.Clear(); _replaced.Clear(); }
 
         public bool Replaces(PowerModel power) => _replaced.Contains(power);
+
+        public void Update(Creature creature, Fighter f, Fighter foe, bool over, IReadOnlyList<(string Power, int Amount)>? pending,
+            IReadOnlyList<(string Power, int Amount)>? fromTurnStart = null)
+        {
+            if (_game == null || !GodotObject.IsInstanceValid(_game))
+                _game = NCombatRoom.Instance?.GetCreatureNode(creature) is { } node ? Find(node) : null;
+            int? inputs = _game == null ? null : Inputs(_game, creature, f, foe, over, pending, fromTurnStart);
+            if (inputs != null && inputs == _workedOutFor) { Place(); return; }
+            // Stays null if the row could not be built, so the next frame tries again.
+            _workedOutFor = Show(creature, f, foe, over, pending, fromTurnStart) ? inputs : null;
+            LogIcons(creature);
+        }
+
+        /// <summary>
+        /// Everything <see cref="Show"/> and <see cref="LogIcons"/> read, as one number. Reading it allocates next to nothing,
+        /// which working the row out every frame did not.
+        /// </summary>
+        private int Inputs(NPowerContainer game, Creature creature, Fighter f, Fighter foe, bool over,
+            IReadOnlyList<(string Power, int Amount)>? pending, IReadOnlyList<(string Power, int Amount)>? fromTurnStart)
+        {
+            var hash = new HashCode();
+            DuelReadout.AddInputs(ref hash, f, foe);
+            hash.Add(HeldDisplay.Opponent != null); // held, the drawn amounts are the fighter's, not the creature's
+            hash.Add(over);
+            hash.Add(RuntimeHelpers.GetHashCode(pending));
+            hash.Add(RuntimeHelpers.GetHashCode(fromTurnStart));
+            hash.Add(_row != null && GodotObject.IsInstanceValid(_row));
+            var powers = creature.Powers;
+            int count = 0;
+            foreach (var power in powers) { hash.Add(RuntimeHelpers.GetHashCode(power)); hash.Add(power.Amount); count++; }
+            hash.Add(count);
+            // The game's own icons, which come, go and hide on their own time (a removed one fades out first).
+            for (int i = 0, n = game.GetChildCount(); i < n; i++)
+            {
+                if (game.GetChild(i) is not NPower icon) continue;
+                hash.Add(icon.GetInstanceId());
+                hash.Add(icon.Visible);
+                hash.Add(icon.IsQueuedForDeletion());
+                hash.Add(icon.Model.Amount);
+            }
+            return hash.ToHashCode();
+        }
 
         /// <summary>
         /// Logs what is drawn by a fighter whenever it changes, and where each icon comes from: the game's own power icons (which can
         /// outlive their power) or this read-out.
         /// </summary>
-        public void LogIcons(Creature creature)
+        private void LogIcons(Creature creature)
         {
             if (NCombatRoom.Instance?.GetCreatureNode(creature) is not { } node) return;
             // As drawn, not the preview underneath.
@@ -144,8 +197,9 @@ internal static class ReadoutDisplay
         private static IEnumerable<NPower> Drawn(Node parent) =>
             parent.GetChildren().SelectMany(c => c is NPower power ? (power.IsQueuedForDeletion() ? Enumerable.Empty<NPower>() : new[] { power }) : Drawn(c));
 
-        public void Show(Creature creature, Fighter f, Fighter foe, bool over, IReadOnlyList<(string Power, int Amount)>? pending,
-            IReadOnlyList<(string Power, int Amount)>? fromTurnStart = null)
+        /// <returns>False if there is something to show and no game row to show it in yet.</returns>
+        private bool Show(Creature creature, Fighter f, Fighter foe, bool over, IReadOnlyList<(string Power, int Amount)>? pending,
+            IReadOnlyList<(string Power, int Amount)>? fromTurnStart)
         {
             if (over) SettleGameIcons(creature, f);
             // Powers the creature really has (StateSync's, or one the game applied itself) already have an icon.
@@ -164,9 +218,8 @@ internal static class ReadoutDisplay
             }
             var text = string.Join(",", powers.Select(p => $"{p.Power} {p.Amount}").Concat(coming.Select(p => $"{p.Power} {p.Amount:+0;-0}")));
             bool alive = _row != null && GodotObject.IsInstanceValid(_row);
-            if (text == _shown && (text.Length == 0 || alive)) { Place(); return; }
-            var node = NCombatRoom.Instance?.GetCreatureNode(creature);
-            if (node == null || Find(node) is not { } game) return; // not there yet: try again next frame
+            if (text == _shown && (text.Length == 0 || alive)) { Place(); return true; }
+            if (_game is not { } game) return false; // not there yet: try again next frame
             if (!alive)
             {
                 _row = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -179,6 +232,7 @@ internal static class ReadoutDisplay
             _shown = text;
             Place();
             DuelBridge.Log($"duel powers on {(creature == DuelBridge.Local ? "me" : "opponent")}: {(text.Length == 0 ? "none" : text)}");
+            return true;
         }
 
         private static NPowerContainer? Find(Node parent) =>
