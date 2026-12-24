@@ -138,7 +138,7 @@ namespace Sts2Pvp.DuelCore
             {
                 var f = State[p];
                 if (!State.Takes(p) || f.Get(Powers.RollingBoulder) <= 0) continue;
-                HitFighter(State[1 - p], 1 - p, f.Get(Powers.RollingBoulder), false, true, ev);
+                PowerHit(State, 1 - p, f.Get(Powers.RollingBoulder), ev);
                 f.AddPower(Powers.RollingBoulder, 5);
             }
             SettleOsty(State, ev);
@@ -421,7 +421,7 @@ namespace Sts2Pvp.DuelCore
                 if (isCard && s[p].Get(Powers.UnsettlingLamp) > 0 && play.Effects.Any(x => x is ApplyPower { Target: PowerTarget.Opponent } a && IsDebuff(a.Power) || x is Damage { Then: DamageRider.Doom }))
                 { lamp = 2; s[p].Set(Powers.UnsettlingLamp, 0); }
                 foreach (var cond in play.Effects.OfType<DamageIfBlock>())
-                    if (endBlock[p] >= cond.MinBlock) HitFighter(s[1 - p], 1 - p, cond.Amount, false, true, ev);
+                    if (endBlock[p] >= cond.MinBlock) PowerHit(s, 1 - p, cond.Amount, ev);
                 foreach (var e in Flatten(new[] { play }, Phase.Chain))
                 {
                     int o = 1 - p;
@@ -437,7 +437,7 @@ namespace Sts2Pvp.DuelCore
                         // Hang doubles what is already there, and is at least 2.
                         int amount = ap.Power == Powers.Hang ? Math.Max(2, s[o].Get(Powers.Hang)) : ap.Amount * (IsDebuff(ap.Power) ? lamp : 1);
                         ApplyPowerTo(s[o], o, ap.Power, amount, ev, Phase.Chain);
-                        if (IsDebuff(ap.Power) && s[p].Get(Powers.SleightOfFlesh) > 0) HitFighter(s[o], o, s[p].Get(Powers.SleightOfFlesh), false, true, ev);
+                        if (IsDebuff(ap.Power) && s[p].Get(Powers.SleightOfFlesh) > 0) PowerHit(s, o, s[p].Get(Powers.SleightOfFlesh), ev);
                     }
                     else if (e is Damage d)
                     {
@@ -453,7 +453,7 @@ namespace Sts2Pvp.DuelCore
                         if (d.Then == DamageRider.Doom && dealt > 0)
                         {
                             ApplyPowerTo(s[o], o, Powers.Doom, dealt * lamp, ev, Phase.Chain);
-                            if (s[p].Get(Powers.SleightOfFlesh) > 0) HitFighter(s[o], o, s[p].Get(Powers.SleightOfFlesh), false, true, ev);
+                            if (s[p].Get(Powers.SleightOfFlesh) > 0) PowerHit(s, o, s[p].Get(Powers.SleightOfFlesh), ev);
                         }
                         int summon = play.Has(PlayTraits.OstyAttack) ? s[o].Get(Powers.SicEm) : 0, who = p;
                         if (summon > 0) later.Add(() => ApplySelf(s, who, new SummonOsty(summon), ev));
@@ -503,7 +503,7 @@ namespace Sts2Pvp.DuelCore
             {
                 if (!s.Takes(p)) continue;
                 var f = s[p];
-                if (f.Get(Powers.TheBomb) == 1) HitFighter(s[1 - p], 1 - p, 40, false, true, ev);
+                if (f.Get(Powers.TheBomb) == 1) PowerHit(s, 1 - p, 40, ev);
                 if (f.Get(Powers.TheBomb) > 0) f.AddPower(Powers.TheBomb, -1);
             }
             SettleOsty(s, ev);
@@ -583,7 +583,7 @@ namespace Sts2Pvp.DuelCore
         {
             for (int p = 0; p < 2; p++)
             {
-                foreach (int hit in s[p].InfernoDue) HitFighter(s[1 - p], 1 - p, hit, false, true, ev);
+                foreach (int hit in s[p].InfernoDue) PowerHit(s, 1 - p, hit, ev);
                 s[p].InfernoDue.Clear();
             }
         }
@@ -591,7 +591,7 @@ namespace Sts2Pvp.DuelCore
         private static void JuggernautHits(DuelState s, int[] gains, List<DuelEvent> ev)
         {
             for (int p = 0; p < 2; p++)
-                for (int g = 0; g < gains[p] && s[p].Get(Powers.Juggernaut) > 0; g++) HitFighter(s[1 - p], 1 - p, s[p].Get(Powers.Juggernaut), false, true, ev);
+                for (int g = 0; g < gains[p] && s[p].Get(Powers.Juggernaut) > 0; g++) PowerHit(s, 1 - p, s[p].Get(Powers.Juggernaut), ev);
         }
 
         /// <summary>Necro Mastery: the HP Osty lost comes out of the opponent too.</summary>
@@ -602,7 +602,7 @@ namespace Sts2Pvp.DuelCore
                 int lost = s[p].OstyLost;
                 s[p].OstyLost = 0;
                 int times = s[p].Get(Powers.NecroMastery);
-                if (lost > 0 && times > 0) HitFighter(s[1 - p], 1 - p, lost * times, true, true, ev);
+                if (lost > 0 && times > 0) PowerHit(s, 1 - p, lost * times, ev, unblockable: true);
             }
         }
 
@@ -731,7 +731,7 @@ namespace Sts2Pvp.DuelCore
                     if (!d.Unpowered)
                     {
                         int blocked = blockBefore - def.Block, dealt = hurt + ostyBefore - (def.OstyHp ?? 0);
-                        if (blocked > 0 && def.Get(Powers.Reflect) > 0) later.Add(() => HitFighter(atk, attackerIdx, blocked, false, true, ev));
+                        if (blocked > 0 && def.Get(Powers.Reflect) > 0) later.Add(() => HitBack(s, attackerIdx, blocked, ev));
                         if (def.Hp < hpBefore && def.Get(Powers.TheGambit) > 0 && def.Hp > 0)
                         {
                             def.Kill();
@@ -750,13 +750,7 @@ namespace Sts2Pvp.DuelCore
                         ApplyPowerTo(def, defIdx, Powers.Poison, atk.Get(Powers.Envenom), ev, Phase.Chain);
                     int thorns = def.Get(Powers.Thorns) + def.Get(Powers.FlameBarrier);
                     if (thorns > 0 && dmg > 0 && !d.Unblockable && !d.Unpowered)
-                        later.Add(() =>
-                        {
-                            int before = atk.Hp;
-                            bool tail = atk.LizardTailUsed;
-                            HitFighter(atk, attackerIdx, thorns, false, true, ev);
-                            OnHpLost(s, attackerIdx, HpTaken(atk, before, tail), ownTurn: true, ev);
-                        });
+                        later.Add(() => HitBack(s, attackerIdx, thorns, ev));
                 }
                 if (d.Target == DamageTarget.OpponentOsty) def.Incoming += dmg;
                 if (d.Target == DamageTarget.OpponentOsty && def.OstyAlive && !d.Unblockable && def.Block > 0)
@@ -775,6 +769,23 @@ namespace Sts2Pvp.DuelCore
         /// <summary>The HP one hit took. Lizard Tail leaves more than the hit found, so then it is all there was.</summary>
         private static int HpTaken(Fighter f, int hpBefore, bool tailUsedBefore) =>
             f.LizardTailUsed && !tailUsedBefore ? hpBefore : hpBefore - f.Hp;
+
+        /// <summary>A hit by a power or relic on the other side. What answers any lost HP (Self-Forming Clay) answers it.</summary>
+        private static void PowerHit(DuelState s, int p, int dmg, List<DuelEvent> ev, bool unblockable = false) =>
+            HitAndAnswer(s, p, dmg, unblockable, ownTurn: false, ev);
+
+        /// <summary>Thorns and Reflect: they meet the attacker on their own turn, so Rupture, Inferno and Demon Tongue answer too.</summary>
+        private static void HitBack(DuelState s, int attacker, int dmg, List<DuelEvent> ev) =>
+            HitAndAnswer(s, attacker, dmg, false, ownTurn: true, ev);
+
+        private static void HitAndAnswer(DuelState s, int p, int dmg, bool unblockable, bool ownTurn, List<DuelEvent> ev)
+        {
+            var f = s[p];
+            int hpBefore = f.Hp;
+            bool tailBefore = f.LizardTailUsed;
+            HitFighter(f, p, dmg, unblockable, true, ev);
+            OnHpLost(s, p, HpTaken(f, hpBefore, tailBefore), ownTurn, ev);
+        }
 
         /// <summary>Block absorbs first (unless unblockable). The unblocked rest goes to Osty if the damage is a powered card attack (not Unpowered; whether it can be blocked doesn't matter) and the fighter has DieForYou and a live Osty (excess goes to the owner's HP), else to HP.</summary>
         /// <returns>Overkill: what was left of the hit after Osty or the owner died.</returns>
