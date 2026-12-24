@@ -1,4 +1,6 @@
 # Code this model describes, with the version it was last compared with (proofs/run.sh accept lobby).
-5411bbe1b97f927994b2cbd41648e31b124f6438 src/NetLink/NetSession.cs
+c880b029a31a0e25498a197f91ebecfe9778653a src/NetLink/NetSession.cs
+bc36f6acfb43e139ea5171f322e45f60c74da32a src/NetLink/NetSession.Lobby.cs
+d6cd951b6e051dd6f516a01a00bb42858b357835 src/NetLink/NetSession.Duel.cs
 c8923f6e263336cabc633fffda9b6ea0326942b6 src/GameAdapter.Core/Match/NetMatchSession.cs
 090fc076f119d291471163e82fddfc53ba0715d4 src/Game/Match/MatchFlow.cs

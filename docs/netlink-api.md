@@ -1,7 +1,7 @@
 # NetLink API (v1, protocol 8)
 
 Project: `src/NetLink/NetLink.csproj` (net8.0, no game DLLs). Assembly `Sts2Pvp.NetLink`, namespace `Sts2Pvp.NetLink` (+ `.Transport`).
-Branch: `claude/project-thread-85j2bm`.
+`NetSession` is one class in three files: `NetSession.cs` (the link and incoming messages), `NetSession.Lobby.cs` (lobby, rematch, run progress) and `NetSession.Duel.cs` (turns, timer, agreement checks).
 
 NetLink is opaque to game content: plays are `PlayItem`s, state is a hash string. DuelCore/GameAdapter own both.
 
@@ -24,7 +24,7 @@ var s = new NetSession(transport, isHost, new SessionOptions {
 
 Members: `IsHost, Phase, Seed, MatchId, OpponentName, HandshakeComplete, CurrentAct, CurrentTurn, Opponent (OpponentProgress), PendingPlays, TurnTimeRemaining, DisconnectReason`.
 
-Methods: `Start()`, `SetCharacter(id)`, `SetReady(ready = true)`, `ReportProgress(act, floor)`, `FinishAct(act, floor)`, `ReportDeath(act, floor)`, `BeginDuel(act, initialStateHash)`, `StartTurn(turn)`, `SetPlays(plays)`, `EndTurn(plays?)`, `ReportTurnHash(hash)`, `ReportDuelResult(result)`, `EndDuel()`, `Pump()`, `Dispose()`.
+Methods: `Start()`, `SetCharacter(id)`, `SetReady(ready = true)`, `ReportProgress(act, floor)`, `FinishAct(act, floor, loadout?)`, `ReportDeath(act, floor)`, `BeginDuel(act, initialStateHash)`, `StartTurn(turn)`, `SetPlays(plays)`, `EndTurn(plays?)`, `ReportTurnHash(hash)`, `ReportDuelResult(result)`, `EndDuel()`, `Pump()`, `Dispose()`.
 Calling a method in the wrong phase throws `InvalidOperationException`.
 
 Events: `PhaseChanged, HandshakeCompleted, Rejected(reason), MatchStarted, OpponentProgressChanged, DuelReady(act), DuelBegan(act), TurnRevealed(TurnReveal), TurnHashAgreed(turn), DesyncDetected(DesyncInfo), TurnTimerExpired(turn), OpponentUnresponsive(turn), DuelResultAgreed(act, result), Disconnected(reason)`.
@@ -34,7 +34,7 @@ Events: `PhaseChanged, HandshakeCompleted, Rejected(reason), MatchStarted, Oppon
 2. **Run.** Call `ReportProgress` per floor, `ReportDeath` on death. `Opponent` and `OpponentProgressChanged` show the other player (needed for the death-floor rule).
 3. **Waiting state.** Local boss beaten: `FinishAct(act, floor)`. If the opponent hasn't finished that act: phase `WaitingForOpponentAct`. When both finished the same act: phase `DuelStarting`, `DuelReady(act)`.
 4. **Duel start.** Adapter calls `BeginDuel(act, initialHash)`. Hashes are exchanged; equal -> `DuelBegan`; unequal -> `DesyncDetected`. Wait for `DuelBegan`, then `StartTurn(1)` (phase `DuelPlanning`, 120 s timer starts).
-5. **Turn exchange (hidden until both end).** `EndTurn(plays)` sends only a SHA-256 commitment (`act|turn|nonce|playsJson`); phase `DuelWaitingForOpponent`. Only once both commitments are in does each side send its plays + nonce (reveal), so nobody can see plays early or change them. Each side verifies the other's reveal against its commitment. Then `TurnRevealed(TurnReveal{Act, Turn, LocalPlays, OpponentPlays})`, phase `DuelResolving`. Play order within each list is preserved.
+5. **Turn exchange (hidden until both end).** `EndTurn(plays)` sends only a SHA-256 commitment (`act|turn|nonce|playsJson`); phase `DuelWaitingForOpponent`. Only once both commitments are in does each side send its plays + nonce (reveal), so nobody can see plays early or change them. Each side verifies the other's reveal against its commitment; the first commitment received for a turn is the one that counts. Then `TurnRevealed(TurnReveal{Act, Turn, LocalPlays, OpponentPlays})`, phase `DuelResolving`. Play order within each list is preserved.
 6. **Desync check.** After resolving, adapter calls `ReportTurnHash(hash)`. Equal -> `TurnHashAgreed`; unequal -> `DesyncDetected` and phase `Desynced` (further messages ignored). Then `StartTurn(turn + 1)`, or at duel end `ReportDuelResult("win:A"/"draw"/...)`; results are compared too (`DuelResultAgreed` -> phase `DuelOver`) and `EndDuel()` returns to `Running`.
 7. **Timer.** If `TurnTime` passes in `DuelPlanning`: `TurnTimerExpired(turn)` fires, then NetLink auto-ends the turn with `PendingPlays` (keep them current via `SetPlays`). If we ended and the opponent has not committed by `TurnTime + TurnGrace`: `OpponentUnresponsive(turn)` (adapter decides, e.g. forfeit).
 8. **Disconnect.** Closed socket, `Bye`, malformed frame or `LinkTimeout` of silence -> `Disconnected(reason)`, phase `Disconnected`. No auto-reconnect in v1. A link that closed before the session was made is reported by the first `Pump()`.
@@ -44,7 +44,7 @@ Events: `PhaseChanged, HandshakeCompleted, Rejected(reason), MatchStarted, Oppon
 **Rematch.** Once a match is over, `ReleaseForRematch()` hands the open link to a new `NetSession` (`SessionOptions.Rematch` set from the result), and the old session stops reading, writing and closing it. The new session's `Start()` sends `rematch`. The side that asked first drops everything except `rematch`, `bye` and pings until the other asks too, then the handshake above runs again. The link is ordered, so nothing left over from the last match arrives after `rematch`.
 
 ## Messages
-JSON, discriminator `t`: hello, welcome, reject, pick, rules, ready, start, progress, actDone, died, duelStart, commit, reveal, hash, result, ping, bye, decided. See `Messages.cs`.
+JSON, discriminator `t`: hello, welcome, reject, pick, rules, ready, start, progress, actDone, died, duelStart, commit, reveal, hash, result, ping, bye, decided, orbs, watched, rematch. See `Messages.cs`.
 
 ## Not included (later)
 UDP LAN discovery (use direct IP for now), reconnect/resume, encryption.

@@ -34,7 +34,7 @@ public enum SessionPhase
     DuelWaitingForOpponent,
     /// <summary>Plays revealed; adapter resolves and reports the state hash.</summary>
     DuelResolving,
-    /// <summary>Duel finished for this act; back to <see cref="Running"/> after <see cref="DuelSession.EndDuel"/>.</summary>
+    /// <summary>Duel finished for this act; back to <see cref="Running"/> after <see cref="NetSession.EndDuel"/>.</summary>
     DuelOver,
     /// <summary>Unrecoverable mismatch; the match must be abandoned.</summary>
     Desynced,
@@ -76,7 +76,6 @@ public sealed class SessionOptions
     public TimeSpan PingInterval { get; init; } = TimeSpan.FromSeconds(3);
     /// <summary>No frame at all for this long = link considered dead.</summary>
     public TimeSpan LinkTimeout { get; init; } = TimeSpan.FromSeconds(20);
-    /// <summary>Opponent connection loss during a duel/act wait is not auto-recovered in v1.</summary>
     public IClock Clock { get; init; } = new SystemClock();
     /// <summary>Set for a session that takes over the link of a finished match (see <see cref="NetSession.ReleaseForRematch"/>).</summary>
     public RematchStart Rematch { get; init; } = RematchStart.None;
