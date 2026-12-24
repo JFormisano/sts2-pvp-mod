@@ -108,10 +108,10 @@ namespace Sts2Pvp.DuelCore
                     int poison = f.Poison;
                     int dmg = Rules.SuddenDeathDoublesPoison && Rules.IsSuddenDeath(State.ClockTurn) ? poison * Rules.SuddenDeathDamageMultiplier : poison;
                     dmg = CapHpLoss(f, dmg);
-                    f.Hp = Math.Max(0, f.Hp - dmg);
+                    int through = f.Lose(dmg);
                     f.Set(Powers.Poison, poison - 1);
                     ev.Add(new DuelEvent(EventKind.PoisonTick, p, dmg));
-                    OnHpLost(State, p, dmg, ownTurn: true, ev);
+                    OnHpLost(State, p, through, ownTurn: true, ev);
                 }
             }
             for (int p = 0; p < 2; p++)
@@ -547,10 +547,10 @@ namespace Sts2Pvp.DuelCore
         {
             var f = s[p];
             int lost = CapHpLoss(f, amount);
-            f.Hp = Math.Max(0, f.Hp - lost);
+            int through = f.Lose(lost);
             if (!ownTurn) f.Incoming += lost;
             ev.Add(new DuelEvent(EventKind.LoseHp, p, lost));
-            OnHpLost(s, p, lost, ownTurn, ev);
+            OnHpLost(s, p, through, ownTurn, ev);
         }
 
         /// <summary>Powers that answer lost HP. <paramref name="ownTurn"/>: the owner's own cards, powers or Poison, not the opponent's.</summary>
@@ -650,9 +650,9 @@ namespace Sts2Pvp.DuelCore
                 case ApplyPower ap: ApplyPowerTo(f, p, ap.Power, ap.Amount, ev, Phase.SelfPower); break;
                 case LoseHp l:
                     int lost = CapHpLoss(f, Math.Max(0, l.Amount));
-                    f.Hp = Math.Max(0, f.Hp - lost);
+                    int through = f.Lose(lost);
                     ev.Add(new DuelEvent(EventKind.LoseHp, p, lost, null, Phase.SelfPower));
-                    OnHpLost(s, p, lost, ownTurn: true, ev);
+                    OnHpLost(s, p, through, ownTurn: true, ev);
                     break;
                 case Heal { Formula: { Source: FormulaSource.OwnMaxHp } share }: // a percentage heal that was never fixed
                     ApplySelf(s, p, new Heal(share.Base + share.Per * (f.MaxHp / share.Step)), ev); break;

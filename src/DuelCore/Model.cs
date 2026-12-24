@@ -249,6 +249,16 @@ namespace Sts2Pvp.DuelCore
         /// <summary>Lizard Tail revived this fighter in this duel. The game side must mark the real relic used: it works once per run.</summary>
         public bool LizardTailUsed { get; private set; }
 
+        /// <summary>
+        /// Takes HP away and returns what the powers that answer lost HP go by: the amount, less what Beating Remnant stopped.
+        /// </summary>
+        internal int Lose(int amount)
+        {
+            int through = Get(DuelCore.Powers.BeatingRemnant) > 0 ? Math.Min(amount, Math.Max(0, 20 - LostThisTurn)) : amount;
+            Hp = Math.Max(0, Hp - amount);
+            return through;
+        }
+
         /// <summary>Dies outright (Doom, The Gambit): no damage cap, but Lizard Tail still answers.</summary>
         internal void Kill() { _hp = 0; Revive(); }
 
