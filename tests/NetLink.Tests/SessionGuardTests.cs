@@ -39,4 +39,21 @@ public class SessionGuardTests
         Assert.Empty(host.Reveals);
         Assert.Equal("opponent reveal does not match commitment", Assert.Single(host.Desyncs).What);
     }
+
+    /// <summary>Once the link is handed on, what is still waiting on it belongs to the next match.</summary>
+    [Fact]
+    public void A_session_released_by_one_of_its_own_events_reads_nothing_more()
+    {
+        var m = new Match().StartRunning();
+        RematchLink? link = null;
+        m.Host.S.OpponentDecided += () => link = m.Host.S.ReleaseForRematch();
+        m.Client.S.ReportDecided();
+        m.ClientLink.Send("""{"t":"rematch"}"""u8.ToArray());
+
+        m.Host.S.Pump();
+
+        Assert.False(m.Host.S.OpponentWantsRematch);
+        Assert.True(link!.Transport.TryReceive(out var frame));
+        Assert.Equal("""{"t":"rematch"}""", System.Text.Encoding.UTF8.GetString(frame));
+    }
 }

@@ -292,7 +292,7 @@ public sealed class NetSession : IDisposable
             var m = Codec.Decode(frame);
             if (m == null) { Fail("malformed frame"); return; }
             Handle(m);
-            if (Phase == SessionPhase.Disconnected) return;
+            if (_released || Phase == SessionPhase.Disconnected) return; // an event may have handed the link on
         }
         var now = _clock.Now;
         if (!connected) { Fail("connection closed"); return; }
