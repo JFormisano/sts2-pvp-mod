@@ -192,7 +192,7 @@ namespace Sts2Pvp.DuelCore
 
         /// <summary>Debuffs that count down by 1 at end of turn.</summary>
         public static bool IsDurationDebuff(string power) =>
-            power == Vulnerable || power == Weak || power == Frail || power == Conqueror;
+            power == Vulnerable || power == Weak || power == Frail || power == Conqueror || power == Shrink || power == Debilitate;
     }
 
     /// <summary>Tunable rules. Defaults match the agreed design.</summary>

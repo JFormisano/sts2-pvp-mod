@@ -816,7 +816,7 @@ namespace Sts2Pvp.DuelCore
 
         private static void CountDownDebuffs(Fighter f, int p, List<DuelEvent> ev)
         {
-            foreach (var name in new[] { Powers.Weak, Powers.Vulnerable, Powers.Frail, Powers.Conqueror })
+            foreach (var name in new[] { Powers.Weak, Powers.Vulnerable, Powers.Frail, Powers.Conqueror, Powers.Shrink, Powers.Debilitate })
             {
                 int stacks = f.Get(name);
                 if (stacks <= 0) continue;
@@ -847,7 +847,7 @@ namespace Sts2Pvp.DuelCore
             f.Set(Powers.Oblivion, 0);
             f.Set(Powers.SicEm, 0);
             f.Set(Powers.Monologue, 0);
-            foreach (var timed in new[] { Powers.Shrink, Powers.Debilitate, Powers.Colossus, Powers.NoBlock, Powers.Reflect })
+            foreach (var timed in new[] { Powers.Colossus, Powers.NoBlock, Powers.Reflect })
                 if (f.Get(timed) > 0) f.AddPower(timed, -1);
             int dex = f.Get(Powers.TempDexterity);
             if (dex > 0) { f.AddPower(Powers.Dexterity, -dex); f.Set(Powers.TempDexterity, 0); }
