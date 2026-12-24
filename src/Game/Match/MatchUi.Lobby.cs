@@ -16,9 +16,7 @@ internal static partial class MatchUi
             () => DisplayServer.ClipboardSet(MatchFlow.LocalAddresses().FirstOrDefault() ?? "")), "Waiting for your opponent to join.");
         else ShowJoining(address);
         _ = MatchFlow.ConnectAsync(address, seed, autoReady, mode);
-        _lobby?.ShowSeed(MatchFlow.HostSeed);
-        _lobby?.ShowMode(mode);
-        if (address == null) _lobby?.ShowRules(MatchFlow.HostRules, host: true);
+        ShowConnecting(mode, hosting: address == null);
     }
 
     public static void HostSteam(string? seed, MatchMode mode)
@@ -27,9 +25,15 @@ internal static partial class MatchUi
         _attempt = new(true, null, null, () => HostSteam(seed, mode));
         ShowLobby(new("Waiting for a friend", "Invite sent", "Invite", SteamInvites.OpenInviteWindow), "Waiting for your friend to accept.");
         _ = MatchFlow.ConnectSteamAsync(null, seed, mode);
+        ShowConnecting(mode, hosting: true);
+    }
+
+    /// <summary>What the lobby knows as soon as the attempt has begun. There is none if it failed at once, or while joining.</summary>
+    private static void ShowConnecting(MatchMode mode, bool hosting)
+    {
         _lobby?.ShowSeed(MatchFlow.HostSeed);
         _lobby?.ShowMode(mode);
-        _lobby?.ShowRules(MatchFlow.HostRules, host: true);
+        if (hosting) _lobby?.ShowRules(MatchFlow.HostRules, host: true);
     }
 
     /// <summary>Over Steam, to a friend we picked from the list or whose invite we accepted.</summary>
@@ -45,8 +49,7 @@ internal static partial class MatchUi
     /// <summary>A friend's invite, waiting for this player to join.</summary>
     public static void ShowInvite(string friend, ulong host)
     {
-        CloseModal();
-        _popup = new Popup(Layer(), "PVP invite",
+        Open("PVP invite",
             $"{friend} invited you to a PVP match.\n\nThe run is not saved, and leaving it forfeits the match.\nBuild {MatchFlow.ModVersion}",
             red: new("Decline", CloseModal),
             green: new("Join", () =>
@@ -98,8 +101,7 @@ internal static partial class MatchUi
 
     private static void ShowJoining(string who)
     {
-        CloseModal();
-        _popup = new Popup(Layer(), $"Joining {who}", "Connecting, then checking that both games match.",
+        Open($"Joining {who}", "Connecting, then checking that both games match.",
             red: new("Cancel", LeaveLobby));
     }
 

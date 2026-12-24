@@ -93,9 +93,7 @@ internal static class MenuScreens
     {
         var host = Banner(screen, "ButtonContainer/HostButton", () => Show(Page.HostMode));
         var join = Banner(screen, "ButtonContainer/JoinButton", () => Show(Page.Join));
-        var text = GameUi.Full();
-        screen.AddChild(text);
-        screen.MoveChild(text, 0);
+        var text = TextUnder(screen);
         GameUi.OnScreen(text, GameUi.Text("You each climb your own run on the same seed and duel after every act boss."), 360, 40, 1200, 34);
         GameUi.OnScreen(text, GameUi.Text("The run is not saved, and leaving it forfeits the match.", GameUi.SmallSize, color: GameUi.Quiet), 360, 985, 1200, 30);
         var build = GameUi.Text("Build " + MatchFlow.ModVersion, GameUi.SmallSize, color: GameUi.Quiet);
@@ -115,9 +113,7 @@ internal static class MenuScreens
     {
         var full = Banner(screen, "ButtonContainer/HostButton", () => ShowHost(MatchMode.Full));
         var custom = Banner(screen, "ButtonContainer/JoinButton", () => ShowHost(MatchMode.CustomDuel));
-        var text = GameUi.Full();
-        screen.AddChild(text);
-        screen.MoveChild(text, 0);
+        var text = TextUnder(screen);
         GameUi.OnScreen(text, GameUi.Text("What do you want to host?"), 360, 44, 1200, 34);
         screen.VisibilityChanged += () =>
         {
@@ -126,6 +122,15 @@ internal static class MenuScreens
             Words(full, "Full match", "Climb all three acts. Duel after every act boss.");
             Words(custom, "Custom Duel", "Build a deck, pick relics and potions, then fight one duel.");
         };
+    }
+
+    /// <summary>A place for a banner page's own words, drawn under everything else on it.</summary>
+    private static Control TextUnder(Control screen)
+    {
+        var text = GameUi.Full();
+        screen.AddChild(text);
+        screen.MoveChild(text, 0);
+        return text;
     }
 
     /// <summary>One of the Multiplayer screen's banners, sent to our page instead of the game's.</summary>

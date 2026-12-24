@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using Sts2Pvp.GameAdapter;
 using Sts2Pvp.NetLink;
@@ -14,7 +15,6 @@ internal static partial class MatchUi
         bool join = setting.StartsWith("join:");
         if (!join && setting != "host") { MatchFlow.Log($"STS2PVP_MATCH={setting} not understood: use host or join:<ip>"); return; }
         var wanted = System.Environment.GetEnvironmentVariable("STS2PVP_CHARACTER");
-        var characters = PortraitRow.Characters;
         PortraitRow.Picked = PortraitRow.ById(wanted);
         _ = ConnectSoonAsync(join ? setting[5..] : null, System.Environment.GetEnvironmentVariable("STS2PVP_SEED"), autoReady: true);
     }
@@ -50,17 +50,14 @@ internal static partial class MatchUi
     }
 
     /// <summary>For the test driver: press the open popup's button.</summary>
-    public static bool PressPrimary()
-    {
-        if (_popup?.Primary is not { } button) return false;
-        button.EmitSignal(NClickableControl.SignalName.Released, button);
-        return true;
-    }
+    public static bool PressPrimary() => Press(_popup?.Primary);
 
     /// <summary>For the test driver: press the open popup's red button.</summary>
-    public static bool PressRed()
+    public static bool PressRed() => Press(_popup?.Red);
+
+    private static bool Press(NPopupYesNoButton? button)
     {
-        if (_popup?.Red is not { } button) return false;
+        if (button == null) return false;
         button.EmitSignal(NClickableControl.SignalName.Released, button);
         return true;
     }

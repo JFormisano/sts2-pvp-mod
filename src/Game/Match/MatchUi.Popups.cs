@@ -5,6 +5,13 @@ namespace Sts2Pvp.Game;
 
 internal static partial class MatchUi
 {
+    /// <summary>Puts a popup up in place of whatever popup or lobby was there.</summary>
+    private static Popup Open(string title, string body, Popup.Choice? red = null, Popup.Choice? green = null)
+    {
+        CloseModal();
+        return _popup = new Popup(Layer(), title, body, red, green);
+    }
+
     /// <summary>Hosting or joining failed before there was a link.</summary>
     public static void ShowConnectFailed(string error)
     {
@@ -24,13 +31,12 @@ internal static partial class MatchUi
         var name = opponent ?? a?.Friend ?? "Your opponent";
         if (VersionMismatch.TryParse(detail) is { } m)
         {
-            CloseModal();
-            _popup = new Popup(Layer(),
+            Open(
                 m.Mod ? "Your mod builds don't match" : "Your game versions don't match",
                 m.Mod ? "You both need to install the same zip." : "You both need the same version of Slay the Spire 2.",
                 red: new("Back", CloseModal));
             string Named(string version) => m.Mod ? "Build " + version : version;
-            _popup.Compare("You", Named(host ? m.Host : m.Guest), name, Named(host ? m.Guest : m.Host));
+            _popup!.Compare("You", Named(host ? m.Host : m.Guest), name, Named(host ? m.Guest : m.Host));
         }
         else if (detail?.StartsWith("opponent left") == true)
             ShowError($"{name} left the lobby",
@@ -41,8 +47,7 @@ internal static partial class MatchUi
 
     private static void ShowError(string title, string text, string? againText, Action? again)
     {
-        CloseModal();
-        _popup = new Popup(Layer(), title, text, red: new("Back", CloseModal),
+        Open(title, text, red: new("Back", CloseModal),
             green: againText != null && again != null ? new(againText, () => { CloseModal(); again(); }) : null);
     }
 
@@ -56,12 +61,11 @@ internal static partial class MatchUi
 
     private static void ShowInRun(MatchFlow f, string title, string text, bool progress = true)
     {
-        CloseModal();
         bool armed = false;
         string Body() => text + (armed ? "\n\nPress Forfeit again to give up the match." : progress ? "\n\n" + Opponent(f.Match) : "");
         // No key presses it: two taps of Esc must not lose the match.
-        _popup = new Popup(Layer(), title, Body(), red: new("Forfeit", () => { if (armed) f.Match.Forfeit(); else armed = true; }, Hotkey: false));
-        _popup.LetControllerFocus(_popup.Red!);
+        Open(title, Body(), red: new("Forfeit", () => { if (armed) f.Match.Forfeit(); else armed = true; }, Hotkey: false));
+        _popup!.LetControllerFocus(_popup.Red!);
         _liveText = Body;
     }
 
@@ -73,8 +77,7 @@ internal static partial class MatchUi
             MatchVerdict.Loss => ("You lost the duel", "Your run goes on."),
             _ => ("The duel is a draw", "Nobody gets a reward. Your run goes on."),
         };
-        CloseModal();
-        _popup = new Popup(Layer(), title, text + "\nYour HP is back to what it was before the duel.", green: new("Continue", onContinue));
+        Open(title, text + "\nYour HP is back to what it was before the duel.", green: new("Continue", onContinue));
     }
 
     public static void ShowMatchResult(MatchFlow f, MatchResult r, Action toMenu, Action rematch)
@@ -99,15 +102,13 @@ internal static partial class MatchUi
         };
         HideSigns();
         var menu = new Popup.Choice("Main menu", () => { CloseModal(); toMenu(); });
-        CloseModal();
-        if (!f.Match.CanRematch) { _popup = new Popup(Layer(), title, why, red: menu); return; }
-        _popup = new Popup(Layer(), title, why + "\n\nA rematch takes you both back to the lobby.",
+        if (!f.Match.CanRematch) { Open(title, why, red: menu); return; }
+        Open(title, why + "\n\nA rematch takes you both back to the lobby.",
             red: menu, green: new("Rematch", () => { CloseModal(); rematch(); }));
         _watch = () =>
         {
             if (f.Match.CanRematch) return;
-            CloseModal();
-            _popup = new Popup(Layer(), title, $"{why}\n\n{f.FriendName ?? "Your opponent"} left.", red: menu);
+            Open(title, $"{why}\n\n{f.FriendName ?? "Your opponent"} left.", red: menu);
         };
     }
 }
