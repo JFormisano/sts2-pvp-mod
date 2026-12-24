@@ -1,0 +1,4 @@
+Duel engine speed before the cleanup (compare tool's `speed`, cloud container with 4 cores, 2026-12-24).
+Times from another machine can't be compared with these; `against` times both versions on the machine it runs on.
+
+20000 duels, 109315 turns: median 3218 ms (fastest 2959, slowest 3327, 9 runs), 19219 bytes allocated per turn

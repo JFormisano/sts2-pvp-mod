@@ -9,3 +9,7 @@ bin/
 obj/
 tests/autoplay/out/
 dist/
+# Reqnroll writes these from the .feature files on every build.
+*.feature.cs
+TestResults/
+tools/Compare/proposed.txt

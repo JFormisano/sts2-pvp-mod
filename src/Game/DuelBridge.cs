@@ -300,6 +300,7 @@ public static class DuelBridge
     private static async Task EndDuelAsync(DuelOutcome outcome)
     {
         Log("duel over: " + outcome);
+        FrameTiming.Flush(); // the frames since the last full line, before a test run quits the game
         MarkUsedRelics();
         if (Autoplay.Enabled) Autoplay.OnDuelOver(outcome);
         if (MatchFlow.InDuel) { CombatManager.Instance.LoseCombat(); return; } // ends the fight with no death, rewards or win hooks

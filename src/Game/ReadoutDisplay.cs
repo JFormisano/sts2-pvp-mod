@@ -38,6 +38,7 @@ internal static class ReadoutDisplay
 
     public static void Reset()
     {
+        FrameTiming.Flush();
         Mine.Reset(); Theirs.Reset(); Total.Reset(); _played?.Remove(); _played = null; _shownPlays = null; _watched = null; _forecast = null; _forecastFor = null; _drawnFor = null;
     }
 
@@ -46,6 +47,7 @@ internal static class ReadoutDisplay
 
     public static void Update(IAdapterSession s)
     {
+        long started = FrameTiming.Start();
         try
         {
             UpdateForecast(s);
@@ -63,6 +65,7 @@ internal static class ReadoutDisplay
             if (!HeldDisplay.Playing && ReferenceEquals(s.LastResult, _watched)) ShowPlayed(s.LastPlayedAgainst(DuelBridge.Me));
         }
         catch (Exception e) { ModEntry.Log.Error("[duel] readout: " + e.Message); }
+        finally { FrameTiming.Stop(started); }
     }
 
     /// <summary>Works the forecast out again after a play; it stays up while we wait for the opponent.</summary>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The table of every card, power, relic and potion. Only the tests and tools read it, so it is not part of the mod
+       (it lives under tests/, which Sts2Pvp.csproj leaves out). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>Sts2Pvp.CardTable</AssemblyName>
+    <RootNamespace>Sts2Pvp.GameAdapter.Coverage</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\GameAdapter.Core\GameAdapter.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\docs\data\v0.111.1-effects.json" LogicalName="sts2pvp.effects.json" />
+  </ItemGroup>
+</Project>
