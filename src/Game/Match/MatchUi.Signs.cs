@@ -15,7 +15,6 @@ internal static partial class MatchUi
         _duelSign = Hang(_duelSign, ui, shown && duel != null);
         // Not over the duel's last turn, which is still on screen when the match has already moved on.
         _opponentSign = Hang(_opponentSign, ui, shown && duel == null && !MatchFlow.InDuel && match.Mode == MatchMode.Full); // a custom duel has no climb to report
-        if (_opponentSign?.Root.Visible == true && _opponentSign.InTheWay) _opponentSign.Root.Visible = false;
         StoneSign? up = _duelSign?.Root.Visible == true ? _duelSign : _opponentSign?.Root.Visible == true ? _opponentSign : null;
         _noticeAt!.OffsetTop = _noticeAt.OffsetBottom = up != null ? up.Root.OffsetBottom - 98 : 0; // clear of the sign
         if (shown && duel != null) _duelSign?.Show(DuelSignText.For(duel, duel.IsTiebreaker, duel.Rules, duel.TurnTime));
@@ -33,8 +32,10 @@ internal static partial class MatchUi
             sign.AddTo(ui); // the mod's own popups and notices are on a layer above the whole game
         }
         if (sign == null) return null;
-        sign.Root.Visible = wanted && !StoneSign.Covered;
-        if (sign.Root.Visible && ui != null) sign.Follow(ui);
+        bool visible = wanted && !StoneSign.Covered;
+        if (visible && ui != null) sign.Follow(ui);
+        // Set once: showing and then hiding it again would redraw it every frame.
+        sign.Root.Visible = visible && !(sign is OpponentSign { InTheWay: true });
         return sign;
     }
 

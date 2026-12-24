@@ -42,7 +42,8 @@ internal sealed class LobbyScreen
     private DeckBuilder? _builder;
     private CustomDuelRules _duelRules = new();
     private CharacterModel? _rival;
-    private bool _ready, _fits = true;
+    private bool _ready, _fits = true, _rivalNamed, _statusRed;
+    public bool LoadoutFits => _fits;
     public DeckBuilder? Builder => _builder;
     public Button? BuildButton => _build;
     public string Summary => _summary?.GetParsedText() ?? "";
@@ -173,15 +174,19 @@ internal sealed class LobbyScreen
         if (_build != null) _build.Visible = _summary!.Visible = _mode.Visible;
     }
 
-    /// <summary>The custom duel's limits: the host can change them, the guest reads them. Does nothing in a full match.</summary>
+    /// <summary>The custom duel's limits: the host can change them, the guest reads them. Does nothing in a full match.
+    /// Called every frame, so the panel and the loadout are only looked at again when the limits differ.</summary>
     public void ShowRules(CustomDuelRules rules, bool host)
     {
         if (!_mode.Visible) return;
-        _duelRules = rules;
-        _rules ??= new RulesPanel(Root, host, () => ShowRules(MatchFlow.HostRules, host: true));
-        _rules.Show(rules);
-        if (_build == null) AddBuildButton();
-        ShowLoadout();
+        if (_rules == null || rules != _duelRules)
+        {
+            _duelRules = rules;
+            _rules ??= new RulesPanel(Root, host, () => ShowRules(MatchFlow.HostRules, host: true));
+            _rules.Show(rules);
+            if (_build == null) AddBuildButton();
+            ShowLoadout();
+        }
         _builder?.Show(rules, _rival);
     }
 
@@ -250,7 +255,9 @@ internal sealed class LobbyScreen
     {
         if (_status.Text != status) _status.Text = status;
         _opponentName.Text = opponent;
-        _opponentName.AddThemeColorOverride("font_color", GameUi.Rival);
+        // Setting a color again, even the same one, makes Godot lay the label out again.
+        if (!_rivalNamed) _opponentName.AddThemeColorOverride("font_color", GameUi.Rival);
+        _rivalNamed = true;
         if (_opponent?.Id != character.Id)
         {
             _opponent = character;
@@ -259,6 +266,7 @@ internal sealed class LobbyScreen
         }
         _rival = character;
         _ready = ready;
+        if (_build != null) _build.Disabled = ready; // what was readied is what goes into the duel
         _myCheck.Visible = ready;
         _opponentCheck.Visible = opponentReady;
         ShowSeed(seed);
@@ -271,7 +279,8 @@ internal sealed class LobbyScreen
             if (_builder == null) _portraits.FocusForController();
         }
         bool unfit = !ready && !_fits && _mode.Visible;
-        _status.AddThemeColorOverride("font_color", unfit ? GameUi.Rival : GameUi.Cream);
+        if (unfit != _statusRed) _status.AddThemeColorOverride("font_color", unfit ? GameUi.Rival : GameUi.Cream);
+        _statusRed = unfit;
         _dimmedConfirm.Visible = unfit;
         EnableConfirm(!ready && _fits && _builder == null);
     }

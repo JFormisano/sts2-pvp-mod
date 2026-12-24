@@ -111,6 +111,8 @@ internal static partial class MatchUi
         if (!f.Match.CanReady) return;
         // A guest has been looking at "Joining" until the two games agreed.
         if (_lobby == null) ShowLobby(new("", ""), "");
+        _lobby!.ShowMode(f.Match.Mode);
+        _lobby.ShowRules(_attempt.Host ? MatchFlow.HostRules : f.Match.Rules, _attempt.Host);
         var name = f.FriendName ?? "Your opponent";
         var other = f.FriendName ?? "your opponent";
         bool ready = f.Match.LocalReady;
@@ -118,14 +120,12 @@ internal static partial class MatchUi
         var then = custom ? "Build your loadout, then confirm." : "Pick a character, then confirm.";
         var status = ready && f.Match.OpponentReady ? "Starting the match."
             : ready ? $"Waiting for {other}. Go back to change your pick."
-            : !f.LoadoutFits ? "Your loadout doesn't fit the rules yet."
+            : !_lobby.LoadoutFits ? "Your loadout doesn't fit the rules yet."
             : f.Match.ReadyWithdrawn ? $"{name} changed the rules. Check them, then confirm again."
             : f.Match.OpponentReady ? $"{name} is ready. {then}"
             : _attempt.Host ? $"{name} joined. {then}"
             : $"Connected to {other}. {then}";
-        _lobby!.Show(status, f.FriendName ?? "Opponent", PortraitRow.ById(f.Match.OpponentCharacter), ready, f.Match.OpponentReady, f.Match.Seed);
-        _lobby.ShowMode(f.Match.Mode);
-        _lobby.ShowRules(_attempt.Host ? MatchFlow.HostRules : f.Match.Rules, _attempt.Host);
+        _lobby.Show(status, f.FriendName ?? "Opponent", PortraitRow.ById(f.Match.OpponentCharacter), ready, f.Match.OpponentReady, f.Match.Seed);
     }
 
     private static string Opponent(IMatchSession m) => OpponentText.For(m.Opponent);
