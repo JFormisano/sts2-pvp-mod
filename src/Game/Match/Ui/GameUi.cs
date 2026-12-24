@@ -133,7 +133,7 @@ internal static class GameUi
         return s;
     }
 
-    public static Panel Backed(float radius = 10) => RoundBox(Backing, (int)radius);
+    public static Panel Backed() => RoundBox(Backing, 10);
 
     public static Panel RoundBox(Color color, int radius)
     {

@@ -33,13 +33,20 @@ internal static class FriendList
         scroll.AddChild(rows);
 
         string? shown = null;
+        var pictures = new Dictionary<ulong, Texture2D>(); // a picture is made once, not every two seconds
+        Texture2D? Picture(ulong id)
+        {
+            if (pictures.TryGetValue(id, out var picture)) return picture;
+            if ((picture = SteamInvites.Picture(id)) != null) pictures[id] = picture;
+            return picture;
+        }
         List<ulong> listed = new();
         void Refresh()
         {
             if (!content.IsVisibleInTree()) return;
             try
             {
-                var friends = SteamInvites.HostingFriends().Select(f => (Friend: f, Picture: SteamInvites.Picture(f.Id))).ToList();
+                var friends = SteamInvites.HostingFriends().Select(f => (Friend: f, Picture: Picture(f.Id))).ToList();
                 var now = string.Join("\n", friends.Select(f => $"{f.Friend.Id} {f.Picture != null} {f.Friend.Name}"));
                 if (now == shown) return;
                 shown = now;

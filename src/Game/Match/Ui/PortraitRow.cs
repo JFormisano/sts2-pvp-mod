@@ -19,7 +19,8 @@ internal sealed class PortraitRow : ICharacterSelectButtonDelegate
     public static CharacterModel Picked { get => ById(_picked); set => _picked = value.Id.Entry; }
     /// <summary>The character with this id, or the first one for an id the game does not know.</summary>
     public static CharacterModel ById(string? id) =>
-        Characters.FirstOrDefault(c => string.Equals(c.Id.Entry, id, StringComparison.OrdinalIgnoreCase)) ?? Characters[0];
+        ModelDb.AllCharacters.FirstOrDefault(c => string.Equals(c.Id.Entry, id, StringComparison.OrdinalIgnoreCase))
+        ?? ModelDb.AllCharacters.First(); // asked every frame in the lobby, so no list is made
 
     private const float Width = 580, Height = 148;
     private readonly Action<CharacterModel> _onPick;
