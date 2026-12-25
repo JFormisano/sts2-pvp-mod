@@ -105,7 +105,7 @@ public static partial class Autoplay
         await Task.Delay(1500); // turn-start hooks and channels finish
         record.HandAtStart = me.PlayerCombatState!.Hand.Cards.Count;
         CheckMirror(s, Record);
-        if (turn.Poison > 0) s.State[DuelBridge.Me].AddPower(Powers.Poison, turn.Poison);
+        turn.AddPoison(s.State);
         // The turn's hand is exactly the cards listed (the natural draw would overflow the 10 card hand limit): the drawn cards go to the discard pile first.
         if (turn.Give.Length > 0 || turn.TopOfDraw.Length > 0)
         {

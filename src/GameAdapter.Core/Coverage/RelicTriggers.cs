@@ -71,8 +71,8 @@ public static class RelicTriggers
         ["DEMON_TONGUE"] = Once(Self(Powers.DemonTongue, 1)),
     };
 
-    /// <summary>Relics whose effect depends on something the game layer reads: a counter, potions held or cards in hand.</summary>
-    private static readonly string[] FromGameState = { "LIZARD_TAIL", "PEN_NIB", "GIRYA", "EMBER_TEA", "BELT_BUCKLE", "CLOAK_CLASP", "SCREAMING_FLAGON" };
+    /// <summary>Relics whose effect depends on something the game layer reads: a counter, potions held, cards in hand or played.</summary>
+    private static readonly string[] FromGameState = { "LIZARD_TAIL", "PEN_NIB", "GIRYA", "EMBER_TEA", "BELT_BUCKLE", "CLOAK_CLASP", "SCREAMING_FLAGON", "PAELS_EYE" };
 
     /// <summary>Handled by the fighter itself (<see cref="StartingOsty"/> and <see cref="OstyEachTurn"/>), so both screens have it at once.</summary>
     private static readonly string[] Phylacteries = { "BOUND_PHYLACTERY", "PHYLACTERY_UNBOUND" };
@@ -132,12 +132,15 @@ public static class RelicTriggers
     }
 
     /// <summary>End-of-turn relics that read your hand. Add them after your last card, before planning ends.</summary>
-    public static IReadOnlyList<Play> ForTurnEnd(IEnumerable<string> relicIds, int cardsInHand)
+    /// <param name="paelsEyeFires">The game's own Pael's Eye says this turn earns an extra one. It exhausts the hand first.</param>
+    public static IReadOnlyList<Play> ForTurnEnd(IEnumerable<string> relicIds, int cardsInHand, bool paelsEyeFires = false)
     {
+        var ids = relicIds.Select(r => r.ToUpperInvariant()).ToList();
+        if (paelsEyeFires && ids.Contains("PAELS_EYE")) cardsInHand = 0;
         var plays = new List<Play>();
-        foreach (var raw in relicIds)
+        foreach (var id in ids)
         {
-            var id = raw.ToUpperInvariant();
+            if (id == "PAELS_EYE" && paelsEyeFires) plays.Add(new Play(id, Self(Powers.PaelsEye, 1)) { TurnEnd = true });
             if (id == "CLOAK_CLASP" && cardsInHand > 0) plays.Add(new Play(id, Block(cardsInHand)) { TurnEnd = true });
             if (id == "SCREAMING_FLAGON" && cardsInHand == 0) plays.Add(new Play(id, Hit(20)) { TurnEnd = true });
         }

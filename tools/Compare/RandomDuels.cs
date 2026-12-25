@@ -16,7 +16,7 @@ internal static class RandomDuels
         "MonarchsGaze HandDrill SelfFormingClay RedSkull Strangle Oblivion SleightOfFlesh Shroud Rupture Juggernaut Demise TheBomb " +
         "StrikeDummy MiniatureCannon MysticLighter Vitruvian Fasten Unmovable Vambrace PenNib UnsettlingLamp PhantomBlades Calcify Hang " +
         "Conqueror Parry SicEm NecroMastery ReptileTrinket DemonTongue Monologue ToricToughness ToricToughnessLater LizardTail " +
-        "BeatingRemnant PaelsLegion UndyingSigil HelicalDart ExtraTurnLater ExtraTurnDue").Split(' ');
+        "BeatingRemnant PaelsLegion UndyingSigil HelicalDart ExtraTurnLater ExtraTurnDue PaelsEye").Split(' ');
 
     private static readonly PlayTraits[] Traits = Enum.GetValues<PlayTraits>().Where(t => t != PlayTraits.None).ToArray();
 
