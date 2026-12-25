@@ -12,18 +12,21 @@ internal static class OrbDisplay
 {
     private static Label? _label;
     private static string _shown = "";
+    /// <summary>The list the label shows; a session hands out the same one until the orbs change.</summary>
+    private static IReadOnlyList<string>? _orbs;
 
     /// <summary>Forget the previous duel's label and text (called when a duel starts).</summary>
-    public static void Reset() { _label = null; _shown = ""; }
+    public static void Reset() { _label = null; _shown = ""; _orbs = null; }
 
     public static void Update(IAdapterSession s)
     {
         try
         {
             var orbs = s.OpponentOrbs;
-            string text = orbs.Count == 0 ? "" : "Orbs: " + string.Join(", ", orbs.Select(Pretty));
             bool labelOk = _label != null && GodotObject.IsInstanceValid(_label);
-            if (text == _shown && (text.Length == 0 || labelOk)) return;
+            if (ReferenceEquals(orbs, _orbs) && (_shown.Length == 0 || labelOk)) return;
+            string text = orbs.Count == 0 ? "" : "Orbs: " + string.Join(", ", orbs.Select(Pretty));
+            if (text == _shown && (text.Length == 0 || labelOk)) { _orbs = orbs; return; }
             var node = NCombatRoom.Instance?.GetCreatureNode(DuelBridge.Opponent);
             if (node == null) return; // not there yet: try again next frame (_shown stays unchanged until a label really shows it)
             if (!labelOk)
@@ -35,6 +38,7 @@ internal static class OrbDisplay
             _label!.Text = text;
             _label.Visible = text.Length > 0;
             _shown = text;
+            _orbs = orbs;
             DuelBridge.Log(text.Length == 0 ? "opponent orbs: none shown" : "opponent orbs (start of turn): " + string.Join(", ", orbs));
             if (Autoplay.Enabled) Autoplay.NoteOpponentOrbs(orbs.Count);
         }
