@@ -227,6 +227,40 @@ public class CardModifierTests
         Assert.True(d.State.Takes(0) && d.State.Takes(1) && d.State.IsExtraTurn);
     }
 
+    private static Play[] PaelsEyeTurnEnd(params Play[] first) => first.Concat(RelicTriggers.ForTurnEnd(new[] { "PAELS_EYE" }, 3, paelsEyeFires: true)).ToArray();
+
+    [Fact]
+    public void Paels_Eye_gives_its_owner_alone_one_extra_turn()
+    {
+        var d = New();
+        d.ResolveTurn(PaelsEyeTurnEnd(), P(Card(PlayTraits.Defend, new GainBlock(5))));
+        d.BeginTurn();
+        Assert.True(d.State.IsExtraTurn); Assert.True(d.State.Takes(0)); Assert.False(d.State.Takes(1));
+        Assert.Equal(5, d.State[1].Block);
+        d.ResolveTurn(None, None);
+        d.BeginTurn();
+        Assert.False(d.State.IsExtraTurn);
+    }
+
+    [Fact]
+    public void Paels_Eye_and_Ambergris_on_the_same_turn_give_one_extra_turn()
+    {
+        var d = New();
+        d.ResolveTurn(PaelsEyeTurnEnd(Card(PlayTraits.Potion, Self(Powers.ExtraTurnLater, 1))), None);
+        d.BeginTurn(); Assert.True(d.State.IsExtraTurn);
+        d.ResolveTurn(None, None);
+        d.BeginTurn(); Assert.False(d.State.IsExtraTurn);
+    }
+
+    [Theory]
+    [InlineData(false, "CLOAK_CLASP")]
+    [InlineData(true, "PAELS_EYE,SCREAMING_FLAGON")]
+    public void Paels_Eye_empties_the_hand_before_the_relics_that_count_it(bool fires, string expected)
+    {
+        var plays = RelicTriggers.ForTurnEnd(new[] { "PAELS_EYE", "CLOAK_CLASP", "SCREAMING_FLAGON" }, 3, fires);
+        Assert.Equal(expected, string.Join(",", plays.Select(p => p.Label)));
+    }
+
     [Fact]
     public void Hot_seat_skips_the_waiting_player_in_an_extra_turn()
     {

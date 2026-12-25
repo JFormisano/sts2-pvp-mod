@@ -51,10 +51,13 @@ namespace Sts2Pvp.DuelCore
 
             private void OweExtraTurns()
             {
-                // Extra turns (Ambergris): what was drunk this turn is owed now, and one owed turn is played next, as in the base game.
+                // Extra turns (Ambergris, Pael's Eye): what was drunk this turn is owed now, and one owed turn is played next, as in the base game.
                 for (int p = 0; p < 2; p++)
                 {
                     var f = s[p];
+                    // Pael's Eye adds nothing to an extra turn already coming: in the base game the one turn uses both up.
+                    if (f.Get(Powers.PaelsEye) > 0 && f.Get(Powers.ExtraTurnLater) + f.Get(Powers.ExtraTurnDue) == 0) f.Set(Powers.ExtraTurnLater, 1);
+                    f.Set(Powers.PaelsEye, 0);
                     f.AddPower(Powers.ExtraTurnDue, f.Get(Powers.ExtraTurnLater));
                     f.Set(Powers.ExtraTurnLater, 0);
                     if (f.Get(Powers.ExtraTurnDue) > 0 && !f.IsDead) { s.OweExtraTurn(p); f.AddPower(Powers.ExtraTurnDue, -1); }

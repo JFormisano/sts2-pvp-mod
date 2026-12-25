@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Orbs;
+using MegaCrit.Sts2.Core.Models.Relics;
 using Sts2Pvp.DuelCore;
 using Sts2Pvp.GameAdapter;
 using Sts2Pvp.GameAdapter.Coverage;
@@ -162,6 +163,9 @@ public static partial class DuelBridge
         if (s.Phase == AdapterPhase.Over && MatchFlow.InDuel) CombatManager.Instance.LoseCombat();
         await StateSync.ApplyTruthAsync(s.State);
         if (s.Phase == AdapterPhase.Over) ReadoutDisplay.Update(s); // a turn-start death
+        // As in the base game, any extra turn of yours uses Pael's Eye up, whatever gave it.
+        if (s.Phase == AdapterPhase.Planning && s.State.IsExtraTurn && s.State.Takes(Me) && MyPaelsEye is { } used)
+            await used.AfterTakingExtraTurn(Local!.Player!);
         Log($"turn {s.Turn} planning (phase {s.Phase})");
         if (s.Phase != AdapterPhase.Over && Local != null) await CombatFacts.LostHpAsync(Local, _losses.TurnStart(s.LastTurnStart, Me));
         if (s.Phase == AdapterPhase.Planning && Local?.Player != null)
@@ -201,12 +205,20 @@ public static partial class DuelBridge
         if (tail != null) AccessTools.Property(tail.GetType(), "WasUsed")?.SetValue(tail, true);
     }
 
+    private static PaelsEye? MyPaelsEye => Local?.Player?.Relics.OfType<PaelsEye>().FirstOrDefault();
+
+    /// <summary>
+    /// Whether ending the turn now earns Pael's Eye's extra turn. The relic decides (no card played, not used this combat) and
+    /// exhausts the hand itself; the duel gives the turn, because the game's own is off in a duel (see ExtraTurnPatch).
+    /// </summary>
+    private static bool PaelsEyeFires => MyPaelsEye?.ShouldTakeExtraTurn(Local!.Player!) == true;
+
     /// <summary>Runs before the hand is discarded: relics that count the cards still in it.</summary>
     internal static void EndOfTurnRelics()
     {
         if (!Active || Session!.Phase != AdapterPhase.Planning || Local?.Player == null) return;
         int inHand = Local.Player.PlayerCombatState?.Hand.Cards.Count ?? 0;
-        foreach (var play in RelicTriggers.ForTurnEnd(Local.Player.Relics.Select(r => r.Id.Entry), inHand))
+        foreach (var play in RelicTriggers.ForTurnEnd(Local.Player.Relics.Select(r => r.Id.Entry), inHand, PaelsEyeFires))
         {
             Session.AddPlay(play);
             Log($"relic {play.Label}");
@@ -221,7 +233,7 @@ public static partial class DuelBridge
     {
         if (Local?.Player is not { PlayerCombatState: { } pcs } player) return Array.Empty<Play>();
         var relics = player.Relics.Select(r => r.Id.Entry).ToList();
-        var plays = RelicTriggers.ForTurnEnd(relics, pcs.Hand.Cards.Count).ToList();
+        var plays = RelicTriggers.ForTurnEnd(relics, pcs.Hand.Cards.Count, PaelsEyeFires).ToList();
         var orbs = pcs.OrbQueue.Orbs;
         int frost = orbs.OfType<FrostOrb>().Sum(o => (int)o.PassiveVal);
         // Gold-Plated Cables: the first orb triggers once more.

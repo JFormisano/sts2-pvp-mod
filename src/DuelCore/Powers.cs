@@ -180,6 +180,8 @@ namespace Sts2Pvp.DuelCore
         /// <summary>M3: each Shiv played gives 1 Dexterity for the turn (Helical Dart).</summary>
         public const string HelicalDart = "HelicalDart";
 
+        /// <summary>Pael's Eye fires as this turn resolves: an extra turn, unless one is already owed.</summary>
+        public const string PaelsEye = "PaelsEye";
         /// <summary>M3: extra turns drunk this turn (Ambergris); they start right after it.</summary>
         public const string ExtraTurnLater = "ExtraTurnLater";
         /// <summary>M3: extra turns owed: one is played after each turn resolves.</summary>
