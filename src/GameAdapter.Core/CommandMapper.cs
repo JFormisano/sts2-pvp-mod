@@ -122,12 +122,7 @@ public sealed class CommandMapper : ICommandMapper
     public string? MapPower(string gamePowerId)
     {
         if (string.IsNullOrEmpty(gamePowerId)) return null;
-        var s = gamePowerId;
-        int dot = s.LastIndexOf('.');
-        if (dot >= 0) s = s[(dot + 1)..];
-        s = s.Replace("_", "");
-        if (s.EndsWith("Power", StringComparison.OrdinalIgnoreCase) && s.Length > 5) s = s[..^5];
-        return PowerNames.TryGetValue(s, out var name) ? name : null;
+        return PowerNames.TryGetValue(Normalize(gamePowerId), out var name) ? name : null;
     }
 
     public MappedPlay Map(CardInfo card)

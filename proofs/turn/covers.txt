@@ -1,9 +1,11 @@
 # Code this model describes, with the version it was last compared with (proofs/run.sh accept turn).
 c880b029a31a0e25498a197f91ebecfe9778653a src/NetLink/NetSession.cs
 bc36f6acfb43e139ea5171f322e45f60c74da32a src/NetLink/NetSession.Lobby.cs
-d6cd951b6e051dd6f516a01a00bb42858b357835 src/NetLink/NetSession.Duel.cs
+8985034b3ac93bc2876c164b7eb8c9bd2c0640b5 src/NetLink/NetSession.Duel.cs
 9b6e8d0fedf27c148384871e5465b6436dc75a77 src/NetLink/Abstractions.cs
 ce368990b463deccf623084bb697b3cd5ea45cfe src/GameAdapter.Core/NetDuelSession.cs
 ff26de93d3f25792a15312e65792a30e27e89ed7 src/GameAdapter.Core/ChoiceTimeout.cs
-4e4457f2167d1d3250acb536ac4efbd637afa28e src/Game/DuelBridge.cs
-49758a0ff88735b8a0ba86d8274a4779ac258a0c src/Game/PlaybackView.cs
+37d4991654de647a27079e9a2aa7566adc389c0d src/Game/DuelBridge.cs
+6a85ae14e88cfc6b065fcc61abf3afa40f91c068 src/Game/DuelBridge.Recording.cs
+012ba46b2f1bc745853f7b53e8263bd3967bf676 src/Game/DuelBridge.Turns.cs
+faa88f2c4119372d4821c2599724ee316c69a36c src/Game/PlaybackView.cs

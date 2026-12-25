@@ -57,7 +57,7 @@ internal static class CardChoices
         var picks = ChoiceTimeout.Pick(selected, cards, Get<CardSelectorPrefs>(screen, "_prefs").MinSelect);
         AccessTools.Method(screen.GetType(), "UnsubscribeFromPile")?.Invoke(screen, null);
         Submit(done, picks);
-        NOverlayStack.Instance.Remove(screen);
+        NOverlayStack.Instance!.Remove(screen);
     }
 
     private static void Submit(TaskCompletionSource<IEnumerable<CardModel>> done, List<CardModel> picks)
