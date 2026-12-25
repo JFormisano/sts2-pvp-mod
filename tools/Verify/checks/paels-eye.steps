@@ -1,0 +1,67 @@
+# Bug 96: Pael's Eye gives its owner one extra turn, once per duel, while the opponent waits. The relic exhausts the hand
+# first, so Screaming Flagon (20 damage on an empty hand) fires and Cloak Clasp (1 block per card held) does not.
+# Start with: --copies 2
+#   --env "STS2PVP_LOADOUT=cards=STRIKE_IRONCLAD*5,DEFEND_IRONCLAD*4,BASH;relics=PAELS_EYE,SCREAMING_FLAGON,CLOAK_CLASP"
+#   and the same value with --guest-env
+go duel
+
+# Turn 1: the host plays a Defend, the guest plays nothing. Only the guest gets the extra turn.
+drag "Defend#1" @960,400
+check state duel.plays=1
+click .NEndTurnButton
+guest click .NEndTurnButton
+guest wait state duel.turn=2 --within 60
+guest wait state duel.canPlay=true --within 60
+check state duel.canPlay=false
+check state duel.hp=69
+guest check state duel.hp=80
+shot turn2-host-waits
+guest shot turn2-guest-extra
+
+# Turn 2: the guest's extra turn. One End Turn finishes it.
+guest click .NEndTurnButton
+wait state duel.turn=3 --within 60
+wait state duel.canPlay=true --within 60
+guest wait state duel.canPlay=true --within 60
+check state duel.hp=69
+guest check state duel.hp=80
+
+# Turn 3: neither plays. The guest's relic is used up, so only the host gets an extra turn.
+click .NEndTurnButton
+guest click .NEndTurnButton
+wait state duel.turn=4 --within 60
+wait state duel.canPlay=true --within 60
+guest check state duel.canPlay=false
+check state duel.hp=69
+guest check state duel.hp=65
+shot turn4-host-extra
+guest shot turn4-guest-waits
+
+# Turn 4: the host's extra turn.
+click .NEndTurnButton
+wait state duel.turn=5 --within 60
+wait state duel.canPlay=true --within 60
+guest wait state duel.canPlay=true --within 60
+
+# Turn 5: neither plays and both relics are used up, so turn 6 is a normal turn for both.
+click .NEndTurnButton
+guest click .NEndTurnButton
+wait state duel.turn=6 --within 60
+wait state duel.canPlay=true --within 60
+guest wait state duel.canPlay=true --within 60
+check state duel.hp=69
+guest check state duel.hp=65
+shot turn6-host
+guest shot turn6-guest
+
+check log "turn 1 planning" =1
+check log "turn 2 planning" =0
+check log "turn 4 planning" =1
+guest check log "turn 1 planning" =1
+guest check log "turn 2 planning" =1
+guest check log "turn 4 planning" =0
+check log "relic PAELS_EYE" =1
+guest check log "relic PAELS_EYE" =1
+check no-log "\[match\] ERROR|ERROR.*\[(match|duel)\]|FAULT"
+guest check no-log "\[match\] ERROR|ERROR.*\[(match|duel)\]|FAULT"
+check same-turns
