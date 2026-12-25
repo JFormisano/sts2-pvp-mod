@@ -1,6 +1,6 @@
 # Bug 131: the health Osty gains at the start of a turn shows on both screens right away. What the owner plays while planning
 # still stays hidden from the opponent. Host is the Necrobinder (Bound Phylactery), guest the Ironclad; nobody attacks.
-# Start with: --copies 2 --env "STS2PVP_LOADOUT=cards=BODYGUARD*5,DEFEND_NECROBINDER*5"
+# Start with: --copies 2 --env "STS2PVP_LOADOUT=cards=BODYGUARD*3,DEFEND_NECROBINDER*4,STRIKE_NECROBINDER*3"
 #   --guest-env "STS2PVP_LOADOUT=cards=STRIKE_IRONCLAD*5,DEFEND_IRONCLAD*4,BASH"
 # Both copies need the switch: with it on one side only, the builds don't match and the guest can't join.
 go custom-duel-lobby
