@@ -55,6 +55,7 @@ Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or Not
 | Pael's Legion | doubles the next card block, then ready again two turns later |
 | Undying Sigil | as in the base game (Jacob, 2026-12-21): a doomed opponent's powered attacks on you, not on Osty, do half damage, before block; Doom still kills at end of turn. "Doomed" counts the Doom you apply that turn |
 | Ambergris | heal half your max HP, then right after that turn you play one extra turn alone; the opponent waits and keeps their block (Jacob, 2026-12-21) |
+| Pael's Eye | as in the base game (Jacob, 2026-12-25): end a turn without playing a card and your hand is exhausted, then you play one extra turn alone, once per duel. Any other extra turn of yours uses it up |
 
 ### Extra turns (Ambergris)
 - Drunk in turn N: right after it the drinker plays alone, then normal turns go on (base game timing).

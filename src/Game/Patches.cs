@@ -75,6 +75,19 @@ internal static class SideTurnStartResyncPatch
     private static async Task Chain(Task inner) { await inner; await StateSync.ApplyPreviewAsync(); }
 }
 
+/// <summary>
+/// 4a. The game never takes an extra turn of its own in a duel: it would skip the opponent's move, which is where the duel turn
+/// resolves. The duel gives extra turns (Ambergris, Pael's Eye).
+/// </summary>
+[HarmonyPatch(typeof(Hook), nameof(Hook.ShouldTakeExtraTurn))]
+internal static class ExtraTurnPatch
+{
+    static void Postfix(ref bool __result)
+    {
+        if (DuelBridge.Active) __result = false;
+    }
+}
+
 /// <summary>4b. End of the player's turn, while the hand is still there.</summary>
 [HarmonyPatch]
 internal static class TurnEndRelicPatch

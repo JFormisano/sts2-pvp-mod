@@ -563,7 +563,7 @@
 | SUPPRESS | Card | Silent | Full | cost 0, Attack, target AnyEnemy; keywords: Innate | Works |
 | SURVIVOR | Card | Silent | Full | cost 1, Skill, target Self | Works |
 | TACTICIAN | Card | Silent | Full | cost 3, Skill, target Self; keywords: Sly | Works |
-| THE_HUNT | Card | Silent | Partial | cost 1, Attack, target AnyEnemy; keywords: Exhaust; THE_HUNT: power 'TheHuntPower' is not modelled in duels and was ignored | Works |
+| THE_HUNT | Card | Silent | Full | cost 1, Attack, target AnyEnemy; keywords: Exhaust | Works |
 | TOOLS_OF_THE_TRADE | Card | Silent | Full | cost 1, Power, target Self | Works |
 | TRACKING | Card | Silent | Full | cost 2, Power, target Self | Works |
 | UNTOUCHABLE | Card | Silent | Full | cost 2, Skill, target Self; keywords: Sly | Works |
@@ -937,7 +937,7 @@
 | NUTRITIOUS_SOUP | Relic | Event | Unsupported | triggers: after obtained; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | PAELS_BLOOD | Relic | Event | Unsupported | triggers: modifies hand draw; values: Cards=1; no duel effect (out-of-combat or hook-only) | Works |
 | PAELS_CLAW | Relic | Event | Unsupported | triggers: after obtained; values: Cards=3; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
-| PAELS_EYE | Relic | Event | Partial | triggers: after obtained, before card played, after side turn start, decides whether take extra turn, before side turn end early, after taking extra turn (+1 more); combat effect; needs duel-start/turn-start relic hook (not wired yet) | Works |
+| PAELS_EYE | Relic | Event | Full | triggers: after obtained, before card played, after side turn start, decides whether take extra turn, before side turn end early, after taking extra turn (+1 more) | Works |
 | PAELS_FLESH | Relic | Event | Unsupported | triggers: modifies max energy, before combat start, before side turn start, after side turn start, after combat end; values: Energy=1; no duel effect (out-of-combat or hook-only) | Works |
 | PAELS_GROWTH | Relic | Event | Unsupported | triggers: after obtained, try modify rest site options; no duel effect (out-of-combat or hook-only) | NoDuelEffect |
 | PAELS_HORN | Relic | Event | Partial | triggers: after obtained; combat effect; needs duel-start/turn-start relic hook (not wired yet) | NoDuelEffect |
