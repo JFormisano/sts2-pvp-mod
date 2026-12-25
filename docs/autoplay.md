@@ -25,8 +25,8 @@ Exact cards turn by turn (`ScriptTurn`), checked against the duel state and the 
 | `stacks` | second Bash and Inflame in one turn and a later turn; Vicious draws on an already Vulnerable opponent |
 | `orbpowers` | all nine Defect power cards; the hooks outside cards run. Read the logged plays for amounts |
 | `metronome` | the 7th orb's 30 damage |
-| `emotionchip` | passives after a hit and after a Poison tick, none otherwise |
-| `redskull` | heal above half HP leaves Strength at 0 |
+| `emotionchip` | passives after a hit and after a Poison tick, none otherwise. The Poison goes on both players, so two copies stay in step |
+| `redskull` | heal above half HP leaves Strength at 0. A Strike a turn until then, so that two copies hurt each other too |
 | `infused` | orbs published while each of turns 1-3 is planned; run with `-Net -NetScenario infused` to compare the opponent's label |
 | `readout` | screenshots for the power icons and the opponent's list; needs a look by eye, as does mouse targeting |
 | `aimosty` | two Strikes aimed at the opponent's Osty (a creature with its own health bar) go to Osty, and the bot loses no HP |

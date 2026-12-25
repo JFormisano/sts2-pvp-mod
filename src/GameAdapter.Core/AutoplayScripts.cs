@@ -60,7 +60,8 @@ public static class AutoplayScripts
         new AutoplayScenario("stacks", "Vicious, two Bashes and two Inflames on turn 1, the same again on turn 2 (the opponent already Vulnerable)", 200, Array.Empty<string>(), null)
         {
             Verify = AutoplayChecks.Stacks,
-            Script = new[] { All_("VICIOUS BASH BASH INFLAME INFLAME"), All_("BASH BASH INFLAME INFLAME") },
+            // The Defend gives the other side the bot's 5 block in a two-copy run too, so the numbers are the same in both runs.
+            Script = new[] { All_("VICIOUS BASH BASH INFLAME INFLAME DEFEND_IRONCLAD"), All_("BASH BASH INFLAME INFLAME") },
         },
         new AutoplayScenario("orbpowers", "All nine Defect orb power cards, then turns for their hooks to run", 300, Array.Empty<string>(), null)
         {
@@ -85,7 +86,8 @@ public static class AutoplayScripts
         new AutoplayScenario("redskull", "Red Skull: drop to half HP, heal above it with a Blood Potion, Strike twice", 40, new[] { "BLOOD_POTION" }, null)
         {
             StartRelics = new[] { "RED_SKULL" }, Verify = AutoplayChecks.RedSkull,
-            Script = Passes(4).Append(Turn("STRIKE_IRONCLAD STRIKE_IRONCLAD", "BLOOD_POTION STRIKE_IRONCLAD STRIKE_IRONCLAD")).ToArray(),
+            // The Strikes of turns 1-4 are what takes another copy down to half HP: without them neither side would be hurt.
+            Script = Enumerable.Repeat(All_("STRIKE_IRONCLAD"), 4).Append(Turn("STRIKE_IRONCLAD STRIKE_IRONCLAD", "BLOOD_POTION STRIKE_IRONCLAD STRIKE_IRONCLAD")).ToArray(),
         },
         new AutoplayScenario("infused", "Defect with Infused Core for three turns; run as host and join to compare the opponent's orb label", 200, Array.Empty<string>(), null)
         {
