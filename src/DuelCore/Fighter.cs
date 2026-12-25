@@ -63,11 +63,12 @@ namespace Sts2Pvp.DuelCore
         /// <summary>Stacks of duration debuffs applied during the current turn; they don't count down until next turn.</summary>
         internal Dictionary<string, int> Fresh { get; } = new Dictionary<string, int>();
 
-        public Fighter(int maxHp, int? ostyHp = null)
+        public Fighter(int maxHp, int? ostyHp = null, int summonEachTurn = 0)
         {
             if (maxHp <= 0) throw new ArgumentOutOfRangeException(nameof(maxHp));
             MaxHp = maxHp; Hp = maxHp; OstyHp = ostyHp; OstyMaxHp = ostyHp ?? 0;
             if (ostyHp.HasValue) Powers[DuelCore.Powers.DieForYou] = 1; // Osty always soaks, as in the base game
+            if (summonEachTurn > 0) Powers[DuelCore.Powers.SummonEachTurn] = summonEachTurn;
         }
 
         public bool IsDead => Hp <= 0;

@@ -57,6 +57,8 @@ namespace Sts2Pvp.DuelCore
         public const string Envenom = "Envenom";
         /// <summary>M3: summon Osty with this much HP at the start of the next turn.</summary>
         public const string SummonNextTurn = "SummonNextTurn";
+        /// <summary>Summon Osty with this much HP at the start of each of your turns after the first (the Phylacteries).</summary>
+        public const string SummonEachTurn = "SummonEachTurn";
 
         /// <summary>M3: the opponent's Poison ticks up to this many extra times each turn start.</summary>
         public const string Accelerant = "Accelerant";

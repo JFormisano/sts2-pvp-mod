@@ -32,6 +32,8 @@ Dexterity you gain or lose from your own cards, potions and relics counts for th
 Per turn, from the turn after they are applied (in `Duel.BeginTurn`, after the Poison tick): DemonForm and Ritual (+Strength), WraithForm (-Dexterity), NoxiousFumes (Poison on the opponent). FlexPotion: Strength removed at end of turn.
 Relics (`RelicTriggers`): Anchor, Bag of Marbles, Red Mask, Akabeko, Vajra, Oddly Smooth Stone, Bronze Scales, Blood Vial (turn 1), Horn Cleat (turn 2), Captain's Wheel (turn 3), Mercury Hourglass (every turn). The game layer adds them as the first plays of the turn (`DuelBridge.BeginNextTurnAsync`); their self effects apply before block. Relic damage and block are "unpowered": no Strength, Dexterity, Weak, Vulnerable or Frail (sudden death still doubles damage).
 
+Bound Phylactery and Phylactery Unbound are not relic plays: the Necrobinder's fighter summons at the start of each turn after the first (`SummonEachTurn`), so both players see Osty's new health from the start of the turn (bug 131).
+
 ## Dispositions (no-unknowns goal)
 Every catalog entry has a `Disposition`: Works, NoDuelEffect, ProposedBan or NotBuilt (rule known from `docs/data/v0.111.1-rules.json`, not built; the only open state). Computed in `tests/CardTable/Disposition.cs`; last column of coverage-table.md; NotBuilt ids are in [not-built.txt](not-built.txt).
 | Kind | Works | NoDuelEffect | ProposedBan | NotBuilt |

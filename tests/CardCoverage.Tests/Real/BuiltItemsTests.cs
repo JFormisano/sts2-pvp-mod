@@ -102,7 +102,8 @@ public class BuiltRelicTests : RealPlays
     public void Osty_starts_fresh_and_phylacteries_keep_summoning(string relic, int first, int second)
     {
         int? osty = RelicTriggers.StartingOsty(new[] { relic });
-        var d = new Duel(new Fighter(80, osty), new Fighter(80, osty)); d.BeginTurn();
+        Fighter P() => new(80, osty, RelicTriggers.OstyEachTurn(new[] { relic }));
+        var d = new Duel(P(), P()); d.BeginTurn();
         Assert.Equal(first, d.State[0].OstyHp); Assert.Equal(first, d.State[1].OstyHp);
         d.ResolveTurn(Relics(1, relic), Relics(1, relic));
         Assert.Equal(first, d.State[0].OstyHp);

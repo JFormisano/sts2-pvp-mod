@@ -1,0 +1,3 @@
+# Bug 131: the Phylacteries no longer add a turn-start play; the fighter summons at the start of the turn (SummonEachTurn), so both screens have it.
+cards Relic:BOUND_PHYLACTERY b683c0f95a0c0256 774dd6296737960c
+cards Relic:PHYLACTERY_UNBOUND aa18720cbadbfafe 7520b3a8e8abe6a2

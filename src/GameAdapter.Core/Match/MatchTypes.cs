@@ -53,9 +53,9 @@ public sealed record MatchResult(MatchVerdict Verdict, MatchEndReason Reason, st
 /// they chose, not what its relics then added.</param>
 /// <param name="MaxHpBonus">Custom duel: the max HP the relics' pick-up effects added (or took). It goes on top of the
 /// host's starting health; <see cref="MaxHp"/> already includes it.</param>
-public sealed record DuelLoadout(int MaxHp, int? OstyHp = null, CustomLoadout? Build = null, int MaxHpBonus = 0)
+public sealed record DuelLoadout(int MaxHp, int? OstyHp = null, CustomLoadout? Build = null, int MaxHpBonus = 0, int OstyEachTurn = 0)
 {
-    public Fighter ToFighter() => new(MaxHp, OstyHp);
+    public Fighter ToFighter() => new(MaxHp, OstyHp, OstyEachTurn);
 }
 
 /// <summary>Handed to the game when both bosses are down.</summary>

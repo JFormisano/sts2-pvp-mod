@@ -96,7 +96,7 @@ public class ScenarioSimTests
     internal static RunRecord Run(AutoplayScenario sc)
     {
         var relics = Starter[sc.Character].Where(r => !sc.RemoveRelics.Contains(r)).Concat(sc.StartRelics).ToList();
-        var s = new HotSeatSession(new Fighter(sc.Hp, RelicTriggers.StartingOsty(relics)), new Fighter(sc.Hp));
+        var s = new HotSeatSession(new Fighter(sc.Hp, RelicTriggers.StartingOsty(relics), RelicTriggers.OstyEachTurn(relics)), new Fighter(sc.Hp));
         s.Start();
         var rec = new RunRecord { Start = sc.Hp };
         int potions = sc.StartPotions.Length;
