@@ -1,0 +1,52 @@
+# Bug 131: the health Osty gains at the start of a turn shows on both screens right away. What the owner plays while planning
+# still stays hidden from the opponent. Host is the Necrobinder (Bound Phylactery), guest the Ironclad; nobody attacks.
+# Start with: --copies 2 --env "STS2PVP_LOADOUT=cards=BODYGUARD*5,DEFEND_NECROBINDER*5"
+go custom-duel-lobby
+click NECROBINDER
+guest click IRONCLAD
+go ready
+wait state duel.canPlay=true --within 120
+guest wait state duel.canPlay=true --within 120
+
+# Turn 1: Osty is 1/1 on both.
+check text "1/1"
+guest check text "1/1"
+shot turn1-owner
+guest shot turn1-opponent
+click .NEndTurnButton
+guest click .NEndTurnButton
+
+# Turn 2: 2/2 on both from the start. A Bodyguard played while planning (summon 5) shows on the owner's screen only.
+wait state duel.turn=2 --within 60
+wait state duel.canPlay=true --within 60
+guest wait state duel.canPlay=true --within 60
+pause 2
+check text "2/2"
+guest check text "2/2"
+guest check no-text "1/1"
+shot turn2-owner
+guest shot turn2-opponent
+drag "Bodyguard#1" @960,400
+check state duel.plays=1
+pause 2
+check text "7/7"
+guest check text "2/2"
+guest check no-text "7/7"
+shot turn2-owner-planned
+guest shot turn2-opponent-while-owner-plans
+click .NEndTurnButton
+guest click .NEndTurnButton
+
+# Turn 3: 7 from last turn and 1 more, on both.
+wait state duel.turn=3 --within 60
+wait state duel.canPlay=true --within 60
+guest wait state duel.canPlay=true --within 60
+pause 2
+check text "8/8"
+guest check text "8/8"
+shot turn3-owner
+guest shot turn3-opponent
+
+check no-log "\[match\] ERROR|ERROR.*\[(match|duel)\]|FAULT"
+guest check no-log "\[match\] ERROR|ERROR.*\[(match|duel)\]|FAULT"
+check same-turns
