@@ -7,6 +7,15 @@ namespace Sts2Pvp.GameAdapter;
 public sealed record ScriptTurn(string[] Give, string[] Play, int Poison = 0)
 {
     public static ScriptTurn Pass => new(Array.Empty<string>(), Array.Empty<string>());
+    /// <summary>
+    /// Puts <see cref="Poison"/> on both players. Every copy of the game has to make the same change to the duel, or two copies of a
+    /// script stop matching.
+    /// </summary>
+    public void AddPoison(DuelState state)
+    {
+        if (Poison <= 0) return;
+        for (int p = 0; p < 2; p++) state[p].AddPower(Powers.Poison, Poison);
+    }
     /// <summary>Potions put on the belt before the cards of this turn are played (a potion id in <see cref="Play"/> then uses it).</summary>
     public string[] GivePotions { get; init; } = Array.Empty<string>();
     /// <summary>Cards put on top of the draw pile, so a card that plays the top card (Havoc) has a known card to play.</summary>
@@ -304,15 +313,19 @@ public static class AutoplayChecks
         (TurnStartTrigger(r.Turn(5)), "no turn-start passive on turn 5, after the Poison tick of turn 4"),
         (!TurnStartTrigger(r.Turn(6)), "a turn-start passive on turn 6, after an unhurt turn"));
 
-    /// <summary>Turn 5 heals above half HP with a Blood Potion, then Strikes twice; the bot's Strike lands after the heal.</summary>
+    /// <summary>
+    /// Turn 5 heals above half HP with a Blood Potion, then Strikes twice. After the heal the bot's Strike lands on me and two Strikes go
+    /// into its 5 block; another copy instead plays the same turn as me: it heals too, has no block, and hits me with both Strikes.
+    /// </summary>
     public static string? RedSkull(RunRecord r)
     {
         var (before, after) = (r.Turn(4).After!, r.Turn(5).After!);
+        int taken = r.Networked ? 12 : 6, lost = r.Networked ? 12 - 8 : 7; // what my HP and the other side's HP pay
         return First(
             (before[0].Hp * 2 <= before[0].MaxHp, $"my HP before the heal was {before[0].Hp}, not at or below half"),
-            (after[0].Hp == before[0].Hp + 8 - 6, $"my HP after turn 5 was {after[0].Hp}, expected {before[0].Hp + 2} (heal 8, then a 6 hit)"),
+            (after[0].Hp == before[0].Hp + 8 - taken, $"my HP after turn 5 was {after[0].Hp}, expected {before[0].Hp + 8 - taken} (heal 8, then {taken} damage)"),
             (after[0].Strength == 0, $"Strength after the heal was {after[0].Strength}, expected 0"),
-            (before[1].Hp - after[1].Hp == 7, $"two Strikes into 5 block took {before[1].Hp - after[1].Hp}, expected 7"));
+            (before[1].Hp - after[1].Hp == lost, $"the opponent's HP went down by {before[1].Hp - after[1].Hp}, expected {lost}"));
     }
 
     /// <summary>Orbs are published once the duel is on the turn, and in a network duel the two identical Defects see the same.</summary>

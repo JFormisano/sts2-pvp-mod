@@ -76,12 +76,14 @@ public class ScenarioSimTests
             "BEAT_INTO_SHAPE" => Card(id, attack, Hit(5)),
             "SOVEREIGN_BLADE" => Card(id, attack | PlayTraits.SovereignBlade, Hit(20)),
             "ALCHEMIZE" => Card(id, u),
+            "VICIOUS" => Card(id, u),
             "LETHALITY" => Card(id, u),
             // potions
             "BLOCK_POTION" => Card(id, PlayTraits.Potion, new GainBlock(12, true)),
             "STRENGTH_POTION" => Card(id, PlayTraits.Potion, Self(Powers.Strength, 2)),
             "FIRE_POTION" => Card(id, PlayTraits.Potion, new Damage(20, 1, DamageTarget.Opponent, false, DamageSource.Fixed, 1, true)),
             "VULNERABLE_POTION" => Card(id, PlayTraits.Potion, Foe(Powers.Vulnerable, 3)),
+            "BLOOD_POTION" => Card(id, PlayTraits.Potion, new Heal(8)), // 20% of the 40 HP its scenario uses
             _ => throw new ArgumentException("no entry in the sim's card book for " + idPlus),
         };
     }
@@ -129,6 +131,59 @@ public class ScenarioSimTests
         return rec;
     }
 
+    /// <summary>
+    /// The two-copy run of run-scenarios.ps1: both players hold the scenario's relics and play its script. The sim draws nothing, so each
+    /// Bash is noted as replaced by Vicious's draw; the game run is what checks that.
+    /// </summary>
+    private static RunRecord RunTwoCopies(AutoplayScenario sc)
+    {
+        var relics = Starter[sc.Character].Where(r => !sc.RemoveRelics.Contains(r)).Concat(sc.StartRelics).ToList();
+        var s = new HotSeatSession(new Fighter(sc.Hp), new Fighter(sc.Hp));
+        s.Start();
+        var rec = new RunRecord { Start = sc.Hp, Networked = true };
+        for (int turn = 1; turn <= sc.Script!.Length; turn++)
+        {
+            for (int seat = 0; seat < 2; seat++)
+            {
+                foreach (var play in RelicTriggers.For(relics, turn, null, sc.StartPotions.Length)) s.AddPlay(play);
+                foreach (var id in sc.Script[turn - 1].Play)
+                {
+                    s.AddPlay(Book(id, turn));
+                    if (seat == 0 && id == "BASH") rec.Turn(turn).Hand.Add((id, 0));
+                }
+                s.EndPlanning();
+                if (seat == 0) s.ConfirmHandoff();
+            }
+            rec.Turn(turn).After = s.State.Clone();
+            if (s.State.Outcome != DuelOutcome.Ongoing) break;
+            s.Continue(); s.ConfirmHandoff();
+        }
+        rec.Outcome = s.State.Outcome;
+        return rec;
+    }
+
+    [Fact]
+    public void A_scripted_poison_reaches_both_players_alike()
+    {
+        var s = new HotSeatSession(new Fighter(200), new Fighter(200));
+        s.Start();
+        var poisoned = AutoplayScripts.Find("emotionchip")!.Script!.Single(t => t.Poison > 0);
+        poisoned.AddPoison(s.State);
+        Assert.Equal(poisoned.Poison, s.State[0].Poison);
+        Assert.Equal(poisoned.Poison, s.State[1].Poison);
+    }
+
+    [Theory]
+    [InlineData("stacks")]
+    [InlineData("redskull")]
+    public void The_script_passes_its_check_against_another_copy(string name)
+    {
+        var sc = AutoplayScripts.Find(name)!;
+        var r = RunTwoCopies(sc);
+        Dump(name, r, sc.Script!.Length);
+        Assert.Null(sc.Verify!(r));
+    }
+
     private void Dump(string name, RunRecord r, int turns)
     {
         for (int t = 1; t <= turns; t++)
@@ -160,6 +215,7 @@ public class ScenarioSimTests
     [InlineData("poisononce")]
     [InlineData("doomonce")]
     [InlineData("beltbuckle")]
+    [InlineData("redskull")]
     public void The_script_reaches_the_numbers_worked_out_by_hand(string name)
     {
         var sc = AutoplayScripts.Find(name)!;
