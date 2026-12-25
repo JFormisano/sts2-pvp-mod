@@ -1,0 +1,95 @@
+# Bug 105: in the Custom Duel builder's Relics tab, a controller that goes down the list of picked relics and
+# back up must see the "Starting relic, free" row again. It takes no focus, so only the list's own scroll shows it.
+# Start with: --copies 2
+go custom-duel-lobby
+# the host raises the relic limit (the + of the fifth duel rule) from 5 to 20
+click "+#5"
+click "+#5"
+click "+#5"
+click "+#5"
+click "+#5"
+click "+#5"
+click "+#5"
+click "+#5"
+click "+#5"
+click "+#5"
+click "+#5"
+click "+#5"
+click "+#5"
+click "+#5"
+click "+#5"
+click "Build your loadout"
+click "Relics"
+# sixteen relics: the first two rows of the grid
+click @395,238
+click @535,238
+click @675,238
+click @815,238
+click @955,238
+click @1095,238
+click @1235,238
+click @1375,238
+click @395,376
+click @535,376
+click @675,376
+click @815,376
+click @955,376
+click @1095,376
+click @1235,376
+click @1375,376
+check text "16 / 20"
+# from here the controller only: across the grid and into the list
+pad right
+pad right
+pad right
+pad right
+pad right
+pad right
+pad right
+pad right
+pad right
+check text "Starting relic, free"
+shot list-top
+# to the last relic: the top of the list leaves the screen
+pad down
+pad down
+pad down
+pad down
+pad down
+pad down
+pad down
+pad down
+pad down
+pad down
+pad down
+pad down
+pad down
+pad down
+pad down
+check no-text "Starting relic, free"
+shot list-bottom
+# and back to the first one
+pad up
+pad up
+pad up
+pad up
+pad up
+pad up
+pad up
+pad up
+pad up
+pad up
+pad up
+pad up
+pad up
+pad up
+pad up
+shot list-back-up
+check text "Amethyst Aubergine"
+check text "Starting relic, free"
+# removing the first relic with the controller keeps the starting row in view
+pad a
+check text "15 / 20"
+check no-text "Amethyst Aubergine"
+check text "Starting relic, free"
+shot removed-first
