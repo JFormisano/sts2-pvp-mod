@@ -60,8 +60,8 @@ check log "turn 4 planning" =1
 guest check log "turn 1 planning" =1
 guest check log "turn 2 planning" =1
 guest check log "turn 4 planning" =0
-check log "relic PAELS_EYE" =1
-guest check log "relic PAELS_EYE" =1
+check log "\[duel\] relic PAELS_EYE" =1
+guest check log "\[duel\] relic PAELS_EYE" =1
 check no-log "\[match\] ERROR|ERROR.*\[(match|duel)\]|FAULT"
 guest check no-log "\[match\] ERROR|ERROR.*\[(match|duel)\]|FAULT"
 check same-turns
