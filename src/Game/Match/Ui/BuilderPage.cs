@@ -166,7 +166,11 @@ internal abstract partial class BuilderPage
 
     protected void AddRow(object key, params Button[] buttons)
     {
-        foreach (var button in buttons) Builder.HookShoulders(button);
+        foreach (var button in buttons)
+        {
+            Builder.HookShoulders(button);
+            if (_rows.Count == 0) ShowListTop(button);
+        }
         _rows.Add(new Row(key, buttons));
     }
 

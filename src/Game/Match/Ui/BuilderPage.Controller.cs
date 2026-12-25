@@ -80,4 +80,13 @@ internal abstract partial class BuilderPage
         if (GridLines.Count > 0 && GridLines[0].Contains(button)) Scroll.ScrollVertical = 0;
         else Scroll.EnsureControlVisible(whole);
     }).CallDeferred();
+
+    /// <summary>What sits above the first row of the list, such as the starting relic, takes no focus, so following focus
+    /// alone leaves it scrolled off. Not where many warnings would then push that first row out of sight.</summary>
+    private void ShowListTop(Button first) => first.FocusEntered += () => Callable.From(() =>
+    {
+        if (!GameUi.UsingController || !GodotObject.IsInstanceValid(first) || !first.IsInsideTree()) return;
+        float end = first.GetGlobalRect().End.Y - _listScroll.GetChild<Control>(0).GlobalPosition.Y;
+        if (end <= _listScroll.Size.Y) _listScroll.ScrollVertical = 0;
+    }).CallDeferred();
 }
