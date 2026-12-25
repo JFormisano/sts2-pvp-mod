@@ -12,7 +12,6 @@ public static class RelicTriggers
 
     private static bool Turn1(int t) => t == 1;
     private static bool Every(int t) => true;
-    private static bool AfterTurn1(int t) => t > 1;
     private static Effect Self(string power, int n) => new ApplyPower(PowerTarget.Self, power, n);
     private static Effect Foe(string power, int n) => new ApplyPower(PowerTarget.Opponent, power, n);
     private static Effect Block(int n) => new GainBlock(n, Unpowered: true);
@@ -50,9 +49,6 @@ public static class RelicTriggers
         ["MERCURY_HOURGLASS"] = Each(Hit(3)),
         ["SAI"] = Each(Block(7)),
         ["BRIMSTONE"] = Each(Self(Powers.Strength, 2), Foe(Powers.Strength, 1)),
-        // Turn 1's summons are already in the starting Osty (see StartingOsty).
-        ["BOUND_PHYLACTERY"] = new(AfterTurn1, _ => new Effect[] { new SummonOsty(1) }),
-        ["PHYLACTERY_UNBOUND"] = new(AfterTurn1, _ => new Effect[] { new SummonOsty(2) }),
         ["MR_STRUGGLES"] = new(Every, t => new[] { Hit(t) }),
         ["STONE_CALENDAR"] = new(t => t == 7, _ => new[] { Hit(52) }, AtTurnEnd: true),
         ["ORICHALCUM"] = End(new BlockIfNone(6)),
@@ -78,6 +74,9 @@ public static class RelicTriggers
     /// <summary>Relics whose effect depends on something the game layer reads: a counter, potions held, cards in hand or played.</summary>
     private static readonly string[] FromGameState = { "LIZARD_TAIL", "PEN_NIB", "GIRYA", "EMBER_TEA", "BELT_BUCKLE", "CLOAK_CLASP", "SCREAMING_FLAGON", "PAELS_EYE" };
 
+    /// <summary>Handled by the fighter itself (<see cref="StartingOsty"/> and <see cref="OstyEachTurn"/>), so both screens have it at once.</summary>
+    private static readonly string[] Phylacteries = { "BOUND_PHYLACTERY", "PHYLACTERY_UNBOUND" };
+
     /// <summary>
     /// The HP Osty has on turn 1 of a duel, or null without a relic that summons him. As in any fight of the base game, he
     /// starts fresh: nothing carries over from the run. Bound Phylactery summons 1 at combat start; Phylactery Unbound
@@ -94,7 +93,20 @@ public static class RelicTriggers
         return hp > 0 ? hp : null;
     }
 
-    public static bool Covers(string relicId) => ById.ContainsKey(relicId) || FromGameState.Contains(relicId, StringComparer.OrdinalIgnoreCase);
+    /// <summary>What the Phylacteries summon at the start of every later turn.</summary>
+    public static int OstyEachTurn(IEnumerable<string> relicIds)
+    {
+        int hp = 0;
+        foreach (var id in relicIds)
+        {
+            if (id.Equals("BOUND_PHYLACTERY", StringComparison.OrdinalIgnoreCase)) hp += 1;
+            else if (id.Equals("PHYLACTERY_UNBOUND", StringComparison.OrdinalIgnoreCase)) hp += 2;
+        }
+        return hp;
+    }
+
+    public static bool Covers(string relicId) => ById.ContainsKey(relicId) || FromGameState.Contains(relicId, StringComparer.OrdinalIgnoreCase)
+        || Phylacteries.Contains(relicId, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The plays these relics add on the player's own turn number (1-based), in the order the relics are held.</summary>
     /// <param name="counter">The number shown on a relic (Pen Nib attacks, Girya lifts, Ember Tea combats left).</param>

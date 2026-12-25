@@ -103,7 +103,7 @@ public class ReadoutTests
         f.Set(Powers.PaelsLegion, 1);
         var foe = new Fighter(50) { Hp = 2 }; foe.Set(Powers.Doom, 2);
         var shown = DuelReadout.ShownPowers(f, foe).Select(p => p.Power).ToList();
-        Assert.Equal(new[] { Powers.DieForYou, Powers.ToricToughnessLater, Powers.BeltBuckle }.Order(), names.Except(shown).Order());
+        Assert.Equal(new[] { Powers.DieForYou, Powers.SummonEachTurn, Powers.ToricToughnessLater, Powers.BeltBuckle }.Order(), names.Except(shown).Order());
     }
 
     [Fact]

@@ -61,6 +61,9 @@ internal static class DuelSetup
     /// <summary>The Osty this player's relics give them at the start of a duel.</summary>
     internal static int? StartingOsty(Player player) => RelicTriggers.StartingOsty(player.Relics.Select(r => r.Id.Entry));
 
+    /// <summary>What their relics summon at the start of each later turn.</summary>
+    internal static int OstyEachTurn(Player player) => RelicTriggers.OstyEachTurn(player.Relics.Select(r => r.Id.Entry));
+
     /// <summary>STS2PVP_DUEL: a single duel in whatever fight was entered.</summary>
     public static void Run()
     {
@@ -81,7 +84,7 @@ internal static class DuelSetup
             DuelBridge.Me = 0;
             DuelBridge.Bot = new BotOpponent();
             int? osty = string.Equals(character, "NECROBINDER", StringComparison.OrdinalIgnoreCase) ? 10 : null;
-            var s = new HotSeatSession(new Fighter(hp, StartingOsty(DuelBridge.Local!.Player!)), new Fighter(hp, osty));
+            var s = new HotSeatSession(new Fighter(hp, StartingOsty(DuelBridge.Local!.Player!), OstyEachTurn(DuelBridge.Local!.Player!)), new Fighter(hp, osty));
             DuelBridge.Session = s;
             s.Start();
             StateSync.ShowAtStart(s.State);
@@ -108,7 +111,7 @@ internal static class DuelSetup
         await Until(() => match.CanReady);
         match.Ready();
         await Until(() => match.Phase == MatchPhase.InRun);
-        match.BossDefeated(1, 16, new DuelLoadout(hp, StartingOsty(DuelBridge.Local!.Player!)), hp); // straight to the act 1 duel
+        match.BossDefeated(1, 16, new DuelLoadout(hp, StartingOsty(DuelBridge.Local!.Player!), OstyEachTurn: OstyEachTurn(DuelBridge.Local!.Player!)), hp); // straight to the act 1 duel
         await Until(() => match.Phase == MatchPhase.DuelStarting);
         var s = match.Duel!;
         s.Faulted += m => { DuelBridge.Log("FAULT: " + m); if (Autoplay.Enabled) Autoplay.NoteFault(m); };

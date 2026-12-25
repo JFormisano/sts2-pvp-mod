@@ -88,7 +88,7 @@ internal sealed partial class MatchFlow
         if (MatchAutoplay.Enabled) await MatchAutoplay.PrepareDuelAsync(state, me);
         if (!StillOn()) return;
         // After the relics are in: they decide max HP and Osty. Only now, with both ready, does the build leave this game.
-        var loadout = new DuelLoadout(me.Creature.MaxHp, DuelSetup.StartingOsty(me), build, bonus);
+        var loadout = new DuelLoadout(me.Creature.MaxHp, DuelSetup.StartingOsty(me), build, bonus, DuelSetup.OstyEachTurn(me));
         Log($"duel loadout: max HP {loadout.MaxHp} Osty {loadout.OstyHp?.ToString() ?? "none"}, {Describe(me)}");
         Match.BossDefeated(1, 1, loadout, me.Creature.CurrentHp); // act 1's duel is the deciding one in this mode
         await WaitThenDuelAsync();
@@ -118,7 +118,7 @@ internal sealed partial class MatchFlow
         if (!_bossBeaten) return;
         _bossBeaten = false;
         var me = RunManager.Instance.DebugOnlyGetState()!.Players[0].Creature;
-        var loadout = new DuelLoadout(MatchAutoplay.DuelMaxHp(_act) ?? me.MaxHp, DuelSetup.StartingOsty(me.Player!));
+        var loadout = new DuelLoadout(MatchAutoplay.DuelMaxHp(_act) ?? me.MaxHp, DuelSetup.StartingOsty(me.Player!), OstyEachTurn: DuelSetup.OstyEachTurn(me.Player!));
         Log($"boss defeated: act {_act} floor {_floor} max HP {loadout.MaxHp} run HP {me.CurrentHp} Osty {loadout.OstyHp?.ToString() ?? "none"}");
         Match.BossDefeated(_act, _floor, loadout, me.CurrentHp);
     }

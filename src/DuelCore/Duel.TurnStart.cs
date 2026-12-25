@@ -23,8 +23,10 @@ namespace Sts2Pvp.DuelCore
                 if (f.Get(Powers.PaelsLegion) > 1) f.AddPower(Powers.PaelsLegion, -1);
                 if (f.Block > 0 && f.Get(Powers.Barricade) <= 0 && f.Get(Powers.Blur) <= 0) { ev.Add(new DuelEvent(EventKind.BlockCleared, p, f.Block)); f.Block = 0; }
                 if (f.Get(Powers.Blur) > 0) f.Set(Powers.Blur, f.Get(Powers.Blur) - 1);
-                int summon = f.Get(Powers.SummonNextTurn);
-                if (summon > 0) { ApplySelf(State, p, new SummonOsty(summon), ev); f.Set(Powers.SummonNextTurn, 0); }
+                // Part of the start-of-turn state, so both screens show it at once. Turn 1's is in the starting Osty.
+                int summon = f.Get(Powers.SummonNextTurn) + (State.OwnTurn(p) > 1 ? f.Get(Powers.SummonEachTurn) : 0);
+                if (summon > 0) ApplySelf(State, p, new SummonOsty(summon), ev);
+                f.Set(Powers.SummonNextTurn, 0);
             }
             var gains = new int[2]; // block gains, for Juggernaut
             for (int p = 0; p < 2; p++)

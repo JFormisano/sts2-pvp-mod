@@ -9,7 +9,7 @@ public static class DuelReadout
     /// Stacks the game screen has nothing to show for: Osty's soak (the game shows it on Osty) and the second half of
     /// Toric Toughness (bookkeeping behind the ToricToughness stack).
     /// </summary>
-    private static readonly HashSet<string> NotShown = new(StringComparer.Ordinal) { Powers.DieForYou, Powers.ToricToughnessLater, Powers.BeltBuckle };
+    private static readonly HashSet<string> NotShown = new(StringComparer.Ordinal) { Powers.DieForYou, Powers.SummonEachTurn, Powers.ToricToughnessLater, Powers.BeltBuckle };
 
     /// <summary>
     /// Adds to <paramref name="hash"/> everything the icon answers below read from the two fighters: while it comes out the same,
