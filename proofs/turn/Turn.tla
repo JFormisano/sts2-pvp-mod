@@ -72,7 +72,7 @@ EndTurn(n, s) ==
 (* StartTurn, then Charge.                                                *)
 StartTurn(n, spent) ==
   [n EXCEPT !.ses = [phase |-> "Planning", turn |-> n.ses.turn + 1, age |-> spent, plays |-> 0,
-                     committed |-> FALSE, revealed |-> FALSE]]
+                     committed |-> FALSE, revealed |-> FALSE, since |-> 0]]
 
 (* NetDuelSession.Continue: BeginTurn or BeginTiebreaker.                 *)
 Continue(n, s, spent) ==
@@ -120,8 +120,9 @@ TimerEnds(s) ==
   /\ Put(s, EndTurn(Now(s), s))
   /\ UNCHANGED <<lag, got, game, fate, resolved, called, gaveUp>>
 
-CallDue(s) == /\ ses[s].phase = "Waiting" /\ ~called[s] /\ ses[s].turn \notin got[s].commit
-              /\ ses[s].age >= TurnTime + Grace
+(* since: ticks since this side sent its reveal.                          *)
+CallDue(s) == /\ ses[s].phase = "Waiting" /\ ~called[s] /\ ses[s].age >= TurnTime + Grace
+              /\ (ses[s].revealed => ses[s].since >= Grace)
 CallUnresponsive(s) ==
   /\ CallDue(s)
   /\ called' = [called EXCEPT ![s] = TRUE]
@@ -212,12 +213,14 @@ Tick ==
   /\ lag' = [s \in Sides |-> IF link.wire[s] /= << >> THEN lag[s] + 1 ELSE 0]
   \* The age only matters while the timer runs.
   /\ ses' = [s \in Sides |-> IF ses[s].phase \in {"Planning", "Waiting"}
-                             THEN [ses[s] EXCEPT !.age = Min(@ + 1, TurnTime + Grace)] ELSE ses[s]]
+                             THEN [ses[s] EXCEPT !.age = Min(@ + 1, TurnTime + Grace),
+                                                 !.since = IF ses[s].revealed THEN Min(@ + 1, Grace) ELSE 0]
+                             ELSE ses[s]]
   /\ UNCHANGED <<link, got, fate, resolved, called, gaveUp>>
 
 Init ==
   /\ link = NewLink /\ lag = <<0, 0>>
-  /\ ses = [s \in Sides |-> [phase |-> "Planning", turn |-> 1, age |-> 0, plays |-> 0, committed |-> FALSE, revealed |-> FALSE]]
+  /\ ses = [s \in Sides |-> [phase |-> "Planning", turn |-> 1, age |-> 0, plays |-> 0, committed |-> FALSE, revealed |-> FALSE, since |-> 0]]
   /\ got = [s \in Sides |-> [commit |-> {}, reveal |-> {}, watched |-> {}]]
   /\ game = [s \in Sides |-> [at |-> "starting", w |-> 0, spent |-> 0]]
   /\ fate = [t \in Turns |-> None]
